@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>なんじ なんぷん（1ぷんごとの とけい）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "なんじ なんぷん（1ぷんごとの とけい）",
+      description: "5とびの めもりと 1ぷんの めもりを つかって「なんじ なんぷん」を よんだり、はりを 1ぷんずつ あわせたり しよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "なんじ　なんぷん",
+      subUnit: "なんじ なんぷん（p.112〜114）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p112-114"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #0D9488; --primary-dark: #0F766E; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #F0FDFA; color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #0F766E, #0D9488); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; white-space: nowrap; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .dev-nav { display: none; align-items: center; gap: 4px; background: rgba(15,23,42,0.24); padding: 2px 8px; border-radius: 999px; }
+    .dev-nav.show { display: inline-flex; }
+    .dev-btn { width: 20px; height: 20px; border: none; border-radius: 999px; background: rgba(255,255,255,0.26); color: #FFFFFF; font-size: 11px; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
+    .dev-label { font-size: 11px; font-weight: 800; color: #CCFBF1; padding: 0 3px; }
+    .progress-dots { display: flex; align-items: center; gap: 5px; }
+    .p-dot { width: 24px; height: 24px; border-radius: 999px; border: 1.8px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.14); color: #FFFFFF; font-size: 12.5px; font-weight: 900; display: grid; place-items: center; }
+    .p-dot.clickable { cursor: pointer; }
+    .p-dot.active { background: #FEF08A; border-color: #FFFFFF; color: #713F12; transform: scale(1.1); }
+    .p-dot.done { background: #4ADE80; border-color: #BBF7D0; color: #052E16; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; background: #F8FAFC; }
+    #left-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    #prompt-bar { flex: 0 0 auto; min-height: 44px; background: #F0FDFA; border: 2px solid #99F6E4; border-radius: 13px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .prompt-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    #q-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #FFFFFF; font-size: 16px; font-weight: 900; display: grid; place-items: center; }
+    #q-text { font-size: 17px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+    #btn-hint-5 { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--primary); background: #FFFFFF; color: var(--primary-dark); font-family: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    #btn-hint-5.on { background: #CCFBF1; border-color: #0F766E; color: #115E59; }
+    #diagram-card { flex: 1 1 auto; min-height: 0; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 6px 10px; position: relative; overflow: hidden; }
+    #diagram-card svg { width: 100%; height: 100%; max-height: 100%; display: block; touch-action: none; }
+    .drag-clock { cursor: grab; }
+    .drag-clock:active { cursor: grabbing; }
+    #answer-bar { flex: 0 0 68px; background: #F0FDFA; border: 2px solid #99F6E4; border-radius: 14px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; }
+    .ans-text { font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+    .ans-slot { width: 64px; height: 48px; border-radius: 12px; border: 3px solid #5EEAD4; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 27px; font-weight: 900; text-align: center; outline: none; cursor: pointer; }
+    .ans-slot.active { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(13,148,136,0.2); }
+    .ans-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .ans-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+    .choice-btn { height: 44px; padding: 0 18px; border-radius: 12px; border: 2.5px solid #94A3B8; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; }
+    .choice-btn.selected { border-color: var(--primary); background: #CCFBF1; color: var(--primary-dark); box-shadow: 0 0 0 3px rgba(13,148,136,0.2); }
+    .choice-btn.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .choice-btn.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+    #result-badge { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 5px 13px; border-radius: 999px; font-size: 15.5px; font-weight: 900; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; white-space: nowrap; }
+    #result-badge.show { opacity: 1; }
+    #result-badge.ok { background: var(--ok-soft); border: 2px solid #4ADE80; color: #15803D; }
+    #result-badge.ng { background: var(--ng-soft); border: 2px solid #F87171; color: #B91C1C; }
+    #right-panel { width: 236px; flex: 0 0 236px; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    #tenkey-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 7px; min-height: 0; }
+    #clock-pad { flex: 1 1 auto; display: none; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; }
+    #clock-pad.show { display: grid; }
+    .cp-btn { border-radius: 13px; border: 2.2px solid #CBD5E1; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 #CBD5E1; }
+    .cp-btn.fwd { background: #F0FDFA; border-color: #5EEAD4; color: #0F766E; }
+    .cp-btn.back { background: #F8FAFC; border-color: #CBD5E1; color: #334155; }
+    .cp-btn:disabled { opacity: 0.45; cursor: default; }
+    .num-key { border-radius: 12px; border: 2px solid #CBD5E1; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 #CBD5E1; }
+    .num-key:hover:not(:disabled) { background: #F0FDFA; border-color: #2DD4BF; }
+    .num-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .num-key.sub-key { font-size: 14.5px; background: #F1F5F9; color: #334155; }
+    .num-key:disabled { opacity: 0.45; cursor: default; }
+    #btn-main { flex: 0 0 54px; border: none; border-radius: 13px; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+    #btn-main.mode-check { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    #btn-main.mode-check:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+    #btn-main.mode-next { background: #16A34A; color: #FFFFFF; box-shadow: 0 3px 0 #15803D; }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #5EEAD4; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">なんじ なんぷん（1ぷんごとの とけい）</span>
+        <span class="ref-pill">p.112〜114</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-nav" class="dev-nav">
+          <button type="button" class="dev-btn" id="btn-prev-v" aria-label="まえのぱたーん">◀</button>
+          <button type="button" class="dev-btn" id="btn-next-v" aria-label="つぎのぱたーん">▶</button>
+          <span class="dev-label">ぱたーん</span>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-body">
+      <section id="left-pane">
+        <div id="prompt-bar">
+          <div class="prompt-left">
+            <span id="q-num">1</span>
+            <h1 id="q-text"></h1>
+          </div>
+          <button id="btn-hint-5" type="button">5とび ひんと</button>
+        </div>
+        <div id="diagram-card"></div>
+        <div id="answer-bar"></div>
+      </section>
+
+      <aside id="right-panel">
+        <div id="tenkey-grid">
+          <button type="button" class="num-key" data-digit="7">7</button>
+          <button type="button" class="num-key" data-digit="8">8</button>
+          <button type="button" class="num-key" data-digit="9">9</button>
+          <button type="button" class="num-key" data-digit="4">4</button>
+          <button type="button" class="num-key" data-digit="5">5</button>
+          <button type="button" class="num-key" data-digit="6">6</button>
+          <button type="button" class="num-key" data-digit="1">1</button>
+          <button type="button" class="num-key" data-digit="2">2</button>
+          <button type="button" class="num-key" data-digit="3">3</button>
+          <button type="button" class="num-key" data-digit="0">0</button>
+          <button type="button" class="num-key sub-key" data-action="bs">けす</button>
+          <button type="button" class="num-key sub-key" data-action="clear">クリア</button>
+        </div>
+        <div id="clock-pad">
+          <button type="button" class="cp-btn back" data-delta="-5">◀ 5ふん</button>
+          <button type="button" class="cp-btn fwd" data-delta="5">5ふん ▶</button>
+          <button type="button" class="cp-btn back" data-delta="-1">◀ 1ぷん</button>
+          <button type="button" class="cp-btn fwd" data-delta="1">1ぷん ▶</button>
+          <button type="button" class="cp-btn back" data-delta="-60">◀ 1じかん</button>
+          <button type="button" class="cp-btn fwd" data-delta="60">1じかん ▶</button>
+        </div>
+        <button id="btn-main" class="mode-check" type="button">まるつけ</button>
+      </aside>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 ぜんぶ クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const TOTAL_Q = 5;
+
+    const POOLS = [
+      // Q1: 基本の読み（03〜34分）
+      [
+        { mode: 'read', h: 9, m: 3 },
+        { mode: 'read', h: 2, m: 18 },
+        { mode: 'read', h: 5, m: 25 },
+        { mode: 'read', h: 7, m: 34 }
+      ],
+      // Q2: 45〜57分の間違いやすい時計
+      [
+        { mode: 'read', h: 9, m: 52 },
+        { mode: 'read', h: 2, m: 55 },
+        { mode: 'read', h: 7, m: 48 },
+        { mode: 'read', h: 11, m: 54 }
+      ],
+      // Q3: デジタル時計との対応
+      [
+        { mode: 'digital', h: 7, m: 20, opts: ['7:04', '7:20', '4:35'], ans: 1 },
+        { mode: 'digital', h: 2, m: 52, opts: ['3:52', '3:10', '2:52'], ans: 2 },
+        { mode: 'digital', h: 11, m: 55, opts: ['11:55', '12:55', '11:11'], ans: 0 },
+        { mode: 'digital', h: 4, m: 15, opts: ['4:03', '4:15', '3:20'], ans: 1 }
+      ],
+      // Q4: 針を合わせる（基本：ちがう時刻からスタート）
+      [
+        { mode: 'set', h: 3, m: 24, sh: 12, sm: 0 },
+        { mode: 'set', h: 8, m: 35, sh: 1, sm: 0 },
+        { mode: 'set', h: 5, m: 18, sh: 12, sm: 0 },
+        { mode: 'set', h: 10, m: 27, sh: 6, sm: 0 }
+      ],
+      // Q5: 針を合わせる（45〜56分：ちがう時刻からスタート）
+      [
+        { mode: 'set', h: 11, m: 51, sh: 6, sm: 0 },
+        { mode: 'set', h: 4, m: 45, sh: 12, sm: 0 },
+        { mode: 'set', h: 9, m: 53, sh: 3, sm: 0 },
+        { mode: 'set', h: 6, m: 47, sh: 12, sm: 0 }
+      ]
+    ];
+
+    const state = {
+      qIdx: 0,
+      vIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true],
+      show5: false,
+      slots: {},
+      activeSlotId: null,
+      wrongSlots: {},
+      choice: -1,
+      totalMin: 0,
+      resultKind: '',
+      resultText: ''
+    };
+
+    function currentQ() { return POOLS[state.qIdx][state.vIdx[state.qIdx]]; }
+    function toTM(h, m) { return (h % 12) * 60 + m; }
+    function fromTM(tm) {
+      const n = ((tm % 720) + 720) % 720;
+      return { h: Math.floor(n / 60) || 12, m: n % 60 };
+    }
+
+    function getPromptText() {
+      const q = currentQ();
+      if (q.mode === 'read') return 'とけいは なんじ なんぷんですか。';
+      if (q.mode === 'digital') return 'とけいと おなじ じこくを えらびましょう。';
+      return `とけいの はりを「${q.h}じ ${q.m}ふん」に あわせましょう。（はりを ドラッグしても OK）`;
+    }
+
+    function pickNextVariants(isFirst) {
+      if (isFirst) { state.vIdx = [0, 0, 0, 0, 0]; return; }
+      state.vIdx = POOLS.map((pool, i) => {
+        if (pool.length <= 1) return 0;
+        let next = Math.floor(Math.random() * pool.length);
+        if (next === state.vIdx[i]) next = (next + 1) % pool.length;
+        return next;
+      });
+    }
+
+    function initSession(isFirst) {
+      LearningApp.startTimer();
+      pickNextVariants(isFirst);
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true];
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      const q = currentQ();
+      state.slots = {};
+      state.wrongSlots = {};
+      state.choice = -1;
+      state.resultKind = '';
+      state.resultText = '';
+      state.activeSlotId = q.mode === 'read' ? 'h' : null;
+      if (q.mode === 'set') state.totalMin = toTM(q.sh, q.sm);
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      document.getElementById('q-text').textContent = getPromptText();
+
+      const isSet = q.mode === 'set';
+      document.getElementById('tenkey-grid').style.display = isSet ? 'none' : 'grid';
+      document.getElementById('clock-pad').classList.toggle('show', isSet);
+
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < TOTAL_Q; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'p-dot' + (i === state.qIdx ? ' active' : '') + (state.completed[i] ? ' done' : '') + (IS_LOCAL_DEV ? ' clickable' : '');
+        dot.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) dot.addEventListener('click', () => loadQuestion(i));
+        wrap.appendChild(dot);
+      }
+    }
+
+    function drawClockSvg(cx, cy, r, h, m, show5) {
+      let s = '';
+      s += `<circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="#0F766E"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="#CCFBF1" stroke-width="3"/>`;
+      for (let i = 0; i < 60; i++) {
+        const ang = (i * 6 - 90) * Math.PI / 180;
+        const is5 = i % 5 === 0;
+        const r1 = r - (is5 ? 12 : 7);
+        const r2 = r - 2;
+        s += `<line x1="${cx + Math.cos(ang) * r1}" y1="${cy + Math.sin(ang) * r1}" x2="${cx + Math.cos(ang) * r2}" y2="${cy + Math.sin(ang) * r2}" stroke="${is5 ? '#0F172A' : '#94A3B8'}" stroke-width="${is5 ? 2.8 : 1.5}" stroke-linecap="round"/>`;
+      }
+      for (let n = 1; n <= 12; n++) {
+        const ang = (n * 30 - 90) * Math.PI / 180;
+        const nr = r - 32;
+        s += `<text x="${cx + Math.cos(ang) * nr}" y="${cy + Math.sin(ang) * nr + 7}" text-anchor="middle" font-size="20" font-weight="900" fill="#0F172A">${n}</text>`;
+        if (show5) {
+          const mr = r + 22;
+          const mv = n === 12 ? 0 : n * 5;
+          s += `<text x="${cx + Math.cos(ang) * mr}" y="${cy + Math.sin(ang) * mr + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="#0284C7">${mv}</text>`;
+        }
+      }
+      const mAng = (m * 6 - 90) * Math.PI / 180;
+      const hAng = (((h % 12) * 30 + m * 0.5) - 90) * Math.PI / 180;
+      const hx = cx + Math.cos(hAng) * (r * 0.54), hy = cy + Math.sin(hAng) * (r * 0.54);
+      const mx = cx + Math.cos(mAng) * (r * 0.80), my = cy + Math.sin(mAng) * (r * 0.80);
+      // 短針（赤）
+      s += `<line id="hand-hour" x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#DC2626" stroke-width="7.5" stroke-linecap="round"/>`;
+      // 長針（青）
+      s += `<line id="hand-min" x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#0284C7" stroke-width="4.8" stroke-linecap="round"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="2"/>`;
+      return s;
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+      const disp = q.mode === 'set' ? fromTM(state.totalMin) : { h: q.h, m: q.m };
+      const cls = q.mode === 'set' && !state.completed[state.qIdx] ? 'drag-clock' : '';
+
+      card.innerHTML = `
+        <svg viewBox="0 0 640 310" class="${cls}" id="clock-svg" aria-label="とけい">
+          ${drawClockSvg(320, 155, 118, disp.h, disp.m, state.show5)}
+          <rect x="488" y="114" width="128" height="82" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+          <line x1="504" y1="142" x2="532" y2="142" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/>
+          <text x="542" y="148" font-size="14" font-weight="900" fill="#B91C1C">なんじ</text>
+          <line x1="504" y1="174" x2="532" y2="174" stroke="#0284C7" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="542" y="180" font-size="14" font-weight="900" fill="#0369A1">なんぷん</text>
+        </svg>
+      `;
+
+      if (q.mode === 'set' && !state.completed[state.qIdx]) {
+        const svg = document.getElementById('clock-svg');
+        const hHand = document.getElementById('hand-hour');
+        const mHand = document.getElementById('hand-min');
+        let dragging = false;
+        let lastAngleMin = disp.m;
+        const angleToMin = (e) => {
+          const rect = svg.getBoundingClientRect();
+          const px = (e.clientX - rect.left) * (640 / rect.width) - 320;
+          const py = (e.clientY - rect.top) * (310 / rect.height) - 155;
+          let deg = Math.atan2(py, px) * 180 / Math.PI + 90;
+          if (deg < 0) deg += 360;
+          return Math.round(deg / 6) % 60;
+        };
+        const updateHandsInPlace = () => {
+          const d = fromTM(state.totalMin);
+          const mAng = (d.m * 6 - 90) * Math.PI / 180;
+          const hAng = (((d.h % 12) * 30 + d.m * 0.5) - 90) * Math.PI / 180;
+          hHand.setAttribute('x2', 320 + Math.cos(hAng) * (118 * 0.54));
+          hHand.setAttribute('y2', 155 + Math.sin(hAng) * (118 * 0.54));
+          mHand.setAttribute('x2', 320 + Math.cos(mAng) * (118 * 0.80));
+          mHand.setAttribute('y2', 155 + Math.sin(mAng) * (118 * 0.80));
+        };
+        svg.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          svg.setPointerCapture(e.pointerId);
+          lastAngleMin = angleToMin(e);
+        });
+        svg.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const mNew = angleToMin(e);
+          let diff = mNew - lastAngleMin;
+          if (diff > 30) diff -= 60;
+          if (diff < -30) diff += 60;
+          if (diff !== 0) {
+            state.totalMin = ((state.totalMin + diff) % 720 + 720) % 720;
+            lastAngleMin = mNew;
+            if (state.resultKind) {
+              state.resultKind = ''; state.resultText = '';
+              renderAnswerBar();
+            }
+            updateHandsInPlace();
+          }
+        });
+        const stopDrag = () => { dragging = false; };
+        svg.addEventListener('pointerup', stopDrag);
+        svg.addEventListener('pointercancel', stopDrag);
+      }
+    }
+
+    function makeSlotHtml(id) {
+      const done = state.completed[state.qIdx];
+      const val = state.slots[id] || '';
+      const cls = ['ans-slot'];
+      if (done) cls.push('locked');
+      else if (state.wrongSlots[id]) cls.push('wrong');
+      else if (state.activeSlotId === id) cls.push('active');
+      return `<input type="text" readonly inputmode="none" data-slot="${id}" class="${cls.join(' ')}" value="${val}" aria-label="こたえらん">`;
+    }
+
+    function renderAnswerBar() {
+      const bar = document.getElementById('answer-bar');
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+      let inner = '';
+      if (q.mode === 'read') {
+        inner = `${makeSlotHtml('h')}<span class="ans-text">じ</span>${makeSlotHtml('m')}<span class="ans-text">ふん</span>`;
+      } else if (q.mode === 'digital') {
+        const tags = ['あ', 'い', 'う'];
+        inner = q.opts.map((opt, i) => {
+          const cls = ['choice-btn'];
+          if (state.choice === i) cls.push(done ? 'locked' : (state.resultKind === 'ng' ? 'wrong' : 'selected'));
+          return `<button type="button" class="${cls.join(' ')}" data-pick="${i}">${tags[i]}：${opt}</button>`;
+        }).join('');
+      } else {
+        inner = `<span class="ans-text">もくひょう：<strong>${q.h}じ ${q.m}ふん</strong></span>`;
+      }
+      bar.innerHTML = `${inner}<span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>`;
+      bar.querySelectorAll('[data-slot]').forEach(inp => {
+        inp.addEventListener('click', () => {
+          if (state.completed[state.qIdx]) return;
+          state.activeSlotId = inp.dataset.slot;
+          renderAnswerBar();
+        });
+      });
+      bar.querySelectorAll('[data-pick]').forEach(b => {
+        b.addEventListener('click', () => {
+          if (state.completed[state.qIdx]) return;
+          state.choice = Number(b.dataset.pick);
+          state.resultKind = ''; state.resultText = '';
+          renderAnswerBar(); updateMainButton();
+        });
+      });
+    }
+
+    function canCheck() {
+      const q = currentQ();
+      if (q.mode === 'read') return (state.slots.h || '') !== '' && (state.slots.m || '') !== '';
+      if (q.mode === 'digital') return state.choice >= 0;
+      return true;
+    }
+
+    function updateMainButton() {
+      const btn = document.getElementById('btn-main');
+      const done = state.completed[state.qIdx];
+      if (done) {
+        btn.className = 'mode-next'; btn.disabled = false;
+        btn.textContent = state.qIdx === TOTAL_Q - 1 ? 'けっかを みる 🎉' : 'つぎへ ▶';
+      } else {
+        btn.className = 'mode-check'; btn.disabled = !canCheck();
+        btn.textContent = 'まるつけ';
+      }
+      const isDig = currentQ().mode === 'digital';
+      document.querySelectorAll('.num-key').forEach(k => { k.disabled = done || isDig; });
+      document.querySelectorAll('.cp-btn').forEach(k => { k.disabled = done; });
+    }
+
+    function inputDigit(d) {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.wrongSlots[id]) { state.slots[id] = ''; state.wrongSlots[id] = false; }
+      const cur = state.slots[id] || '';
+      if (cur.length >= 2) return;
+      state.slots[id] = cur + d;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function backspaceDigit() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      state.slots[id] = (state.slots[id] || '').slice(0, -1);
+      state.wrongSlots[id] = false;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function clearDigit() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      state.slots[id] = '';
+      state.wrongSlots[id] = false;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function checkAnswer() {
+      const q = currentQ();
+      if (state.completed[state.qIdx]) return;
+      let ok = false;
+      if (q.mode === 'read') {
+        const okH = Number(state.slots.h) === q.h;
+        const okM = Number(state.slots.m) === q.m;
+        state.wrongSlots = { h: !okH, m: !okM };
+        ok = okH && okM;
+      } else if (q.mode === 'digital') {
+        ok = state.choice === q.ans;
+      } else {
+        const cur = fromTM(state.totalMin);
+        ok = cur.h === q.h && cur.m === q.m;
+      }
+
+      if (ok) {
+        state.completed[state.qIdx] = true;
+        state.resultKind = 'ok'; state.resultText = '〇 せいかい！';
+        if (typeof confetti === 'function') confetti({ particleCount: 28, spread: 50, origin: { y: 0.72 } });
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        state.resultKind = 'ng'; state.resultText = 'もういちど！';
+      }
+      renderProgressDots(); renderAnswerBar(); updateMainButton();
+    }
+
+    function goNext() {
+      if (state.qIdx < TOTAL_Q - 1) loadQuestion(state.qIdx + 1);
+      else {
+        const firstCorrect = state.firstTryCorrect.filter(Boolean).length;
+        const elapsed = LearningApp.getElapsedSeconds();
+        document.getElementById('clear-score-text').textContent = `5もん クリア！（1かいで せいかい：${firstCorrect} / 5もん）`;
+        document.getElementById('clear-overlay').classList.add('show');
+        try {
+          LearningApp.reportScore(firstCorrect, TOTAL_Q, { elapsedSeconds: elapsed, mistakes: state.mistakeCount });
+          LearningApp.reportClear({ score: firstCorrect, total: TOTAL_Q, elapsedSeconds: elapsed });
+        } catch (_) {}
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    document.getElementById('btn-hint-5').addEventListener('click', () => {
+      state.show5 = !state.show5;
+      document.getElementById('btn-hint-5').classList.toggle('on', state.show5);
+      renderDiagram();
+    });
+
+    document.querySelectorAll('.cp-btn').forEach(b => b.addEventListener('click', () => {
+      if (state.completed[state.qIdx]) return;
+      state.totalMin = ((state.totalMin + Number(b.dataset.delta)) % 720 + 720) % 720;
+      state.resultKind = ''; state.resultText = '';
+      renderDiagram(); renderAnswerBar();
+    }));
+
+    document.querySelectorAll('.num-key[data-digit]').forEach(btn => btn.addEventListener('click', () => inputDigit(btn.dataset.digit)));
+    document.querySelector('.num-key[data-action="bs"]').addEventListener('click', backspaceDigit);
+    document.querySelector('.num-key[data-action="clear"]').addEventListener('click', clearDigit);
+    document.getElementById('btn-main').addEventListener('click', () => state.completed[state.qIdx] ? goNext() : checkAnswer());
+    document.getElementById('btn-reset').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-retry').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      try { LearningApp.finishPlay(); } catch (_) {}
+      document.getElementById('clear-overlay').classList.remove('show');
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-nav').classList.add('show');
+      document.getElementById('btn-prev-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] - 1 + len) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+      document.getElementById('btn-next-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] + 1) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      const q = currentQ();
+      if (q.mode === 'digital' && !state.completed[state.qIdx]) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); state.choice = state.choice <= 0 ? 2 : state.choice - 1; state.resultKind = ''; state.resultText = ''; renderAnswerBar(); updateMainButton(); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); state.choice = (state.choice + 1) % 3; state.resultKind = ''; state.resultText = ''; renderAnswerBar(); updateMainButton(); return; }
+        if (e.key >= '1' && e.key <= '3') { e.preventDefault(); state.choice = Number(e.key) - 1; state.resultKind = ''; state.resultText = ''; renderAnswerBar(); updateMainButton(); return; }
+      }
+      if (q.mode === 'read') {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); state.activeSlotId = 'h'; renderAnswerBar(); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); state.activeSlotId = 'm'; renderAnswerBar(); return; }
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          if (!state.completed[state.qIdx] && state.activeSlotId === 'm' && (state.slots.m || '') === '') { state.activeSlotId = 'h'; renderAnswerBar(); }
+          else backspaceDigit();
+          return;
+        }
+        if (e.key === 'Escape') { e.preventDefault(); clearDigit(); return; }
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (q.mode === 'read' && !state.completed[state.qIdx] && state.activeSlotId === 'h' && (state.slots.h || '') !== '' && (state.slots.m || '') === '') {
+          state.activeSlotId = 'm'; renderAnswerBar(); return;
+        }
+        const btn = document.getElementById('btn-main');
+        if (!btn.disabled) btn.click();
+      }
+    });
+
+    initSession(true);
+  </script>
+</body>
+</html>

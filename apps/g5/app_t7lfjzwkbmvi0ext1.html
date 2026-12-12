@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>大きな体積と容積（m³・L・内のり）</title>
+    <script src="../../sdk.js"></script>
+    <script>
+    const APP_SETTINGS = {
+        title: "大きな体積と容積（m³・L・内のり）",
+        description: "m³（立方メートル）の大きな体積や、いれものの内のりを使った容積、L（リットル）とcm³の関係を3D図解で学ぶ全6問にちょうせんしよう！",
+        grade: "小5",
+        subject: "算数",
+        unit: "体積",
+        subUnit: "大きな体積・容積（p.24-31）",
+        tags: "しくみ理解,ランダム問題",
+        textbookRefs: "啓林上p24-31"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+        window.LearningApp = {
+            _t0: Date.now(),
+            startTimer() { this._t0 = Date.now(); },
+            getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+            getStudentName() { return Promise.resolve('テスト児童'); },
+            getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+            getStats() {
+                try {
+                    const raw = localStorage.getItem('sansu_stats_5nen_024_ookina_taiseki_yoseki');
+                    return Promise.resolve(raw ? JSON.parse(raw) : null);
+                } catch (e) {
+                    return Promise.resolve(null);
+                }
+            },
+            saveStats() {},
+            reportScore() {},
+            reportClear(score) {
+                try {
+                    const todayKey = new Date().toLocaleDateString();
+                    const raw = localStorage.getItem('sansu_stats_5nen_024_ookina_taiseki_yoseki');
+                    const prev = raw ? JSON.parse(raw) : { highScore: 0, clearCount: 0, todayClears: 0, lastDate: '' };
+                    const next = {
+                        highScore: Math.max(prev.highScore || 0, score),
+                        clearCount: (prev.clearCount || 0) + 1,
+                        todayClears: (prev.lastDate === todayKey ? (prev.todayClears || 0) : 0) + 1,
+                        lastDate: todayKey
+                    };
+                    localStorage.setItem('sansu_stats_5nen_024_ookina_taiseki_yoseki', JSON.stringify(next));
+                } catch (e) {}
+            },
+            finishPlay() {}
+        };
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --c-bg-main: #ECFEFF;
+            --c-radial-1: #A5F3FC;
+            --c-radial-2: #FDE68A;
+            --c-primary: #0891B2;
+            --c-primary-dark: #155E75;
+            --c-primary-light: #CFFAFE;
+            --c-accent: #D97706;
+            --c-correct: #16A34A;
+            --c-correct-bg: #DCFCE7;
+            --c-wrong: #DC2626;
+            --c-wrong-bg: #FEE2E2;
+            --c-text-main: #1E293B;
+            --font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            font-family: var(--font-family);
+            background-color: var(--c-bg-main);
+            background-image:
+                radial-gradient(circle at 12% 15%, var(--c-radial-1) 0%, transparent 42%),
+                radial-gradient(circle at 88% 85%, var(--c-radial-2) 0%, transparent 42%);
+            color: var(--c-text-main);
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 14px 16px;
+        }
+
+        .app-header {
+            width: 100%;
+            max-width: 1020px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grade-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .page-badge {
+            background: #fff;
+            color: var(--c-primary-dark);
+            border: 2px solid var(--c-primary);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .app-title {
+            font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin: 0;
+        }
+
+        .point-btn {
+            background: #FFFBEB;
+            color: #B45309;
+            border: 2px solid #F59E0B;
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-family: var(--font-family);
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 0 #F59E0B;
+        }
+        .point-btn:active { transform: translateY(2px); box-shadow: none; }
+
+        .main-wrap {
+            width: 100%;
+            max-width: 1020px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card-screen {
+            width: 100%;
+            max-width: 740px;
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 22px;
+            padding: 24px 22px;
+            box-shadow: 0 8px 20px rgba(8, 145, 178, 0.12);
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .hero-title {
+            font-size: clamp(1.3rem, 2.8vw, 1.7rem);
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin: 0 0 10px;
+        }
+
+        .hero-desc {
+            font-size: 1rem;
+            line-height: 1.65;
+            color: #334155;
+            margin: 0 0 16px;
+        }
+
+        .stats-bar {
+            display: inline-flex;
+            gap: 16px;
+            background: var(--c-primary-light);
+            border: 2px solid #67E8F9;
+            border-radius: 14px;
+            padding: 8px 18px;
+            margin-bottom: 16px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--c-primary-dark);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .unit-summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            max-width: 660px;
+            margin: 0 auto 20px;
+            text-align: left;
+        }
+
+        .unit-summary-card {
+            background: #F8FAFC;
+            border: 2px solid #A5F3FC;
+            border-radius: 16px;
+            padding: 12px 14px;
+        }
+
+        .unit-summary-card.water {
+            background: #FFFBEB;
+            border-color: #FCD34D;
+        }
+
+        .unit-summary-title {
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--c-primary-dark);
+            margin-bottom: 6px;
+        }
+        .unit-summary-card.water .unit-summary-title {
+            color: #92400E;
+        }
+
+        .unit-badge-row {
+            background: #fff;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-weight: 800;
+            font-size: 0.88rem;
+            color: #0F172A;
+            margin-bottom: 4px;
+        }
+
+        .btn-primary-big {
+            background: linear-gradient(135deg, #0891B2, #0E7490);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 42px;
+            font-family: var(--font-family);
+            font-size: 1.22rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #155E75, 0 8px 16px rgba(8, 145, 178, 0.28);
+            transition: transform 0.12s, box-shadow 0.12s;
+        }
+        .btn-primary-big:hover { transform: translateY(-1px); }
+        .btn-primary-big:active { transform: translateY(4px); box-shadow: 0 1px 0 #155E75; }
+
+        /* プレイ画面 */
+        #play-screen {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #fff;
+            border: 2px solid #A5F3FC;
+            border-radius: 14px;
+            padding: 8px 14px;
+        }
+
+        .q-step-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .p-dot {
+            width: 28px;
+            height: 12px;
+            border-radius: 999px;
+            background: #E2E8F0;
+            border: 1.5px solid #CBD5E1;
+            transition: all 0.2s;
+        }
+        .p-dot.active {
+            background: #22D3EE;
+            border-color: #0891B2;
+            transform: scale(1.08);
+        }
+        .p-dot.done {
+            background: var(--c-correct);
+            border-color: #15803D;
+        }
+
+        .play-body-grid {
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .visual-card {
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 18px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(8, 145, 178, 0.08);
+        }
+
+        .visual-title {
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: var(--c-primary-dark);
+            margin-bottom: 6px;
+        }
+
+        .svg-stage {
+            width: 100%;
+            height: 285px;
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .unit-ref-bar {
+            margin-top: 8px;
+            background: #ECFEFF;
+            border: 1.5px solid #67E8F9;
+            border-radius: 12px;
+            padding: 8px 10px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #155E75;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .ref-pill {
+            background: #fff;
+            border: 1.5px solid #22D3EE;
+            border-radius: 999px;
+            padding: 2px 10px;
+        }
+
+        .right-work-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .question-panel {
+            background: #fff;
+            border: 3px solid #CBD5E1;
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .question-panel.correct-panel {
+            border-color: var(--c-correct);
+            background-color: #F0FDF4;
+        }
+        .question-panel.wrong-panel {
+            border-color: var(--c-wrong);
+        }
+
+        .q-cat-tag {
+            display: inline-block;
+            align-self: flex-start;
+            background: var(--c-primary-light);
+            color: var(--c-primary-dark);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .q-prompt-text {
+            font-size: clamp(1rem, 2vw, 1.13rem);
+            font-weight: 800;
+            line-height: 1.55;
+            color: #0F172A;
+        }
+
+        .inputs-area {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-row-card {
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        .step-tag {
+            background: #CFFAFE;
+            color: #155E75;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-right: 4px;
+        }
+
+        .ans-box {
+            min-width: 72px;
+            height: 42px;
+            padding: 0 10px;
+            background: #fff;
+            border: 3px solid #94A3B8;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #0F172A;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .ans-box.wide {
+            min-width: 120px;
+        }
+        .ans-box.focused {
+            border-color: var(--c-primary);
+            background: #ECFEFF;
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.22);
+        }
+        .ans-box.correct {
+            border-color: var(--c-correct);
+            background: var(--c-correct-bg);
+            color: #14532D;
+        }
+        .ans-box.wrong {
+            border-color: var(--c-wrong);
+            background: var(--c-wrong-bg);
+            color: #7F1D1D;
+        }
+
+        .ref-val {
+            display: inline-block;
+            min-width: 34px;
+            padding: 1px 8px;
+            margin: 0 2px;
+            border-radius: 6px;
+            background: #ECFEFF;
+            border: 2px dashed #06B6D4;
+            color: #0E7490;
+            text-align: center;
+            font-weight: 800;
+        }
+
+        .feedback-box {
+            display: none;
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+        .feedback-box.show { display: block; }
+        .feedback-box.ok {
+            background: var(--c-correct-bg);
+            border: 2px solid var(--c-correct);
+            color: #14532D;
+        }
+        .feedback-box.ng {
+            background: var(--c-wrong-bg);
+            border: 2px solid var(--c-wrong);
+            color: #7F1D1D;
+        }
+
+        .keypad-panel {
+            background: #fff;
+            border: 3px solid #CBD5E1;
+            border-radius: 18px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 1fr 190px;
+            gap: 10px;
+            align-items: stretch;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+
+        .key-btn {
+            height: 46px;
+            border: 2px solid #CBD5E1;
+            border-radius: 10px;
+            background: #F8FAFC;
+            font-family: var(--font-family);
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #0F172A;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #94A3B8;
+        }
+        .key-btn:active { transform: translateY(2px); box-shadow: none; }
+        .key-btn.key-bs {
+            background: #FEF2F2;
+            border-color: #FCA5A5;
+            color: #B91C1C;
+            font-size: 0.9rem;
+        }
+
+        .enter-btn {
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0891B2, #0E7490);
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 0.92rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #155E75;
+            padding: 8px 10px;
+            line-height: 1.4;
+            white-space: pre-line;
+        }
+        .enter-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #155E75; }
+        .enter-btn.next-mode {
+            background: linear-gradient(135deg, #16A34A, #15803D);
+            box-shadow: 0 4px 0 #14532D;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        .btn-finish {
+            background: #F1F5F9;
+            color: #334155;
+            border: 2px solid #94A3B8;
+            border-radius: 999px;
+            padding: 13px 30px;
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            width: 100%;
+            max-width: 580px;
+            background: #fff;
+            border: 3px solid #F59E0B;
+            border-radius: 20px;
+            padding: 20px 22px;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: none;
+            background: #F1F5F9;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 820px) {
+            .play-body-grid { grid-template-columns: 1fr; }
+            .unit-summary-grid { grid-template-columns: 1fr; }
+            .keypad-panel { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <span class="grade-badge">小5 算数</span>
+            <span class="page-badge">上 p.24〜31</span>
+            <h1 class="app-title">大きな体積と容積（m³・L・内のり）</h1>
+        </div>
+        <button class="point-btn" id="btn-open-point" type="button">💡 ポイントを見る</button>
+    </header>
+
+    <main class="main-wrap">
+        <!-- スタート画面 -->
+        <section class="card-screen" id="start-screen">
+            <h2 class="hero-title">大きな体積 m³ と、いれものの容積をマスターしよう！</h2>
+            <p class="hero-desc">
+                1辺が 1m の立方体の体積を <b>1m³（1立方メートル）</b> といいます。<br>
+                また、いれものの中に入る水などの体積を <b>容積（ようせき）</b> といいます。全6問にちょうせんしよう！
+            </p>
+
+            <div class="stats-bar">
+                <span>🏆 クリア回数: <b id="stat-clears">0</b>回</span>
+                <span>⭐ 最高スコア: <b id="stat-highscore">0</b>点</span>
+            </div>
+
+            <div class="unit-summary-grid">
+                <div class="unit-summary-card">
+                    <div class="unit-summary-title">🏢 大きな体積（m³ と cm³）</div>
+                    <div class="unit-badge-row">1m ＝ 100cm</div>
+                    <div class="unit-badge-row">1m³ ＝ 100×100×100 ＝ <b>1000000cm³</b></div>
+                </div>
+                <div class="unit-summary-card water">
+                    <div class="unit-summary-title">💧 容積と水のかさ（L・mL）</div>
+                    <div class="unit-badge-row">1mL ＝ <b>1cm³</b> ／ 1L ＝ <b>1000cm³</b></div>
+                    <div class="unit-badge-row">1m³ ＝ <b>1000L</b>（内のりで計算！）</div>
+                </div>
+            </div>
+
+            <button class="btn-primary-big" id="btn-start" type="button">スタート！ (Enter)</button>
+        </section>
+
+        <!-- プレイ画面 -->
+        <section id="play-screen">
+            <div class="top-status-bar">
+                <span class="q-step-badge" id="q-step-badge">第 1 問 / 6</span>
+                <div class="progress-dots" id="progress-dots"></div>
+            </div>
+
+            <div class="play-body-grid">
+                <!-- 左：図解ビューア -->
+                <div class="visual-card">
+                    <div>
+                        <div class="visual-title" id="visual-title">📐 立体・容積の図解</div>
+                        <div class="svg-stage" id="svg-stage"></div>
+                    </div>
+
+                    <div class="unit-ref-bar">
+                        <span class="ref-pill">1m ＝ 100cm</span>
+                        <span class="ref-pill">1L ＝ 1000cm³</span>
+                        <span class="ref-pill">1m³ ＝ 1000L</span>
+                    </div>
+                </div>
+
+                <!-- 右：問題・入力・テンキー -->
+                <div class="right-work-col">
+                    <div class="question-panel" id="question-panel">
+                        <span class="q-cat-tag" id="q-cat-tag">大きな体積</span>
+                        <div class="q-prompt-text" id="q-prompt-text"></div>
+                        <div class="inputs-area" id="inputs-area"></div>
+                        <div class="feedback-box" id="feedback-box"></div>
+                    </div>
+
+                    <div class="keypad-panel">
+                        <div class="keypad-grid">
+                            <button type="button" class="key-btn" data-key="7">7</button>
+                            <button type="button" class="key-btn" data-key="8">8</button>
+                            <button type="button" class="key-btn" data-key="9">9</button>
+                            <button type="button" class="key-btn" data-key="4">4</button>
+                            <button type="button" class="key-btn" data-key="5">5</button>
+                            <button type="button" class="key-btn" data-key="6">6</button>
+                            <button type="button" class="key-btn" data-key="1">1</button>
+                            <button type="button" class="key-btn" data-key="2">2</button>
+                            <button type="button" class="key-btn" data-key="3">3</button>
+                            <button type="button" class="key-btn" data-key="0">0</button>
+                            <button type="button" class="key-btn" data-key=".">.</button>
+                            <button type="button" class="key-btn key-bs" data-key="BS">⌫ けす</button>
+                        </div>
+                        <button type="button" class="enter-btn" id="btn-enter">つぎのわくへ / まるつけ (Enter)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 結果画面 -->
+        <section class="card-screen" id="result-screen" style="display: none;">
+            <h2 class="hero-title" id="result-title">🎉 クリア！よくがんばったね！</h2>
+            <p class="hero-desc" id="result-summary"></p>
+            <div class="stats-bar" id="result-stats-bar"></div>
+            <div class="result-actions">
+                <button type="button" class="btn-primary-big" id="btn-retry">🔄 もういちど (Enter)</button>
+                <button type="button" class="btn-finish" id="btn-finish">🚪 おわる</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ポイントモーダル -->
+    <div class="modal-overlay" id="point-modal">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="btn-close-modal">✕</button>
+            <h3 style="margin: 0 0 12px; color: #B45309; font-size: 1.2rem;">💡 大きな体積・容積のポイント</h3>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155;">
+                <b>① 1m³ は何cm³？（1m＝100cm）</b><br>
+                ・1辺が 1m（100cm）の立方体には、1cm³ が<br>
+                　<b>100 × 100 × 100 ＝ 1000000（100万）こ</b> ならびます。<br>
+                ・だから <b>1m³ ＝ 1000000cm³</b> です。
+            </p>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155; background: #ECFEFF; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #67E8F9;">
+                <b>② 容積と「内のり（うちのり）」</b><br>
+                ・いれものの内側の長さを <b>内のり</b> といいます。<br>
+                ・<b>容積 ＝ 内のりのたて × 内のりの横 × 深さ</b> で求めます。
+            </p>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155; margin-bottom: 0;">
+                <b>③ 水のかさ（mL・L）との関係</b><br>
+                ・<b>1cm³ ＝ 1mL</b>、<b>1L ＝ 1000cm³</b>、<b>1m³ ＝ 1000L</b>
+            </p>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const TOTAL_QUESTIONS = 6;
+        let questions = [];
+        let currentQIdx = 0;
+        let focusedInputIdx = 0;
+        let isAnsweredCorrect = false;
+        let mistakeCount = 0;
+        let screenState = 'start';
+
+        let audioCtx = null;
+        function playTone(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                if (type === 'tap') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.frequency.setValueAtTime(540, now);
+                    g.gain.setValueAtTime(0.06, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.06);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.06);
+                } else if (type === 'ok') {
+                    [523.25, 659.25, 783.99].forEach((f, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(f, now + i * 0.08);
+                        g.gain.setValueAtTime(0.16, now + i * 0.08);
+                        g.gain.exponentialRampToValueAtTime(0.008, now + i * 0.08 + 0.22);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.22);
+                    });
+                } else if (type === 'ng') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(180, now);
+                    o.frequency.setValueAtTime(145, now + 0.12);
+                    g.gain.setValueAtTime(0.14, now);
+                    g.gain.exponentialRampToValueAtTime(0.008, now + 0.28);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.28);
+                } else if (type === 'clear') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(f, now + i * 0.1);
+                        g.gain.setValueAtTime(0.18, now + i * 0.1);
+                        g.gain.exponentialRampToValueAtTime(0.008, now + i * 0.1 + 0.3);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.3);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function buildQuestions() {
+            const list = [];
+
+            // 第1問: m³の直方体の体積（きほん）
+            {
+                const d = randInt(2, 5);
+                const w = randInt(4, 7);
+                const h = randInt(2, 4);
+                const vol = d * w * h;
+                list.push({
+                    vizType: 'cuboid_m',
+                    cat: '① 大きな体積（m³ の基本）',
+                    vizData: { d, w, h, labelD: `たて ${d}m`, labelW: `横 ${w}m`, labelH: `高さ ${h}m` },
+                    promptHtml: `たて <b>${d}m</b>、横 <b>${w}m</b>、高さ <b>${h}m</b> の直方体の体積は何m³ですか？`,
+                    rows: [
+                        {
+                            tag: 'しき',
+                            parts: [
+                                { inputIdx: 0 },
+                                { text: '×' },
+                                { inputIdx: 1 },
+                                { text: '×' },
+                                { inputIdx: 2 }
+                            ]
+                        },
+                        {
+                            tag: 'こたえ',
+                            parts: [
+                                { text: '体積：' },
+                                { inputIdx: 3 },
+                                { text: 'm³' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: String(d), wide: false },
+                        { ans: String(w), wide: false },
+                        { ans: String(h), wide: false },
+                        { ans: String(vol), wide: true }
+                    ],
+                    allowCommutativeFirst3: [d, w, h],
+                    hintMsg: `1辺が m（メートル）で表されているときは、${d}×${w}×${h} で何m³かが求められるよ！`
+                });
+            }
+
+            // 第2問: 1m³ ＝ 1000000cm³ のしくみ（p.25）
+            {
+                const mVal = randInt(2, 6);
+                list.push({
+                    vizType: 'cube_1m',
+                    cat: '② 1m³ は何cm³？（単位のしくみ）',
+                    vizData: { mVal },
+                    promptHtml: `1辺が <b>1m（100cm）</b> の立方体の体積（<b>1m³</b>）は、何cm³ですか？また、<b>${mVal}m³</b> は何cm³ですか？`,
+                    rows: [
+                        {
+                            tag: '1m³のしくみ',
+                            parts: [
+                                { text: '100 × 100 × 100 ＝' },
+                                { inputIdx: 0 },
+                                { text: 'cm³' }
+                            ]
+                        },
+                        {
+                            tag: `${mVal}m³のとき`,
+                            parts: [
+                                { text: `${mVal}m³ ＝` },
+                                { inputIdx: 1 },
+                                { text: 'cm³' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: '1000000', wide: true },
+                        { ans: String(mVal * 1000000), wide: true }
+                    ],
+                    hintMsg: '100×100×100 は 0 が 6こ つくから「1000000（100万）」cm³ になるよ！'
+                });
+            }
+
+            // 第3問: m と cm がまざった直方体の体積（単位をそろえる・p.26）
+            {
+                const d = randInt(2, 4); // m
+                const wCm = [50, 80, 60][randInt(0, 2)]; // cm
+                const wM = wCm / 100;
+                const h = randInt(2, 5); // m
+                const volM = Number((d * wM * h).toFixed(3));
+                list.push({
+                    vizType: 'cuboid_m',
+                    cat: '③ m と cm がまざった直方体の体積',
+                    vizData: { d: 3, w: 5, h: 3, labelD: `たて ${d}m`, labelW: `横 ${wCm}cm`, labelH: `高さ ${h}m` },
+                    promptHtml: `たて <b>${d}m</b>、横 <b>${wCm}cm</b>、高さ <b>${h}m</b> の直方体の体積は、単位を <b>m</b> にそろえると何m³ですか？`,
+                    rows: [
+                        {
+                            tag: '単位を直す',
+                            parts: [
+                                { text: `横 ${wCm}cm ＝` },
+                                { inputIdx: 0 },
+                                { text: 'm' }
+                            ]
+                        },
+                        {
+                            tag: 'こたえ',
+                            parts: [
+                                { text: `${d} × ` },
+                                { refInputIdx: 0, placeholder: '？' },
+                                { text: ` × ${h} ＝` },
+                                { inputIdx: 1 },
+                                { text: 'm³' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: String(wM), wide: false },
+                        { ans: String(volM), wide: true }
+                    ],
+                    hintMsg: `100cm＝1m だから、${wCm}cm は ${wM}m だね。${d} × ${wM} × ${h} を計算しよう！`
+                });
+            }
+
+            // 第4問: 内のりと容積（いれものの容積・p.29）
+            {
+                const inD = [10, 15, 20][randInt(0, 2)];
+                const inW = [20, 30, 40][randInt(0, 2)];
+                const inH = [10, 20, 30][randInt(0, 2)];
+                const vol = inD * inW * inH;
+                list.push({
+                    vizType: 'tank',
+                    cat: '④ いれものの容積（内のり）',
+                    vizData: { inD, inW, inH, showWater: true },
+                    promptHtml: `内のりが、たて <b>${inD}cm</b>、横 <b>${inW}cm</b>、深さ <b>${inH}cm</b> の直方体の水そうがあります。この水そうの容積は何cm³ですか？`,
+                    rows: [
+                        {
+                            tag: 'しき',
+                            parts: [
+                                { inputIdx: 0 },
+                                { text: '×' },
+                                { inputIdx: 1 },
+                                { text: '×' },
+                                { inputIdx: 2 }
+                            ]
+                        },
+                        {
+                            tag: 'こたえ',
+                            parts: [
+                                { text: '容積：' },
+                                { inputIdx: 3 },
+                                { text: 'cm³' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: String(inD), wide: false },
+                        { ans: String(inW), wide: false },
+                        { ans: String(inH), wide: false },
+                        { ans: String(vol), wide: true }
+                    ],
+                    allowCommutativeFirst3: [inD, inW, inH],
+                    hintMsg: `容積 ＝ 内のりのたて(${inD}) × 内のりの横(${inW}) × 深さ(${inH}) で求められるよ！`
+                });
+            }
+
+            // 第5問: 容積（cm³）を L（リットル）で表す（p.30）
+            {
+                const inD = 20;
+                const inW = [25, 30, 40][randInt(0, 2)];
+                const inH = [10, 20][randInt(0, 1)];
+                const volCm3 = inD * inW * inH; // 例: 20*25*10 = 5000cm³ = 5L
+                const volL = volCm3 / 1000;
+                list.push({
+                    vizType: 'tank',
+                    cat: '⑤ 容積を L（リットル）で表す',
+                    vizData: { inD, inW, inH, showWater: true },
+                    promptHtml: `内のりが、たて <b>${inD}cm</b>、横 <b>${inW}cm</b>、深さ <b>${inH}cm</b> の水そうに入る水の体積は何cm³ですか？また、それは何Lですか？`,
+                    rows: [
+                        {
+                            tag: 'cm³で求める',
+                            parts: [
+                                { text: `${inD} × ${inW} × ${inH} ＝` },
+                                { inputIdx: 0 },
+                                { text: 'cm³' }
+                            ]
+                        },
+                        {
+                            tag: 'Lに直す',
+                            parts: [
+                                { text: '1000cm³＝1L なので：' },
+                                { inputIdx: 1 },
+                                { text: 'L' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: String(volCm3), wide: true },
+                        { ans: String(volL), wide: false }
+                    ],
+                    hintMsg: `1L ＝ 1000cm³ だから、${volCm3}cm³ は ${volL}L になるね！`
+                });
+            }
+
+            // 第6問: 1m³ ＝ 1000L（大きな水そうの容積・まとめ）
+            {
+                const d = randInt(1, 3);
+                const w = randInt(2, 4);
+                const h = randInt(1, 2);
+                const volM3 = d * w * h;
+                const volL = volM3 * 1000;
+                list.push({
+                    vizType: 'tank_m',
+                    cat: '⑥ 大きな水そうの容積（m³ と L）',
+                    vizData: { d, w, h },
+                    promptHtml: `内のりが、たて <b>${d}m</b>、横 <b>${w}m</b>、深さ <b>${h}m</b> の大きな水そうがあります。容積は何m³ですか？また、何Lの水が入りますか？`,
+                    rows: [
+                        {
+                            tag: 'm³で求める',
+                            parts: [
+                                { text: `${d} × ${w} × ${h} ＝` },
+                                { inputIdx: 0 },
+                                { text: 'm³' }
+                            ]
+                        },
+                        {
+                            tag: 'Lに直す',
+                            parts: [
+                                { text: '1m³＝1000L なので：' },
+                                { inputIdx: 1 },
+                                { text: 'L' }
+                            ]
+                        }
+                    ],
+                    inputs: [
+                        { ans: String(volM3), wide: false },
+                        { ans: String(volL), wide: true }
+                    ],
+                    hintMsg: `1m³ ＝ 1000L だから、${volM3}m³ には ${volL}L の水が入るよ！`
+                });
+            }
+
+            return list;
+        }
+
+        function updateStatsUI() {
+            if (window.LearningApp && typeof LearningApp.getStats === 'function') {
+                LearningApp.getStats().then(stats => {
+                    if (stats) {
+                        document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+                        document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+                    }
+                }).catch(() => {});
+            }
+        }
+
+        function renderVisual() {
+            const q = questions[currentQIdx];
+            const stage = document.getElementById('svg-stage');
+            let svg = `<svg viewBox="0 0 400 265" width="100%" height="100%">`;
+
+            function pts(arr) {
+                return arr.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+            }
+
+            if (q.vizType === 'cuboid_m') {
+                const { labelD, labelW, labelH } = q.vizData;
+                const top = [[132, 22], [307, 22], [257, 72], [82, 72]];
+                const front = [[82, 72], [257, 72], [257, 198], [82, 198]];
+                const right = [[257, 72], [307, 22], [307, 148], [257, 198]];
+
+                svg += `<polygon points="${pts(top)}" fill="#A5F3FC" stroke="#0E7490" stroke-width="2.5" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(front)}" fill="#22D3EE" stroke="#0E7490" stroke-width="2.5" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(right)}" fill="#0891B2" stroke="#0E7490" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+                svg += `<rect x="120" y="208" width="100" height="26" rx="7" fill="#fff" stroke="#0891B2" stroke-width="2"/>`;
+                svg += `<text x="170" y="226" text-anchor="middle" font-size="14" font-weight="800" fill="#155E75">${labelW}</text>`;
+
+                svg += `<rect x="288" y="168" width="102" height="26" rx="7" fill="#fff" stroke="#D97706" stroke-width="2"/>`;
+                svg += `<text x="339" y="186" text-anchor="middle" font-size="14" font-weight="800" fill="#B45309">${labelD}</text>`;
+
+                svg += `<rect x="6" y="122" width="90" height="26" rx="7" fill="#fff" stroke="#16A34A" stroke-width="2"/>`;
+                svg += `<text x="51" y="140" text-anchor="middle" font-size="14" font-weight="800" fill="#15803D">${labelH}</text>`;
+            } else if (q.vizType === 'cube_1m') {
+                const top = [[152, 20], [287, 20], [237, 70], [102, 70]];
+                const front = [[102, 70], [237, 70], [237, 198], [102, 198]];
+                const right = [[237, 70], [287, 20], [287, 148], [237, 198]];
+
+                svg += `<polygon points="${pts(top)}" fill="#FEF08A" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(front)}" fill="#FDE047" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(right)}" fill="#FACC15" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+                svg += `<text x="170" y="142" text-anchor="middle" font-size="28" font-weight="800" fill="#78350F">1m³</text>`;
+
+                svg += `<rect x="108" y="208" width="126" height="26" rx="7" fill="#fff" stroke="#B45309" stroke-width="2"/>`;
+                svg += `<text x="171" y="226" text-anchor="middle" font-size="13.5" font-weight="800" fill="#92400E">横 1m (100cm)</text>`;
+
+                svg += `<rect x="264" y="168" width="130" height="26" rx="7" fill="#fff" stroke="#B45309" stroke-width="2"/>`;
+                svg += `<text x="329" y="186" text-anchor="middle" font-size="13.5" font-weight="800" fill="#92400E">たて 1m (100cm)</text>`;
+
+                svg += `<rect x="4" y="118" width="126" height="26" rx="7" fill="#fff" stroke="#B45309" stroke-width="2"/>`;
+                svg += `<text x="67" y="136" text-anchor="middle" font-size="13.5" font-weight="800" fill="#92400E">高さ 1m (100cm)</text>`;
+            } else if (q.vizType === 'tank' || q.vizType === 'tank_m') {
+                const isM = q.vizType === 'tank_m';
+                const u = isM ? 'm' : 'cm';
+                const dVal = isM ? q.vizData.d : q.vizData.inD;
+                const wVal = isM ? q.vizData.w : q.vizData.inW;
+                const hVal = isM ? q.vizData.h : q.vizData.inH;
+
+                // 水そうの外枠と内側の水（大きく表示）
+                const top = [[135, 22], [305, 22], [255, 72], [85, 72]];
+                const front = [[85, 72], [255, 72], [255, 198], [85, 198]];
+                const right = [[255, 72], [305, 22], [305, 148], [255, 198]];
+
+                svg += `<polygon points="${pts(front)}" fill="rgba(56, 189, 248, 0.35)" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(right)}" fill="rgba(2, 132, 199, 0.45)" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>`;
+                svg += `<polygon points="${pts(top)}" fill="rgba(186, 230, 253, 0.55)" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>`;
+
+                svg += `<text x="170" y="140" text-anchor="middle" font-size="16" font-weight="800" fill="#075985">💧 内のりの容積</text>`;
+
+                svg += `<rect x="112" y="208" width="118" height="26" rx="7" fill="#fff" stroke="#0284C7" stroke-width="2"/>`;
+                svg += `<text x="171" y="226" text-anchor="middle" font-size="13.5" font-weight="800" fill="#075985">内のり横 ${wVal}${u}</text>`;
+
+                svg += `<rect x="266" y="168" width="128" height="26" rx="7" fill="#fff" stroke="#D97706" stroke-width="2"/>`;
+                svg += `<text x="330" y="186" text-anchor="middle" font-size="13.5" font-weight="800" fill="#B45309">内のりたて ${dVal}${u}</text>`;
+
+                svg += `<rect x="6" y="122" width="94" height="26" rx="7" fill="#fff" stroke="#16A34A" stroke-width="2"/>`;
+                svg += `<text x="53" y="140" text-anchor="middle" font-size="13.5" font-weight="800" fill="#15803D">深さ ${hVal}${u}</text>`;
+            }
+
+            svg += `</svg>`;
+            stage.innerHTML = svg;
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQIdx];
+            isAnsweredCorrect = false;
+            focusedInputIdx = 0;
+
+            document.getElementById('q-step-badge').textContent = `第 ${currentQIdx + 1} 問 / ${TOTAL_QUESTIONS}`;
+
+            const dotsEl = document.getElementById('progress-dots');
+            dotsEl.innerHTML = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'p-dot' + (i < currentQIdx ? ' done' : (i === currentQIdx ? ' active' : ''));
+                dotsEl.appendChild(dot);
+            }
+
+            const panel = document.getElementById('question-panel');
+            panel.className = 'question-panel';
+
+            document.getElementById('q-cat-tag').textContent = q.cat;
+            document.getElementById('q-prompt-text').innerHTML = q.promptHtml;
+
+            const area = document.getElementById('inputs-area');
+            area.innerHTML = '';
+
+            q.inputs.forEach(inp => { inp.userVal = inp.userVal || ''; });
+
+            q.rows.forEach(row => {
+                const card = document.createElement('div');
+                card.className = 'input-row-card';
+
+                if (row.tag) {
+                    const tag = document.createElement('span');
+                    tag.className = 'step-tag';
+                    tag.textContent = row.tag;
+                    card.appendChild(tag);
+                }
+
+                row.parts.forEach(part => {
+                    if (typeof part.text === 'string') {
+                        const sp = document.createElement('span');
+                        sp.textContent = part.text;
+                        card.appendChild(sp);
+                    } else if (typeof part.refInputIdx === 'number') {
+                        const refSp = document.createElement('span');
+                        refSp.className = 'ref-val';
+                        refSp.setAttribute('data-ref-idx', String(part.refInputIdx));
+                        refSp.setAttribute('data-placeholder', part.placeholder || '？');
+                        const refVal = (q.inputs[part.refInputIdx] && q.inputs[part.refInputIdx].userVal) || '';
+                        refSp.textContent = refVal || (part.placeholder || '？');
+                        card.appendChild(refSp);
+                    } else if (typeof part.inputIdx === 'number') {
+                        const idx = part.inputIdx;
+                        const inp = q.inputs[idx];
+                        const box = document.createElement('div');
+                        box.className = 'ans-box' + (inp.wide ? ' wide' : '') + (idx === focusedInputIdx ? ' focused' : '');
+                        box.id = 'ans-box-' + idx;
+                        box.textContent = inp.userVal;
+                        box.addEventListener('click', () => {
+                            if (isAnsweredCorrect) return;
+                            playTone('tap');
+                            setFocusInput(idx);
+                        });
+                        card.appendChild(box);
+                    }
+                });
+
+                area.appendChild(card);
+            });
+
+            const fb = document.getElementById('feedback-box');
+            fb.className = 'feedback-box';
+            fb.innerHTML = '';
+
+            updateEnterButtonLabel();
+            renderVisual();
+        }
+
+        function setFocusInput(idx) {
+            const q = questions[currentQIdx];
+            if (idx < 0 || idx >= q.inputs.length) return;
+            focusedInputIdx = idx;
+            q.inputs.forEach((_, i) => {
+                const el = document.getElementById('ans-box-' + i);
+                if (el) el.classList.toggle('focused', i === focusedInputIdx);
+            });
+            updateEnterButtonLabel();
+        }
+
+        function updateEnterButtonLabel() {
+            const q = questions[currentQIdx];
+            const enterBtn = document.getElementById('btn-enter');
+            if (isAnsweredCorrect) {
+                enterBtn.className = 'enter-btn next-mode';
+                enterBtn.textContent = (currentQIdx === TOTAL_QUESTIONS - 1)
+                    ? '🎉 けっかを見る (Enter)'
+                    : '➡️ つぎの問題へ (Enter)';
+            } else {
+                enterBtn.className = 'enter-btn';
+                if (focusedInputIdx < q.inputs.length - 1) {
+                    enterBtn.textContent = 'つぎのわくへ\nまるつけ (Enter)';
+                } else {
+                    enterBtn.textContent = '⭕ まるつけ (Enter)';
+                }
+            }
+        }
+
+        function handleCharInput(ch) {
+            if (screenState !== 'play' || isAnsweredCorrect) return;
+            const q = questions[currentQIdx];
+            const inp = q.inputs[focusedInputIdx];
+            if (!inp) return;
+
+            const box = document.getElementById('ans-box-' + focusedInputIdx);
+            if (box) box.classList.remove('wrong');
+
+            if (ch === 'BS') {
+                inp.userVal = (inp.userVal || '').slice(0, -1);
+            } else if (ch === '.') {
+                if ((inp.userVal || '').includes('.')) return;
+                if (!inp.userVal) inp.userVal = '0.';
+                else inp.userVal += '.';
+            } else if (/^[0-9]$/.test(ch)) {
+                if ((inp.userVal || '').length >= 9) return;
+                inp.userVal = (inp.userVal || '') + ch;
+            }
+
+            playTone('tap');
+            if (box) box.textContent = inp.userVal;
+            document.querySelectorAll(`[data-ref-idx="${focusedInputIdx}"]`).forEach(el => {
+                el.textContent = inp.userVal || el.getAttribute('data-placeholder') || '？';
+            });
+        }
+
+        function checkCurrentQuestion() {
+            const q = questions[currentQIdx];
+            const fb = document.getElementById('feedback-box');
+            const panel = document.getElementById('question-panel');
+
+            for (let i = 0; i < q.inputs.length; i++) {
+                if (!(q.inputs[i].userVal || '').trim()) {
+                    setFocusInput(i);
+                    fb.className = 'feedback-box show ng';
+                    fb.innerHTML = '✏️ まだ入力していないわくがあるよ。数字を入れてみよう！';
+                    return;
+                }
+            }
+
+            let allOk = true;
+            let firstWrongIdx = -1;
+
+            let commutativeOk = false;
+            if (q.allowCommutativeFirst3) {
+                const user3 = [0, 1, 2].map(i => Number(q.inputs[i].userVal)).sort((a, b) => a - b);
+                const exp3 = [...q.allowCommutativeFirst3].sort((a, b) => a - b);
+                commutativeOk = user3.every((v, idx) => v === exp3[idx]);
+            }
+
+            q.inputs.forEach((inp, i) => {
+                const el = document.getElementById('ans-box-' + i);
+                let isOk = Number(inp.userVal) === Number(inp.ans);
+                if (q.allowCommutativeFirst3 && i < 3 && commutativeOk) {
+                    isOk = true;
+                }
+                if (isOk) {
+                    el.classList.remove('wrong', 'focused');
+                    el.classList.add('correct');
+                } else {
+                    allOk = false;
+                    if (firstWrongIdx === -1) firstWrongIdx = i;
+                    el.classList.remove('correct');
+                    el.classList.add('wrong');
+                }
+            });
+
+            if (allOk) {
+                isAnsweredCorrect = true;
+                playTone('ok');
+                panel.className = 'question-panel correct-panel';
+                fb.className = 'feedback-box show ok';
+                fb.innerHTML = '⭕ <b>せいかい！</b> 単位の関係や容積の計算がバッチリだね！ [Enter]でつぎへ進もう。';
+                updateEnterButtonLabel();
+            } else {
+                mistakeCount++;
+                playTone('ng');
+                panel.className = 'question-panel wrong-panel';
+
+                fb.className = 'feedback-box show ng';
+                fb.innerHTML = `💡 <b>おしい！単位の関係をたしかめてみよう</b><br>${q.hintMsg}`;
+                setFocusInput(firstWrongIdx);
+            }
+        }
+
+        function handleEnterAction() {
+            if (screenState === 'start' || screenState === 'result') {
+                startGame();
+                return;
+            }
+            if (screenState !== 'play') return;
+
+            const q = questions[currentQIdx];
+            if (isAnsweredCorrect) {
+                if (currentQIdx < TOTAL_QUESTIONS - 1) {
+                    currentQIdx++;
+                    renderQuestion();
+                } else {
+                    finishGame();
+                }
+                return;
+            }
+
+            if (focusedInputIdx < q.inputs.length - 1) {
+                setFocusInput(focusedInputIdx + 1);
+                return;
+            }
+
+            checkCurrentQuestion();
+        }
+
+        function startGame() {
+            playTone('tap');
+            questions = buildQuestions();
+            currentQIdx = 0;
+            mistakeCount = 0;
+            screenState = 'play';
+
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('play-screen').style.display = 'flex';
+
+            if (window.LearningApp && typeof LearningApp.startTimer === 'function') {
+                LearningApp.startTimer();
+            }
+            renderQuestion();
+        }
+
+        function finishGame() {
+            screenState = 'result';
+            playTone('clear');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+
+            document.getElementById('play-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            const elapsed = (window.LearningApp && typeof LearningApp.getElapsedSeconds === 'function')
+                ? LearningApp.getElapsedSeconds() : 0;
+            const score = Math.max(80, 100 - mistakeCount * 5);
+
+            if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+                LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+            }
+
+            document.getElementById('result-title').textContent =
+                mistakeCount === 0 ? '🎉 かんぺき！100点満点クリア！' : '🎉 6問クリア！よくがんばったね！';
+            document.getElementById('result-summary').innerHTML =
+                `小5「大きな体積と容積（m³・L・内のり）」6問をすべて解ききりました！<br>` +
+                (mistakeCount === 0 ? 'm³・cm³・Lの単位と内のりの計算をかんぺきにマスターできたね！' : 'まちがえた問題も単位のきまりを使って最後まで直せたね！');
+            document.getElementById('result-stats-bar').innerHTML =
+                `<span>⭐ スコア: <b>${score}</b>点</span>` +
+                `<span>⏱️ タイム: <b>${elapsed}</b>秒</span>` +
+                `<span>🎯 ミス回数: <b>${mistakeCount}</b>回</span>`;
+        }
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-retry').addEventListener('click', startGame);
+        document.getElementById('btn-finish').addEventListener('click', () => {
+            if (window.LearningApp && typeof LearningApp.finishPlay === 'function') {
+                LearningApp.finishPlay();
+            }
+        });
+
+        document.getElementById('btn-enter').addEventListener('click', handleEnterAction);
+
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('click', () => handleCharInput(btn.getAttribute('data-key')));
+        });
+
+        const modal = document.getElementById('point-modal');
+        document.getElementById('btn-open-point').addEventListener('click', () => modal.classList.add('show'));
+        document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('show'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
+
+        window.addEventListener('keydown', (e) => {
+            if (modal.classList.contains('show')) {
+                if (e.key === 'Escape' || e.key === 'Enter') modal.classList.remove('show');
+                return;
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleEnterAction();
+                return;
+            }
+            if (screenState !== 'play') return;
+
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                handleCharInput('BS');
+                return;
+            }
+            if (e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey)) {
+                const q = questions[currentQIdx];
+                if (q && q.inputs.length > 1) {
+                    e.preventDefault();
+                    setFocusInput((focusedInputIdx + 1) % q.inputs.length);
+                }
+                return;
+            }
+            if (e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey)) {
+                const q = questions[currentQIdx];
+                if (q && q.inputs.length > 1) {
+                    e.preventDefault();
+                    setFocusInput((focusedInputIdx - 1 + q.inputs.length) % q.inputs.length);
+                }
+                return;
+            }
+
+            if (/^Digit[0-9]$/.test(e.code)) {
+                e.preventDefault();
+                handleCharInput(e.code.replace('Digit', ''));
+            } else if (/^Numpad[0-9]$/.test(e.code)) {
+                e.preventDefault();
+                handleCharInput(e.code.replace('Numpad', ''));
+            } else if (e.code === 'Period' || e.code === 'NumpadDecimal' || e.key === '.' || e.key === '．' || e.key === '。') {
+                e.preventDefault();
+                handleCharInput('.');
+            } else if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                handleCharInput(e.key);
+            }
+        });
+
+        updateStatsUI();
+    })();
+    </script>
+</body>
+</html>

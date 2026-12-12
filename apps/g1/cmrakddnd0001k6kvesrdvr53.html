@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>なんじ なんじはん</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "なんじ なんじはん",
+      description: "とけいを みて「なんじ」「なんじはん」を よんだり、はりを あわせたり しよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "なんじ　なんじはん",
+      subUnit: "なんじ なんじはん（p.44〜45）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p44-45"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #0D9488;
+      --primary-dark: #0F766E;
+      --primary-soft: #CCFBF1;
+      --accent: #0284C7;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --bg-page: #F0FDFA;
+      --bg-shell: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+
+    #app-shell {
+      width: 100vw;
+      height: 100dvh;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-shell);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ヘッダー */
+    #top-bar {
+      height: 40px;
+      flex: 0 0 40px;
+      background: linear-gradient(90deg, #0F766E, #0D9488);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .ref-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dev-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.24);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .dev-nav.show { display: inline-flex; }
+
+    .dev-btn {
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.26);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.42); }
+
+    .dev-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #E2E8F0;
+      padding: 0 3px;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .p-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.8px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .p-dot.clickable { cursor: pointer; }
+    .p-dot.active {
+      background: #FACC15;
+      border-color: #FEF08A;
+      color: #0F172A;
+      transform: scale(1.1);
+    }
+    .p-dot.done {
+      background: #4ADE80;
+      border-color: #BBF7D0;
+      color: #052E16;
+    }
+
+    #btn-reset {
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* メイン2ペイン */
+    #main-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      gap: 12px;
+      padding: 10px 14px 12px;
+      background: #F8FAFC;
+    }
+
+    #left-pane {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 問題バー */
+    #prompt-bar {
+      flex: 0 0 auto;
+      min-height: 44px;
+      background: #F0FDFA;
+      border: 2px solid #99F6E4;
+      border-radius: 13px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .prompt-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    #q-num {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    #q-text {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    #btn-hint {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid #0D9488;
+      background: #FFFFFF;
+      color: #0F766E;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    #btn-hint.on {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+
+    #btn-hint.hidden { display: none; }
+
+    /* 図エリア */
+    #diagram-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #diagram-card svg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .clock-drag-surface {
+      cursor: grab;
+    }
+
+    .clock-drag-surface.dragging {
+      cursor: grabbing;
+    }
+
+    /* 答えバー */
+    #answer-bar {
+      flex: 0 0 68px;
+      background: #F0FDFA;
+      border: 2px solid #99F6E4;
+      border-radius: 14px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .ans-text {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .ans-slot {
+      width: 78px;
+      height: 50px;
+      border-radius: 12px;
+      border: 3px solid #5EEAD4;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 30px;
+      font-weight: 900;
+      text-align: center;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .ans-slot.active {
+      border-color: #0D9488;
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.2);
+    }
+
+    .ans-slot.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #14532D;
+    }
+
+    .ans-slot.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #991B1B;
+    }
+
+    .choice-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      height: 48px;
+      min-width: 88px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 2.5px solid #94A3B8;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .choice-pill:hover:not(:disabled) {
+      border-color: #0D9488;
+      background: #F0FDFA;
+    }
+
+    .choice-pill.selected {
+      border-color: #0D9488;
+      background: #CCFBF1;
+      color: #0F766E;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+    }
+
+    .choice-pill.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #14532D;
+    }
+
+    .choice-pill.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #991B1B;
+    }
+
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 2.5px solid #0D9488;
+      border-radius: 12px;
+      padding: 5px 18px;
+      font-size: 26px;
+      font-weight: 900;
+      color: #0F766E;
+    }
+
+    .target-pill.half {
+      border-color: #D97706;
+      color: #B45309;
+      background: #FFFBEB;
+    }
+
+    #result-badge {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    #result-badge.show { opacity: 1; }
+    #result-badge.ok {
+      background: var(--ok-soft);
+      border: 2px solid #4ADE80;
+      color: #15803D;
+    }
+    #result-badge.ng {
+      background: var(--ng-soft);
+      border: 2px solid #F87171;
+      color: #B91C1C;
+    }
+
+    /* 右操作パネル */
+    #right-panel {
+      width: 232px;
+      flex: 0 0 232px;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #tenkey-grid {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 7px;
+      min-height: 0;
+    }
+
+    #tenkey-grid.hidden { display: none; }
+
+    .num-key {
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 0 #CBD5E1;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .num-key:hover:not(:disabled) { background: #F0FDFA; border-color: #5EEAD4; }
+    .num-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .num-key.sub-key {
+      font-size: 14.5px;
+      background: #F1F5F9;
+      color: #334155;
+    }
+    .num-key:disabled { opacity: 0.45; cursor: default; }
+
+    /* 時計合わせ用右パッド */
+    #clock-pad {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      min-height: 0;
+    }
+
+    #clock-pad.hidden { display: none; }
+
+    .clock-pad-guide {
+      background: #F0FDFA;
+      border: 1.8px solid #99F6E4;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #0F766E;
+      line-height: 1.4;
+    }
+
+    .step-btn {
+      flex: 1 1 0;
+      min-height: 50px;
+      border-radius: 13px;
+      border: 2.2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #CBD5E1;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .step-btn.fwd-half {
+      background: #CCFBF1;
+      border-color: #0D9488;
+      color: #0F766E;
+      box-shadow: 0 2px 0 #0D9488;
+    }
+
+    .step-btn.fwd-hour {
+      background: #E0F2FE;
+      border-color: #0284C7;
+      color: #0369A1;
+      box-shadow: 0 2px 0 #0284C7;
+    }
+
+    .step-btn:hover:not(:disabled) { filter: brightness(0.97); }
+    .step-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .step-btn:disabled { opacity: 0.45; cursor: default; }
+
+    #btn-main {
+      flex: 0 0 54px;
+      border: none;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    #btn-main.mode-check {
+      background: #0D9488;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #0F766E;
+    }
+
+    #btn-main.mode-check:disabled {
+      background: #CBD5E1;
+      color: #64748B;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    #btn-main.mode-next {
+      background: #16A34A;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #15803D;
+    }
+
+    #btn-main:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+
+    /* クリア画面 */
+    #clear-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    #clear-overlay.show { display: flex; }
+
+    .clear-card {
+      width: min(440px, 90vw);
+      background: #FFFFFF;
+      border-radius: 22px;
+      border: 3px solid #5EEAD4;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+    }
+
+    .clear-title {
+      font-size: 30px;
+      font-weight: 900;
+      color: #0F766E;
+      margin-bottom: 10px;
+    }
+
+    .clear-score {
+      font-size: 19px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 22px;
+    }
+
+    .clear-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .clear-btn {
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 13px;
+      border: none;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .clear-btn.retry {
+      background: #0D9488;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #0F766E;
+    }
+
+    .clear-btn.finish {
+      background: #F1F5F9;
+      color: #334155;
+      border: 2px solid #CBD5E1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">なんじ なんじはん</span>
+        <span class="ref-pill">p.44〜45</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-nav" class="dev-nav">
+          <button type="button" class="dev-btn" id="btn-prev-v" aria-label="まえのぱたーん">◀</button>
+          <button type="button" class="dev-btn" id="btn-next-v" aria-label="つぎのぱたーん">▶</button>
+          <span class="dev-label">ぱたーん</span>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-body">
+      <section id="left-pane">
+        <div id="prompt-bar">
+          <div class="prompt-left">
+            <span id="q-num">1</span>
+            <h1 id="q-text">とけいを よみましょう。</h1>
+          </div>
+          <button id="btn-hint" type="button">ひんと</button>
+        </div>
+
+        <div id="diagram-card"></div>
+
+        <div id="answer-bar"></div>
+      </section>
+
+      <aside id="right-panel">
+        <div id="tenkey-grid">
+          <button type="button" class="num-key" data-digit="7">7</button>
+          <button type="button" class="num-key" data-digit="8">8</button>
+          <button type="button" class="num-key" data-digit="9">9</button>
+          <button type="button" class="num-key" data-digit="4">4</button>
+          <button type="button" class="num-key" data-digit="5">5</button>
+          <button type="button" class="num-key" data-digit="6">6</button>
+          <button type="button" class="num-key" data-digit="1">1</button>
+          <button type="button" class="num-key" data-digit="2">2</button>
+          <button type="button" class="num-key" data-digit="3">3</button>
+          <button type="button" class="num-key" data-digit="0">0</button>
+          <button type="button" class="num-key sub-key" data-action="bs">けす</button>
+          <button type="button" class="num-key sub-key" data-action="clear">クリア</button>
+        </div>
+
+        <div id="clock-pad" class="hidden">
+          <div class="clock-pad-guide">はりを ドラッグして<br>まわすことも できるよ</div>
+          <button type="button" class="step-btn fwd-half" data-step="30">30ぷん すすめる ▶</button>
+          <button type="button" class="step-btn" data-step="-30">◀ 30ぷん もどす</button>
+          <button type="button" class="step-btn fwd-hour" data-step="60">1じかん すすめる ▶▶</button>
+          <button type="button" class="step-btn" data-step="-60">◀◀ 1じかん もどす</button>
+        </div>
+
+        <button id="btn-main" class="mode-check" type="button">まるつけ</button>
+      </aside>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 ぜんぶ クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const TOTAL_Q = 5;
+
+    function toMins(hour, isHalf) {
+      return ((hour % 12) * 60) + (isHalf ? 30 : 0);
+    }
+
+    function normalizeMins(m) {
+      return ((m % 720) + 720) % 720;
+    }
+
+    function minsToParts(m) {
+      const n = normalizeMins(Math.round(m / 30) * 30);
+      const hRaw = Math.floor(n / 60);
+      return {
+        hour: hRaw === 0 ? 12 : hRaw,
+        isHalf: (n % 60) === 30
+      };
+    }
+
+    // 教科書 p.44〜45 準拠の5問プール
+    const POOLS = [
+      // Q1 (p.44 問1 あ〜う): なんじ を よむ
+      [
+        { hour: 7, isHalf: false },
+        { hour: 8, isHalf: false },
+        { hour: 11, isHalf: false },
+        { hour: 3, isHalf: false },
+        { hour: 5, isHalf: false },
+        { hour: 9, isHalf: false }
+      ],
+      // Q2 (p.45 問1 え〜か): なんじはん を よむ
+      [
+        { hour: 2, isHalf: true },
+        { hour: 3, isHalf: true },
+        { hour: 5, isHalf: true },
+        { hour: 8, isHalf: true },
+        { hour: 10, isHalf: true },
+        { hour: 12, isHalf: true }
+      ],
+      // Q3 (p.44〜45 まとめ): なんじ・なんじはん ミックス
+      [
+        { hour: 4, isHalf: false },
+        { hour: 9, isHalf: true },
+        { hour: 6, isHalf: false },
+        { hour: 6, isHalf: true },
+        { hour: 11, isHalf: true },
+        { hour: 12, isHalf: false },
+        { hour: 1, isHalf: true },
+        { hour: 10, isHalf: false }
+      ],
+      // Q4 (p.45 問2 ①④): ○じ に はりを あわせる
+      [
+        { targetHour: 4, targetIsHalf: false, startMins: toMins(2, false) },
+        { targetHour: 12, targetIsHalf: false, startMins: toMins(9, true) },
+        { targetHour: 9, targetIsHalf: false, startMins: toMins(6, false) },
+        { targetHour: 6, targetIsHalf: false, startMins: toMins(3, true) },
+        { targetHour: 10, targetIsHalf: false, startMins: toMins(7, false) },
+        { targetHour: 1, targetIsHalf: false, startMins: toMins(11, false) }
+      ],
+      // Q5 (p.45 問2 ②③): ○じはん に はりを あわせる
+      [
+        { targetHour: 4, targetIsHalf: true, startMins: toMins(3, false) },
+        { targetHour: 9, targetIsHalf: true, startMins: toMins(7, false) },
+        { targetHour: 7, targetIsHalf: true, startMins: toMins(5, false) },
+        { targetHour: 11, targetIsHalf: true, startMins: toMins(9, false) },
+        { targetHour: 1, targetIsHalf: true, startMins: toMins(12, false) },
+        { targetHour: 12, targetIsHalf: true, startMins: toMins(10, false) }
+      ]
+    ];
+
+    const state = {
+      qIdx: 0,
+      vIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true],
+      hourInput: '',
+      suffixChoice: '', // 'exact' | 'half' (Q3のみ)
+      wrongHour: false,
+      wrongChoice: false,
+      wrongClock: false,
+      showHint: false,
+      clockMins: 0,
+      hasInteractedClock: false,
+      resultKind: '', // '' | 'ok' | 'ng'
+      resultText: ''
+    };
+
+    const drag = {
+      active: false,
+      pointerId: null,
+      lastAngle: 0,
+      cx: 390,
+      cy: 164
+    };
+
+    function currentQ() {
+      const p = POOLS[state.qIdx][state.vIdx[state.qIdx]];
+      if (state.qIdx === 0) {
+        return { mode: 'read_exact', hour: p.hour, isHalf: false, prompt: 'とけいを よみましょう。' };
+      }
+      if (state.qIdx === 1) {
+        return { mode: 'read_half', hour: p.hour, isHalf: true, prompt: 'とけいを よみましょう。' };
+      }
+      if (state.qIdx === 2) {
+        return { mode: 'read_mix', hour: p.hour, isHalf: p.isHalf, prompt: 'とけいを よみましょう。' };
+      }
+      const label = `${p.targetHour}じ${p.targetIsHalf ? 'はん' : ''}`;
+      return {
+        mode: 'set_clock',
+        targetHour: p.targetHour,
+        targetIsHalf: p.targetIsHalf,
+        targetMins: toMins(p.targetHour, p.targetIsHalf),
+        targetLabel: label,
+        startMins: p.startMins,
+        prompt: `とけいの はりを「${label}」に あわせましょう。`
+      };
+    }
+
+    function pickNextVariants(isFirst) {
+      if (isFirst) {
+        state.vIdx = [0, 0, 0, 0, 0];
+        return;
+      }
+      state.vIdx = POOLS.map((pool, i) => {
+        if (pool.length <= 1) return 0;
+        let next = Math.floor(Math.random() * pool.length);
+        if (next === state.vIdx[i]) next = (next + 1) % pool.length;
+        return next;
+      });
+    }
+
+    function initSession(isFirst) {
+      LearningApp.startTimer();
+      pickNextVariants(isFirst);
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true];
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      state.hourInput = '';
+      state.suffixChoice = '';
+      state.wrongHour = false;
+      state.wrongChoice = false;
+      state.wrongClock = false;
+      state.showHint = false;
+      state.resultKind = '';
+      state.resultText = '';
+
+      const q = currentQ();
+      if (q.mode === 'set_clock') {
+        state.clockMins = q.startMins;
+        state.hasInteractedClock = false;
+      } else {
+        state.clockMins = toMins(q.hour, q.isHalf);
+      }
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      document.getElementById('q-text').textContent = q.prompt;
+
+      const hintBtn = document.getElementById('btn-hint');
+      hintBtn.classList.toggle('hidden', q.mode === 'set_clock');
+      hintBtn.classList.remove('on');
+      hintBtn.textContent = 'ひんと';
+
+      document.getElementById('tenkey-grid').classList.toggle('hidden', q.mode === 'set_clock');
+      document.getElementById('clock-pad').classList.toggle('hidden', q.mode !== 'set_clock');
+
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < TOTAL_Q; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot'
+          + (i === state.qIdx ? ' active' : '')
+          + (state.completed[i] ? ' done' : '')
+          + (IS_LOCAL_DEV ? ' clickable' : '');
+        d.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) {
+          d.addEventListener('click', () => loadQuestion(i));
+        }
+        wrap.appendChild(d);
+      }
+    }
+
+    function polar(cx, cy, r, degFrom12) {
+      const rad = (degFrom12 - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function buildClockSvg(cx, cy, rOuter, mins, opts = {}) {
+      const rFace = rOuter - 9;
+      const rTickOut = rFace - 3;
+      const rTickMaj = rFace - 15;
+      const rTickMin = rFace - 9;
+      const rNum = rFace - 32;
+
+      let ticks = '';
+      for (let m = 0; m < 60; m++) {
+        const deg = m * 6;
+        const maj = (m % 5) === 0;
+        const p1 = polar(cx, cy, maj ? rTickMaj : rTickMin, deg);
+        const p2 = polar(cx, cy, rTickOut, deg);
+        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${maj ? '#0F172A' : '#64748B'}" stroke-width="${maj ? '2.8' : '1.4'}" stroke-linecap="round"/>`;
+      }
+
+      // ヒント時の扇形ハイライト（なんじはん用）
+      let sector = '';
+      if (opts.highlightSectorHour) {
+        const startDeg = (opts.highlightSectorHour % 12) * 30;
+        const endDeg = startDeg + 30;
+        const rIn = rFace * 0.28;
+        const rOut = rFace * 0.56;
+        const a1 = polar(cx, cy, rOut, startDeg);
+        const a2 = polar(cx, cy, rOut, endDeg);
+        const b2 = polar(cx, cy, rIn, endDeg);
+        const b1 = polar(cx, cy, rIn, startDeg);
+        sector = `<path d="M ${a1.x.toFixed(1)} ${a1.y.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 0 1 ${a2.x.toFixed(1)} ${a2.y.toFixed(1)} L ${b2.x.toFixed(1)} ${b2.y.toFixed(1)} A ${rIn.toFixed(1)} ${rIn.toFixed(1)} 0 0 0 ${b1.x.toFixed(1)} ${b1.y.toFixed(1)} Z" fill="#FEF08A" stroke="#F59E0B" stroke-width="2" opacity="0.88"/>`;
+      }
+
+      let nums = '';
+      for (let n = 1; n <= 12; n++) {
+        const deg = (n % 12) * 30;
+        const pt = polar(cx, cy, rNum, deg);
+        const isRedHL = opts.highlightLongNum === n;
+        const isBlueHL = opts.highlightShortNum === n;
+        if (isRedHL) {
+          nums += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="17" fill="#FEE2E2" stroke="#EF4444" stroke-width="2.2"/>`;
+        } else if (isBlueHL) {
+          nums += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="17" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.2"/>`;
+        }
+        const txtCol = isRedHL ? '#B91C1C' : (isBlueHL ? '#1D4ED8' : '#0F172A');
+        nums += `<text x="${pt.x.toFixed(1)}" y="${(pt.y + 8.5).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="900" fill="${txtCol}">${n}</text>`;
+      }
+
+      const norm = normalizeMins(mins);
+      const shortDeg = (norm / 720) * 360;
+      const longDeg = ((norm % 60) / 60) * 360;
+
+      const sTail = polar(cx, cy, -12, shortDeg);
+      const sTip = polar(cx, cy, rFace * 0.50, shortDeg);
+      const lTail = polar(cx, cy, -16, longDeg);
+      const lTip = polar(cx, cy, rFace * 0.82, longDeg);
+
+      // ドラッグ可能時の長針先端ハンドル＆回転ガイド
+      let dragHandle = '';
+      if (opts.draggable) {
+        const hPos = polar(cx, cy, rFace * 0.82, longDeg);
+        dragHandle = `
+          <circle id="long-hand-knob" cx="${hPos.x.toFixed(1)}" cy="${hPos.y.toFixed(1)}" r="14" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="2.2"/>
+        `;
+        if (!state.hasInteractedClock && !state.completed[state.qIdx]) {
+          const arc1 = polar(cx, cy, rOuter + 14, longDeg + 14);
+          const arc2 = polar(cx, cy, rOuter + 14, longDeg + 46);
+          const tip = polar(cx, cy, rOuter + 14, longDeg + 50);
+          dragHandle += `
+            <path d="M ${arc1.x.toFixed(1)} ${arc1.y.toFixed(1)} A ${(rOuter + 14).toFixed(1)} ${(rOuter + 14).toFixed(1)} 0 0 1 ${arc2.x.toFixed(1)} ${arc2.y.toFixed(1)}" fill="none" stroke="#0D9488" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="5 4"/>
+            <circle cx="${tip.x.toFixed(1)}" cy="${tip.y.toFixed(1)}" r="4.5" fill="#0D9488"/>
+          `;
+        }
+      }
+
+      const ringStroke = opts.wrong ? '#EF4444' : (opts.done ? '#16A34A' : '#0284C7');
+      const ringFill = opts.wrong ? '#FCA5A5' : (opts.done ? '#86EFAC' : '#38BDF8');
+
+      return `
+        <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="${ringFill}" stroke="${ringStroke}" stroke-width="3"/>
+        <circle cx="${cx}" cy="${cy}" r="${rFace}" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+        ${sector}
+        ${ticks}
+        ${nums}
+        <line id="short-hand" x1="${sTail.x.toFixed(1)}" y1="${sTail.y.toFixed(1)}" x2="${sTip.x.toFixed(1)}" y2="${sTip.y.toFixed(1)}" stroke="#1E293B" stroke-width="8.5" stroke-linecap="round"/>
+        <line id="long-hand" x1="${lTail.x.toFixed(1)}" y1="${lTail.y.toFixed(1)}" x2="${lTip.x.toFixed(1)}" y2="${lTip.y.toFixed(1)}" stroke="#EF4444" stroke-width="5.2" stroke-linecap="round"/>
+        ${dragHandle}
+        <circle cx="${cx}" cy="${cy}" r="7.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.4"/>
+      `;
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+      const cx = 390;
+      const cy = 166;
+      const rOuter = 138;
+
+      if (q.mode !== 'set_clock') {
+        const opts = {};
+        if (state.showHint) {
+          opts.highlightLongNum = q.isHalf ? 6 : 12;
+          if (q.isHalf) {
+            opts.highlightSectorHour = q.hour;
+            opts.highlightShortNum = q.hour;
+          } else {
+            opts.highlightShortNum = q.hour;
+          }
+        }
+        const clockSvg = buildClockSvg(cx, cy, rOuter, state.clockMins, opts);
+
+        // 教科書 p.44 風の最小限の凡例（長い針・短い針の色のみ）
+        const legend = `
+          <g transform="translate(572, 118)">
+            <rect x="0" y="0" width="176" height="96" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+            <line x1="18" y1="32" x2="54" y2="32" stroke="#EF4444" stroke-width="5.2" stroke-linecap="round"/>
+            <text x="66" y="38" font-size="16" font-weight="900" fill="#B91C1C">ながい はり</text>
+            <line x1="22" y1="68" x2="50" y2="68" stroke="#1E293B" stroke-width="8" stroke-linecap="round"/>
+            <text x="66" y="74" font-size="16" font-weight="900" fill="#1E293B">みじかい はり</text>
+          </g>
+        `;
+
+        card.innerHTML = `
+          <svg viewBox="0 0 780 332" aria-label="とけい">
+            ${clockSvg}
+            ${legend}
+          </svg>
+        `;
+        return;
+      }
+
+      // Q4・Q5：ドラッグ連動時計
+      drag.cx = cx;
+      drag.cy = cy;
+      const clockSvg = buildClockSvg(cx, cy, rOuter, state.clockMins, {
+        draggable: true,
+        done: state.completed[state.qIdx],
+        wrong: state.wrongClock
+      });
+
+      const legend = `
+        <g transform="translate(572, 118)">
+          <rect x="0" y="0" width="176" height="96" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+          <line x1="18" y1="32" x2="54" y2="32" stroke="#EF4444" stroke-width="5.2" stroke-linecap="round"/>
+          <text x="66" y="38" font-size="16" font-weight="900" fill="#B91C1C">ながい はり</text>
+          <line x1="22" y1="68" x2="50" y2="68" stroke="#1E293B" stroke-width="8" stroke-linecap="round"/>
+          <text x="66" y="74" font-size="16" font-weight="900" fill="#1E293B">みじかい はり</text>
+        </g>
+      `;
+
+      card.innerHTML = `
+        <svg id="interactive-clock-svg" class="clock-drag-surface" viewBox="0 0 780 332" aria-label="はりを あわせる とけい">
+          ${clockSvg}
+          ${legend}
+        </svg>
+      `;
+
+      bindClockDrag();
+    }
+
+    function pointerAngleDeg(svg, clientX, clientY) {
+      const rect = svg.getBoundingClientRect();
+      const vbW = 780, vbH = 332;
+      const scale = Math.min(rect.width / vbW, rect.height / vbH);
+      const offX = (rect.width - vbW * scale) / 2;
+      const offY = (rect.height - vbH * scale) / 2;
+      const x = (clientX - rect.left - offX) / scale;
+      const y = (clientY - rect.top - offY) / scale;
+      let deg = Math.atan2(y - drag.cy, x - drag.cx) * 180 / Math.PI + 90;
+      if (deg < 0) deg += 360;
+      return { deg, dist: Math.hypot(x - drag.cx, y - drag.cy) };
+    }
+
+    function updateHandsDomOnly() {
+      const svg = document.getElementById('interactive-clock-svg');
+      if (!svg) return;
+      const rFace = 138 - 9;
+      const norm = normalizeMins(state.clockMins);
+      const shortDeg = (norm / 720) * 360;
+      const longDeg = ((norm % 60) / 60) * 360;
+
+      const sTail = polar(drag.cx, drag.cy, -12, shortDeg);
+      const sTip = polar(drag.cx, drag.cy, rFace * 0.50, shortDeg);
+      const lTail = polar(drag.cx, drag.cy, -16, longDeg);
+      const lTip = polar(drag.cx, drag.cy, rFace * 0.82, longDeg);
+
+      const sh = svg.querySelector('#short-hand');
+      const lh = svg.querySelector('#long-hand');
+      const knob = svg.querySelector('#long-hand-knob');
+      if (sh) {
+        sh.setAttribute('x1', sTail.x.toFixed(1));
+        sh.setAttribute('y1', sTail.y.toFixed(1));
+        sh.setAttribute('x2', sTip.x.toFixed(1));
+        sh.setAttribute('y2', sTip.y.toFixed(1));
+      }
+      if (lh) {
+        lh.setAttribute('x1', lTail.x.toFixed(1));
+        lh.setAttribute('y1', lTail.y.toFixed(1));
+        lh.setAttribute('x2', lTip.x.toFixed(1));
+        lh.setAttribute('y2', lTip.y.toFixed(1));
+      }
+      if (knob) {
+        knob.setAttribute('cx', lTip.x.toFixed(1));
+        knob.setAttribute('cy', lTip.y.toFixed(1));
+      }
+    }
+
+    function bindClockDrag() {
+      const svg = document.getElementById('interactive-clock-svg');
+      if (!svg) return;
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (state.completed[state.qIdx]) return;
+        const { deg, dist } = pointerAngleDeg(svg, e.clientX, e.clientY);
+        if (dist > 165) return; // 時計の外はドラッグ対象外
+        e.preventDefault();
+        drag.active = true;
+        drag.pointerId = e.pointerId;
+        drag.lastAngle = deg;
+        state.hasInteractedClock = true;
+        state.wrongClock = false;
+        state.resultKind = '';
+        state.resultText = '';
+        svg.classList.add('dragging');
+        renderResultBadgeOnly();
+      });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!drag.active || e.pointerId !== drag.pointerId) return;
+      const svg = document.getElementById('interactive-clock-svg');
+      if (!svg) return;
+      const { deg } = pointerAngleDeg(svg, e.clientX, e.clientY);
+      let delta = deg - drag.lastAngle;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      drag.lastAngle = deg;
+
+      // 6度 = 1分（長針1周360度 = 60分、短針も連動）
+      state.clockMins = normalizeMins(state.clockMins + delta / 6);
+      updateHandsDomOnly();
+    });
+
+    function finishClockDrag(e) {
+      if (!drag.active || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+      drag.active = false;
+      drag.pointerId = null;
+      // 30分単位（○じ / ○じはん）にスナップ
+      state.clockMins = normalizeMins(Math.round(state.clockMins / 30) * 30);
+      renderDiagram();
+      updateMainButton();
+    }
+
+    window.addEventListener('pointerup', finishClockDrag);
+    window.addEventListener('pointercancel', finishClockDrag);
+
+    function stepClock(deltaMins) {
+      if (state.completed[state.qIdx]) return;
+      state.clockMins = normalizeMins(Math.round((state.clockMins + deltaMins) / 30) * 30);
+      state.hasInteractedClock = true;
+      state.wrongClock = false;
+      state.resultKind = '';
+      state.resultText = '';
+      renderDiagram();
+      renderResultBadgeOnly();
+      updateMainButton();
+    }
+
+    function renderResultBadgeOnly() {
+      const b = document.getElementById('result-badge');
+      if (!b) return;
+      b.className = state.resultKind ? `show ${state.resultKind}` : '';
+      b.textContent = state.resultText;
+    }
+
+    function renderAnswerBar() {
+      const bar = document.getElementById('answer-bar');
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+
+      let inner = '';
+      if (q.mode === 'read_exact' || q.mode === 'read_half') {
+        const cls = ['ans-slot'];
+        if (done) cls.push('locked');
+        else if (state.wrongHour) cls.push('wrong');
+        else cls.push('active');
+        const unit = q.mode === 'read_half' ? 'じはん' : 'じ';
+        inner = `
+          <input type="text" readonly inputmode="none" id="slot-hour" class="${cls.join(' ')}" value="${state.hourInput}" aria-label="なんじの こたえ">
+          <span class="ans-text">${unit}</span>
+        `;
+      } else if (q.mode === 'read_mix') {
+        const cls = ['ans-slot'];
+        if (done) cls.push('locked');
+        else if (state.wrongHour) cls.push('wrong');
+        else cls.push('active');
+
+        const makeChoice = (val, label) => {
+          const sel = state.suffixChoice === val;
+          const c = ['choice-pill'];
+          if (sel && done) c.push('locked');
+          else if (sel && state.wrongChoice) c.push('wrong');
+          else if (sel) c.push('selected');
+          return `<button type="button" class="${c.join(' ')}" data-choice="${val}" ${done ? 'disabled' : ''}>${label}</button>`;
+        };
+
+        inner = `
+          <input type="text" readonly inputmode="none" id="slot-hour" class="${cls.join(' ')}" value="${state.hourInput}" aria-label="なんじの こたえ">
+          <span class="choice-group">
+            ${makeChoice('exact', 'じ')}
+            ${makeChoice('half', 'じはん')}
+          </span>
+        `;
+      } else {
+        inner = `
+          <span class="ans-text">あわせる じこく</span>
+          <span class="target-pill ${q.targetIsHalf ? 'half' : ''}">${q.targetLabel}</span>
+        `;
+      }
+
+      bar.innerHTML = `
+        ${inner}
+        <span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>
+      `;
+
+      bar.querySelectorAll('[data-choice]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.completed[state.qIdx]) return;
+          state.suffixChoice = btn.dataset.choice;
+          state.wrongChoice = false;
+          state.resultKind = '';
+          state.resultText = '';
+          renderAnswerBar();
+          updateMainButton();
+        });
+      });
+    }
+
+    function canCheck() {
+      const q = currentQ();
+      if (q.mode === 'set_clock') return true;
+      if (q.mode === 'read_mix') return state.hourInput.length > 0 && state.suffixChoice !== '';
+      return state.hourInput.length > 0;
+    }
+
+    function updateMainButton() {
+      const btn = document.getElementById('btn-main');
+      const done = state.completed[state.qIdx];
+      if (done) {
+        btn.className = 'mode-next';
+        btn.disabled = false;
+        btn.textContent = state.qIdx === TOTAL_Q - 1 ? 'けっかを みる 🎉' : 'つぎへ ▶';
+      } else {
+        btn.className = 'mode-check';
+        btn.disabled = !canCheck();
+        btn.textContent = 'まるつけ';
+      }
+
+      document.querySelectorAll('.num-key').forEach(k => { k.disabled = done; });
+      document.querySelectorAll('.step-btn').forEach(b => { b.disabled = done; });
+    }
+
+    function inputDigit(d) {
+      const q = currentQ();
+      if (q.mode === 'set_clock' || state.completed[state.qIdx]) return;
+      if (state.wrongHour) {
+        state.hourInput = '';
+        state.wrongHour = false;
+      }
+      if (state.hourInput.length >= 2) return;
+      state.hourInput += d;
+      state.resultKind = '';
+      state.resultText = '';
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function backspaceDigit() {
+      const q = currentQ();
+      if (q.mode === 'set_clock' || state.completed[state.qIdx]) return;
+      state.hourInput = state.hourInput.slice(0, -1);
+      state.wrongHour = false;
+      state.resultKind = '';
+      state.resultText = '';
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function clearDigit() {
+      const q = currentQ();
+      if (q.mode === 'set_clock' || state.completed[state.qIdx]) return;
+      state.hourInput = '';
+      state.wrongHour = false;
+      state.resultKind = '';
+      state.resultText = '';
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function checkAnswer() {
+      const q = currentQ();
+      if (state.completed[state.qIdx]) return;
+
+      let ok = false;
+      if (q.mode === 'read_exact' || q.mode === 'read_half') {
+        ok = Number(state.hourInput) === q.hour;
+        state.wrongHour = !ok;
+      } else if (q.mode === 'read_mix') {
+        const hourOk = Number(state.hourInput) === q.hour;
+        const expectedChoice = q.isHalf ? 'half' : 'exact';
+        const choiceOk = state.suffixChoice === expectedChoice;
+        state.wrongHour = !hourOk;
+        state.wrongChoice = !choiceOk;
+        ok = hourOk && choiceOk;
+      } else {
+        const cur = minsToParts(state.clockMins);
+        ok = (cur.hour === q.targetHour && cur.isHalf === q.targetIsHalf);
+        state.wrongClock = !ok;
+      }
+
+      if (ok) {
+        state.completed[state.qIdx] = true;
+        state.resultKind = 'ok';
+        state.resultText = '〇 せいかい！';
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 28, spread: 50, origin: { y: 0.72 } });
+        }
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        state.resultKind = 'ng';
+        state.resultText = 'もういちど！';
+      }
+
+      renderProgressDots();
+      if (q.mode === 'set_clock') renderDiagram();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function goNext() {
+      if (state.qIdx < TOTAL_Q - 1) {
+        loadQuestion(state.qIdx + 1);
+      } else {
+        showClear();
+      }
+    }
+
+    function showClear() {
+      const firstCorrect = state.firstTryCorrect.filter(Boolean).length;
+      const elapsed = LearningApp.getElapsedSeconds();
+      document.getElementById('clear-score-text').textContent =
+        `5もん クリア！（1かいで せいかい：${firstCorrect} / 5もん）`;
+      document.getElementById('clear-overlay').classList.add('show');
+
+      try {
+        LearningApp.reportScore(firstCorrect, TOTAL_Q, { elapsedSeconds: elapsed, mistakes: state.mistakeCount });
+        LearningApp.reportClear({ score: firstCorrect, total: TOTAL_Q, elapsedSeconds: elapsed });
+      } catch (_) {}
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    // イベント登録
+    document.querySelectorAll('.num-key[data-digit]').forEach(btn => {
+      btn.addEventListener('click', () => inputDigit(btn.dataset.digit));
+    });
+    document.querySelector('.num-key[data-action="bs"]').addEventListener('click', backspaceDigit);
+    document.querySelector('.num-key[data-action="clear"]').addEventListener('click', clearDigit);
+
+    document.querySelectorAll('.step-btn[data-step]').forEach(btn => {
+      btn.addEventListener('click', () => stepClock(Number(btn.dataset.step)));
+    });
+
+    document.getElementById('btn-main').addEventListener('click', () => {
+      if (state.completed[state.qIdx]) goNext();
+      else checkAnswer();
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      state.showHint = !state.showHint;
+      const hb = document.getElementById('btn-hint');
+      hb.classList.toggle('on', state.showHint);
+      hb.textContent = state.showHint ? 'ひんと ON' : 'ひんと';
+      renderDiagram();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-retry').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      try { LearningApp.finishPlay(); } catch (_) {}
+      document.getElementById('clear-overlay').classList.remove('show');
+    });
+
+    // キーボード操作（Enterでまるつけ / つぎへ、数字キー・Backspace対応）
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        inputDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceDigit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        clearDigit();
+      } else if (e.key === 'ArrowRight' && currentQ().mode === 'set_clock') {
+        e.preventDefault();
+        stepClock(30);
+      } else if (e.key === 'ArrowLeft' && currentQ().mode === 'set_clock') {
+        e.preventDefault();
+        stepClock(-30);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const btn = document.getElementById('btn-main');
+        if (!btn.disabled) btn.click();
+      }
+    });
+
+    // 開発用パターン切替
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-nav').classList.add('show');
+      document.getElementById('btn-prev-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] - 1 + len) % len;
+        loadQuestion(state.qIdx);
+      });
+      document.getElementById('btn-next-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] + 1) % len;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    initSession(true);
+  </script>
+</body>
+</html>

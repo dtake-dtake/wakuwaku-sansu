@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>しらべたい ことを きめて ひょうと グラフに あらわそう</title>
+  <meta name="description" content="よんだ 本や つくった クッキーを、「よんだ 人」「本の しゅるい」「クッキーの 形」など しらべたい ことを きめて ひょうや グラフに あらわそう！（上p.14〜17）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "しらべたい ことを きめて ひょうと グラフに あらわそう",
+    description: "よんだ 本や つくった クッキーを、「よんだ 人」「本の しゅるい」「クッキーの 形」など しらべたい ことを きめて ひょうや グラフに あらわそう！（上p.14〜17）",
+    grade: "小2",
+    subject: "算数",
+    unit: "ひょうと グラフ",
+    subUnit: "ひょうや グラフを つかって（p.14〜17）",
+    tags: "文章題・活用,ランダム問題",
+    textbookRefs: "啓林上p14-17"
+  };
+
+  if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve('テスト児童'); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #FFFBEB;
+      --c-panel: #FFFFFF;
+      --c-primary: #D97706;
+      --c-primary-dark: #92400E;
+      --c-primary-light: #FEF3C7;
+      --c-primary-border: #FCD34D;
+      --c-correct: #16A34A;
+      --c-correct-bg: #DCFCE7;
+      --c-wrong: #DC2626;
+      --c-wrong-bg: #FEE2E2;
+      --c-text: #0F172A;
+      --c-muted: #475569;
+      --font-main: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: var(--c-bg);
+      background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 6px 12px;
+      display: grid;
+      grid-template-rows: 44px 1fr;
+      gap: 6px;
+      position: relative;
+    }
+
+    /* オーバーレイ */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(255, 251, 235, 0.96);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-primary-border);
+      border-radius: 24px;
+      padding: 18px 28px;
+      max-width: 680px; width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block;
+      background: var(--c-primary-light);
+      color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.85rem;
+      padding: 4px 14px; border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .overlay-title {
+      font-size: 1.46rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      margin: 4px 0 8px;
+    }
+    .overlay-desc {
+      font-size: 0.94rem; font-weight: 700;
+      color: #334155; line-height: 1.55;
+      margin: 0 0 10px;
+    }
+    .point-box {
+      background: #FFFDF7;
+      border: 2px dashed var(--c-primary-border);
+      border-radius: 14px;
+      padding: 9px 15px;
+      text-align: left;
+      margin-bottom: 12px;
+      font-size: 0.9rem; font-weight: 700;
+      color: #1E293B; line-height: 1.6;
+    }
+    .stats-row {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      background: #F0F9FF; border: 2px solid #BAE6FD;
+      border-radius: 12px; padding: 5px 14px;
+      font-size: 0.85rem; font-weight: 800; color: #0369A1;
+    }
+    .stat-pill b { font-size: 1.15rem; color: #0284C7; margin-left: 4px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 36px;
+      font-family: var(--font-main);
+      font-size: 1.15rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #92400E;
+      transition: transform 0.08s;
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #92400E; }
+    .btn-secondary {
+      background: #64748B; color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 26px;
+      font-family: var(--font-main);
+      font-size: 1.05rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #334155;
+    }
+    .btn-secondary:active { transform: translateY(3px); box-shadow: 0 1px 0 #334155; }
+
+    /* トップバー */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 13px;
+      padding: 0 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .top-title {
+      font-size: 1.04rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      white-space: nowrap;
+    }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-size: 0.8rem; font-weight: 800;
+      padding: 2px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .progress-dots { display: flex; gap: 6px; align-items: center; }
+    .p-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #E2E8F0; border: 2px solid #CBD5E1;
+      transition: all 0.2s; cursor: default;
+    }
+    .p-dot.dev-warp { cursor: pointer; }
+    .p-dot.active { background: var(--c-primary); border-color: var(--c-primary-dark); transform: scale(1.18); }
+    .p-dot.done { background: var(--c-correct); border-color: #15803D; }
+
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main);
+      font-size: 0.74rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini-reset:hover { background: #E2E8F0; }
+
+    .dev-bar { display: none; gap: 4px; align-items: center; }
+    .dev-bar.show { display: flex; }
+    .dev-btn {
+      background: #1E293B; color: #F8FAFC;
+      border: 1px solid #475569; border-radius: 999px;
+      padding: 2px 8px; font-family: var(--font-main);
+      font-size: 0.7rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: #334155; }
+
+    /* メイン2カラム */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* 左カラム：本だな／クッキートレイ */
+    .visual-card {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 8px 12px;
+      display: flex; flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .q-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .q-head-left { display: flex; align-items: center; gap: 7px; }
+    .q-num-badge {
+      background: var(--c-primary); color: #FFFFFF;
+      font-size: 0.88rem; font-weight: 900;
+      padding: 3px 12px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .q-type-tag {
+      background: #E0F2FE; color: #0369A1;
+      border: 1.5px solid #7DD3FC;
+      font-size: 0.84rem; font-weight: 800;
+      padding: 2px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .btn-clear-marks {
+      background: #F8FAFC; color: #475569;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 11px; font-family: var(--font-main);
+      font-size: 0.82rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-clear-marks:hover { background: #E2E8F0; }
+
+    .visual-stage {
+      flex: 1 1 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* 本だな（Q1・Q2） */
+    .bookshelf {
+      width: 100%; height: 100%;
+      background: #D9A066;
+      border: 6px solid #A1622F;
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex; flex-direction: column;
+      gap: 6px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.18);
+      touch-action: none;
+    }
+    .shelf-row {
+      flex: 1;
+      background: #8B5A2B;
+      border-bottom: 6px solid #BA7A3E;
+      border-radius: 6px 6px 2px 2px;
+      padding: 5px 6px 3px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      align-items: stretch;
+    }
+    .book-card {
+      background: #FFFDF9;
+      border: 2px solid #CBD5E1;
+      border-radius: 7px;
+      padding: 3px 3px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.22);
+      transition: transform 0.1s;
+    }
+    .book-card.genre-ehon { background: #FFF1F2; border-color: #FDA4AF; }
+    .book-card.genre-ohanashi { background: #EFF6FF; border-color: #93C5FD; }
+    .book-card.genre-zukan { background: #ECFDF5; border-color: #6EE7B7; }
+
+    .book-card.marked {
+      background: #CBD5E1 !important;
+      border-color: #64748B !important;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
+    }
+    .book-card.marked > * {
+      opacity: 0.32;
+      filter: grayscale(100%);
+    }
+    .book-card.marked::after {
+      content: "✔";
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(22, 163, 74, 0.94); color: #FFFFFF;
+      font-size: 1.35rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      border: 2.5px solid #FFFFFF;
+      pointer-events: none;
+    }
+    .book-genre-pill {
+      font-size: 0.82rem; font-weight: 900;
+      padding: 1px 7px; border-radius: 999px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .genre-ehon .book-genre-pill { background: #FFE4E6; color: #BE123C; }
+    .genre-ohanashi .book-genre-pill { background: #DBEAFE; color: #1D4ED8; }
+    .genre-zukan .book-genre-pill { background: #D1FAE5; color: #047857; }
+
+    .book-icon {
+      font-size: 1.32rem; line-height: 1.05;
+    }
+    .book-reader-pill {
+      width: 100%;
+      text-align: center;
+      font-size: 0.86rem; font-weight: 900;
+      border-radius: 6px;
+      padding: 1px 2px;
+      line-height: 1.25;
+      white-space: nowrap;
+      border: 1.5px solid transparent;
+    }
+    .reader-0 { background: #E0F2FE; color: #0369A1; border-color: #7DD3FC; }
+    .reader-1 { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .reader-2 { background: #FCE7F3; color: #9D174D; border-color: #F9A8D4; }
+    .reader-3 { background: #FFEDD5; color: #9A3412; border-color: #FDBA74; }
+
+    /* クッキートレイ（Q3・Q4） */
+    .cookie-tray-wrap {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      gap: 5px;
+    }
+    .cookie-tray {
+      flex: 1;
+      background: #FEF3C7;
+      border: 6px solid #D97706;
+      border-radius: 16px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 4px;
+      align-items: center; justify-items: center;
+      box-shadow: inset 0 2px 8px rgba(180, 83, 9, 0.14);
+      touch-action: none;
+    }
+    .cookie-item {
+      width: 100%; height: 100%;
+      max-width: 82px; max-height: 76px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.12s;
+    }
+    .cookie-item.marked {
+      background: rgba(148, 163, 184, 0.28);
+      outline: 2px dashed #64748B;
+    }
+    .cookie-item.marked svg {
+      opacity: 0.32;
+      filter: grayscale(95%);
+    }
+    .cookie-item.marked::after {
+      content: "✔";
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(22, 163, 74, 0.94); color: #FFFFFF;
+      font-size: 1.28rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      border: 2.5px solid #FFFFFF;
+      pointer-events: none;
+    }
+    .cookie-item svg {
+      width: 62px; height: 62px;
+      display: block;
+      pointer-events: none;
+    }
+    .cookie-legend-bar {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px;
+      background: #FFFDF7;
+      border: 1.5px solid #FDE68A;
+      border-radius: 10px;
+      padding: 3px 10px;
+    }
+    .legend-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.88rem; font-weight: 900; color: #334155;
+    }
+    .legend-chip svg { width: 24px; height: 24px; display: block; }
+
+    .visual-tip {
+      font-size: 0.88rem; font-weight: 800;
+      color: #92400E;
+      background: #FEF3C7;
+      border: 1.5px solid #FDE68A;
+      border-radius: 10px;
+      padding: 5px 10px;
+      text-align: center;
+      width: 100%;
+    }
+
+    /* 右カラム：ステップカード */
+    .steps-col {
+      display: flex; flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .step-card {
+      background: #FFFFFF;
+      border: 2.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 6px 10px;
+      display: flex; flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .step-card.active-step {
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+    }
+    .step-card.correct-step {
+      border-color: var(--c-correct);
+      background: #F0FDF4;
+    }
+    .step-card.wrong-step {
+      border-color: var(--c-wrong);
+      background: #FEF2F2;
+    }
+    .step-head {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 0.96rem; font-weight: 800; color: #1E293B;
+      line-height: 1.38;
+    }
+    .step-badge {
+      background: var(--c-primary-dark); color: #FFFFFF;
+      width: 24px; height: 24px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 900; flex-shrink: 0;
+    }
+    .step-card.correct-step .step-badge { background: var(--c-correct); }
+
+    .step-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 7px; flex-wrap: nowrap;
+    }
+
+    /* ひょう（HTMLテーブル） */
+    .hyo-wrap { width: 100%; }
+    .hyo-caption {
+      font-size: 0.98rem; font-weight: 900;
+      color: #1E293B; text-align: center;
+      margin-bottom: 3px;
+    }
+    .hyo-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #FFFFFF;
+      border: 2.3px solid #475569;
+    }
+    .hyo-table th, .hyo-table td {
+      border: 1.7px solid #64748B;
+      text-align: center;
+      padding: 4px 2px;
+      font-weight: 800;
+    }
+    .hyo-table .row-head {
+      width: 88px;
+      background: #FEF3C7;
+      color: #78350F;
+      font-size: 0.86rem;
+      line-height: 1.25;
+    }
+    .hyo-table .cat-head {
+      background: #FFFBEB;
+      color: #1E293B;
+      font-size: 0.94rem;
+      height: 34px;
+      white-space: nowrap;
+    }
+    .hyo-table .cat-head.hl-col { background: #FDE68A; }
+
+    /* ミニ●グラフ（右カラム Q2・Q4 用） */
+    .mini-graph-box {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 3px;
+      width: 100%;
+      touch-action: none;
+    }
+    .mini-graph-box svg {
+      width: 100%;
+      max-height: 176px;
+      display: block;
+      touch-action: none;
+    }
+    .mini-ctrl-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 88%;
+    }
+    .col-stepper {
+      display: flex; align-items: center; justify-content: center;
+      gap: 4px;
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 2px 4px;
+    }
+    .col-stepper.focused-col {
+      border-color: var(--c-primary);
+      background: var(--c-primary-light);
+    }
+    .col-stepper.locked-col {
+      border-color: var(--c-correct);
+      background: var(--c-correct-bg);
+    }
+    .step-pm-btn {
+      width: 26px; height: 23px;
+      border-radius: 6px; border: 1.5px solid #94A3B8;
+      background: #FFFFFF; color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 0.92rem; font-weight: 900;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .step-pm-btn.plus {
+      background: #FFF7ED; border-color: #FB923C; color: #C2410C;
+    }
+    .step-pm-btn:disabled { opacity: 0.45; cursor: default; }
+    .col-cnt-num {
+      min-width: 18px; text-align: center;
+      font-size: 0.84rem; font-weight: 900; color: #0F172A;
+    }
+
+    /* 数値スロット */
+    .num-slot {
+      width: 66px; height: 38px;
+      border: 2.5px solid #94A3B8;
+      border-radius: 9px;
+      background: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.3rem; font-weight: 900;
+      color: #0F172A;
+      text-align: center;
+      outline: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .hyo-slot { width: 100%; max-width: 72px; height: 38px; }
+    .num-slot.active-slot {
+      border-color: var(--c-primary);
+      background: #FEF3C7;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.24);
+    }
+    .num-slot.active-slot.overwrite-ready {
+      background: #D97706;
+      color: #FFFFFF;
+      border-color: #92400E;
+    }
+    .num-slot.correct {
+      border-color: var(--c-correct);
+      background: #DCFCE7; color: #166534;
+      cursor: default;
+    }
+    .num-slot.wrong {
+      border-color: var(--c-wrong);
+      background: #FEE2E2; color: #991B1B;
+    }
+    .unit-label { font-size: 1.02rem; font-weight: 800; color: #334155; }
+
+    /* せんたくボタン */
+    .choice-group {
+      display: flex; gap: 6px; width: 100%;
+      justify-content: center; flex-wrap: nowrap;
+    }
+    .choice-pill {
+      flex: 1; min-width: 0;
+      background: #F8FAFC;
+      border: 2px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-family: var(--font-main);
+      font-size: 0.98rem; font-weight: 900;
+      color: #0F172A;
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+    }
+    .choice-pill:hover:not(.selected):not(:disabled) {
+      background: #FEF3C7; border-color: var(--c-primary);
+    }
+    .choice-pill.selected {
+      background: var(--c-primary); color: #FFFFFF;
+      border-color: var(--c-primary-dark);
+      box-shadow: 0 0 0 2.5px rgba(217, 119, 6, 0.25);
+    }
+    .choice-pill.selected::before { content: "✔ "; }
+    .choice-pill.selected.correct {
+      background: var(--c-correct); border-color: #15803D;
+      box-shadow: 0 0 0 2.5px rgba(22, 163, 74, 0.25);
+    }
+    .choice-pill.selected.wrong {
+      background: var(--c-wrong); border-color: #991B1B;
+    }
+    .choice-pill:disabled { cursor: default; opacity: 0.96; }
+
+    /* フィードバック */
+    .feedback-box {
+      min-height: 38px;
+      border-radius: 11px;
+      padding: 5px 12px;
+      font-size: 0.93rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; line-height: 1.38;
+      background: #F8FAFC; border: 2px solid #E2E8F0; color: #334155;
+    }
+    .feedback-box.ok { background: #DCFCE7; border-color: #4ADE80; color: #166534; }
+    .feedback-box.ng { background: #FEF2F2; border-color: #FCA5A5; color: #991B1B; }
+
+    /* 下部ナンバーバー */
+    .keypad-panel {
+      margin-top: auto;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex; flex-direction: column;
+      gap: 5px;
+    }
+    .num-bar-2row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) 1.15fr;
+      gap: 5px;
+    }
+    .num-bar-1row {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr) 1.25fr;
+      gap: 4px;
+    }
+    .hidden { display: none !important; }
+    .k-btn {
+      height: 35px;
+      border-radius: 8px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 1.16rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0;
+      touch-action: manipulation;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn { background: #F1F5F9; font-size: 0.86rem; color: #334155; }
+    .btn-check-main {
+      width: 100%; height: 41px;
+      border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.08rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #92400E;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 #92400E; }
+    .btn-check-main.next-mode {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      box-shadow: 0 3px 0 #15803D;
+    }
+  </style>
+</head>
+<body>
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小2 算数・上 p.14〜17</span>
+      <h1 class="overlay-title">しらべたい ことを きめて ひょうと グラフに あらわそう</h1>
+      <p class="overlay-desc">
+        同じ 本だなや クッキーでも、<strong>しらべたい こと</strong> が かわると、ひょうや グラフも かわるよ！
+      </p>
+      <div class="point-box">
+        📚 <strong>よんだ 本しらべ</strong>：①「よんだ 人」で しらべる ➡ ②「本の しゅるい」で しらべる<br />
+        🍪 <strong>クッキーしらべ</strong>：③「クッキーの 形」で しらべる ➡ ④「しゅるい」で しらべる
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">クリア回数<b id="st-clears">0</b>回</div>
+        <div class="stat-pill">ベストスコア<b id="st-best">-</b>点</div>
+      </div>
+      <button id="btn-start" class="btn-primary">▶ スタート！（4もん）</button>
+    </div>
+  </div>
+
+  <!-- けっか画面 -->
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">クリア！</span>
+      <h2 class="overlay-title">🎉 しらべ方名人だね！</h2>
+      <div id="res-stars" style="font-size:2.1rem; color:#F59E0B; margin:2px 0;">★★★★★</div>
+      <div style="font-size:2.3rem; font-weight:900; color:#92400E; margin:2px 0;">
+        <span id="res-score">100</span><span style="font-size:1.1rem;"> 点</span>
+      </div>
+      <p id="res-detail" class="overlay-desc" style="margin-bottom:14px;">タイム: 0びょう / まちがい: 0回</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-retry" class="btn-primary">🔄 もう一ど ちょうせん</button>
+        <button id="btn-finish" class="btn-secondary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-title">🔍 しらべたい ことを きめて あらわそう</span>
+        <span class="badge-page">上 p.14〜17</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button id="dev-q-btn" class="dev-btn" type="button">📂 もんだい 1/4 ▶</button>
+          <button id="dev-v-btn" class="dev-btn" type="button">🎲 数字 1/4 ▶</button>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" class="btn-mini-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="visual-card">
+        <div class="q-head">
+          <div class="q-head-left">
+            <span id="q-num-badge" class="q-num-badge">もんだい 1 / 4</span>
+            <span id="q-type-tag" class="q-type-tag">よんだ 人しらべ</span>
+          </div>
+          <button id="btn-clear-marks" class="btn-clear-marks" type="button">🧹 しるしを けす</button>
+        </div>
+        <div id="visual-stage" class="visual-stage"></div>
+        <div id="visual-tip" class="visual-tip"></div>
+      </section>
+
+      <section class="steps-col">
+        <div id="steps-area" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div id="feedback-box" class="feedback-box">あいている ところに こたえを 入れよう！</div>
+        <div class="keypad-panel">
+          <!-- 2段ナンバーバー（Q1・Q3用） -->
+          <div id="pad-2row-a" class="num-bar-2row">
+            <button class="k-btn" data-k="1" type="button">1</button>
+            <button class="k-btn" data-k="2" type="button">2</button>
+            <button class="k-btn" data-k="3" type="button">3</button>
+            <button class="k-btn" data-k="4" type="button">4</button>
+            <button class="k-btn" data-k="5" type="button">5</button>
+            <button class="k-btn fn" data-k="BS" type="button">⌫ けす</button>
+          </div>
+          <div id="pad-2row-b" class="num-bar-2row">
+            <button class="k-btn" data-k="6" type="button">6</button>
+            <button class="k-btn" data-k="7" type="button">7</button>
+            <button class="k-btn" data-k="8" type="button">8</button>
+            <button class="k-btn" data-k="9" type="button">9</button>
+            <button class="k-btn" data-k="0" type="button">0</button>
+            <button class="k-btn fn" data-k="NEXT" type="button">つぎへ▼</button>
+          </div>
+          <!-- 1段スリムナンバーバー（Q4用） -->
+          <div id="pad-1row" class="num-bar-1row hidden">
+            <button class="k-btn" data-k="1" type="button">1</button>
+            <button class="k-btn" data-k="2" type="button">2</button>
+            <button class="k-btn" data-k="3" type="button">3</button>
+            <button class="k-btn" data-k="4" type="button">4</button>
+            <button class="k-btn" data-k="5" type="button">5</button>
+            <button class="k-btn" data-k="6" type="button">6</button>
+            <button class="k-btn" data-k="7" type="button">7</button>
+            <button class="k-btn" data-k="8" type="button">8</button>
+            <button class="k-btn" data-k="9" type="button">9</button>
+            <button class="k-btn" data-k="0" type="button">0</button>
+            <button class="k-btn fn" data-k="BS" type="button">⌫</button>
+          </div>
+          <button id="btn-check" class="btn-check-main" type="button">💮 まるつけ（Enter）</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_2nen_014_shirabetai_hyo_graph_v1';
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerdown', () => { try { window.focus(); } catch (_) {} }, { capture: true });
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function deterministicShuffle(arr, seed) {
+      const a = arr.slice();
+      let s = seed * 9301 + 49297;
+      for (let i = a.length - 1; i > 0; i--) {
+        s = (s * 233280 + 12345) % 2147483647;
+        const j = s % (i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // オリジナル登場人物・本のしゅるい
+    const READERS = ['あおい', 'そうた', 'みお', 'りく'];
+    const GENRES = ['絵本', 'お話', '図かん'];
+    const GENRE_ICONS = {
+      0: ['🍑', '🐻', '🐢', '🍎', '🐰', '🌈', '🐥'],
+      1: ['🏰', '🌟', '⛵', '🐕', '🎻', '👑', '🚂'],
+      2: ['🐞', '🌷', '🦁', '🦕', '🪐', '🐟', '🦋']
+    };
+
+    // 本だなデータ4パターン（各15さつ：よんだ人カウントも本のしゅるいカウントも最大・最小が一意！）
+    const BOOK_SETS = [
+      // パターン1: 人=[4, 6, 3, 2], しゅるい=[7, 5, 3]
+      {
+        seed: 17,
+        readerCounts: [4, 6, 3, 2],
+        genreCounts: [7, 5, 3],
+        pairs: [
+          [0,0],[0,0],[0,1],[0,2],
+          [1,0],[1,0],[1,0],[1,1],[1,1],[1,2],
+          [2,0],[2,1],[2,2],
+          [3,0],[3,1]
+        ]
+      },
+      // パターン2: 人=[6, 3, 4, 2], しゅるい=[4, 7, 4 -> 5, 7, 3]
+      {
+        seed: 29,
+        readerCounts: [6, 3, 4, 2],
+        genreCounts: [5, 7, 3],
+        pairs: [
+          [0,1],[0,1],[0,1],[0,0],[0,0],[0,2],
+          [1,1],[1,0],[1,2],
+          [2,1],[2,1],[2,0],[2,2],
+          [3,1],[3,0]
+        ]
+      },
+      // パターン3: 人=[3, 2, 6, 4], しゅるい=[4, 3, 8 -> 4, 5, 6]
+      {
+        seed: 43,
+        readerCounts: [3, 2, 6, 4],
+        genreCounts: [4, 5, 6],
+        pairs: [
+          [0,2],[0,1],[0,0],
+          [1,2],[1,0],
+          [2,2],[2,2],[2,1],[2,1],[2,0],[2,0],
+          [3,2],[3,2],[3,1],[3,1]
+        ]
+      },
+      // パターン4: 人=[2, 4, 3, 6], しゅるい=[7, 3, 5]
+      {
+        seed: 61,
+        readerCounts: [2, 4, 3, 6],
+        genreCounts: [7, 3, 5],
+        pairs: [
+          [0,0],[0,2],
+          [1,0],[1,0],[1,1],[1,2],
+          [2,0],[2,1],[2,2],
+          [3,0],[3,0],[3,0],[3,1],[3,2],[3,2]
+        ]
+      }
+    ];
+
+    // クッキーの形・しゅるい（教科書p.16準拠）
+    const SHAPES = ['まる', 'ほし', 'しかく', 'ハート'];
+    const FLAVORS = ['プレーン', 'ココア', 'いちご'];
+
+    // クッキートレイ4パターン（各16まい：形も しゅるいも 最大・最小が一意！）
+    const COOKIE_SETS = [
+      // パターン1: 形=[6, 4, 3, 3 -> 6, 5, 3, 2], しゅるい=[7, 6, 3]
+      {
+        seed: 19,
+        shapeCounts: [6, 5, 3, 2],
+        flavorCounts: [7, 6, 3],
+        pairs: [
+          [0,0],[0,0],[0,0],[0,1],[0,1],[0,2],
+          [1,0],[1,0],[1,1],[1,1],[1,2],
+          [2,0],[2,1],[2,2],
+          [3,0],[3,1]
+        ]
+      },
+      // パターン2: 形=[3, 6, 5, 2], しゅるい=[5, 8, 3]
+      {
+        seed: 31,
+        shapeCounts: [3, 6, 5, 2],
+        flavorCounts: [5, 8, 3],
+        pairs: [
+          [0,1],[0,0],[0,2],
+          [1,1],[1,1],[1,1],[1,0],[1,0],[1,2],
+          [2,1],[2,1],[2,1],[2,0],[2,2],
+          [3,1],[3,0]
+        ]
+      },
+      // パターン3: 形=[4, 2, 6, 4 -> 5, 2, 6, 3], しゅるい=[3, 5, 8]
+      {
+        seed: 47,
+        shapeCounts: [5, 2, 6, 3],
+        flavorCounts: [3, 5, 8],
+        pairs: [
+          [0,2],[0,2],[0,1],[0,1],[0,0],
+          [1,2],[1,1],
+          [2,2],[2,2],[2,2],[2,1],[2,0],[2,0],
+          [3,2],[3,2],[3,1]
+        ]
+      },
+      // パターン4: 形=[2, 4, 3, 7], しゅるい=[8, 5, 3]
+      {
+        seed: 73,
+        shapeCounts: [2, 4, 3, 7],
+        flavorCounts: [8, 5, 3],
+        pairs: [
+          [0,0],[0,1],
+          [1,0],[1,0],[1,1],[1,2],
+          [2,0],[2,1],[2,2],
+          [3,0],[3,0],[3,0],[3,0],[3,1],[3,1],[3,2]
+        ]
+      }
+    ];
+
+    // リアルなクッキーSVG描画（まる・ほし・しかく・ハート × プレーン・ココア・いちご）
+    function renderCookieSvg(shapeIdx, flavorIdx, rotDeg = 0) {
+      const palettes = [
+        { fill: '#FCD34D', stroke: '#D97706', dot: '#B45309', highlight: '#FEF3C7' }, // プレーン
+        { fill: '#6D4C41', stroke: '#3E2723', dot: '#3E2723', highlight: '#8D6E63' }, // ココア
+        { fill: '#F9A8D4', stroke: '#DB2777', dot: '#BE185D', highlight: '#FCE7F3' }  // いちご
+      ];
+      const p = palettes[flavorIdx];
+      let body = '';
+      if (shapeIdx === 0) {
+        // まるクッキー
+        body = `<circle cx="32" cy="32" r="23" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2.6" />
+                <circle cx="24" cy="23" r="4" fill="${p.highlight}" opacity="0.45" />`;
+      } else if (shapeIdx === 1) {
+        // ほしクッキー（5頂点）
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const r = (i % 2 === 0) ? 25 : 11.5;
+          const a = (-90 + i * 36) * Math.PI / 180;
+          pts.push(`${(32 + r * Math.cos(a)).toFixed(1)},${(32 + r * Math.sin(a)).toFixed(1)}`);
+        }
+        body = `<polygon points="${pts.join(' ')}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2.5" stroke-linejoin="round" />`;
+      } else if (shapeIdx === 2) {
+        // しかくクッキー（角丸ビスケット）
+        body = `<rect x="10" y="10" width="44" height="44" rx="7" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2.6" />`;
+      } else {
+        // ハートクッキー
+        body = `<path d="M 32 54 C 14 42, 7 29, 7 20 C 7 12, 14 8, 21 8 C 26 8, 30 11, 32 16 C 34 11, 38 8, 43 8 C 50 8, 57 12, 57 20 C 57 29, 50 42, 32 54 Z" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2.5" stroke-linejoin="round" />`;
+      }
+
+      // 風味ごとの焼き目・つぶつぶ模様
+      let toppings = '';
+      if (flavorIdx === 2) {
+        // いちごチップのつぶつぶ
+        toppings = `<circle cx="24" cy="26" r="2.1" fill="${p.dot}" />
+                    <circle cx="39" cy="24" r="2.0" fill="${p.dot}" />
+                    <circle cx="32" cy="36" r="2.2" fill="${p.dot}" />
+                    <circle cx="25" cy="39" r="1.8" fill="${p.dot}" />
+                    <circle cx="40" cy="37" r="1.9" fill="${p.dot}" />`;
+      } else if (shapeIdx === 2) {
+        // ビスケットの4つ穴
+        toppings = `<circle cx="24" cy="24" r="1.7" fill="${p.dot}" opacity="0.65" />
+                    <circle cx="40" cy="24" r="1.7" fill="${p.dot}" opacity="0.65" />
+                    <circle cx="24" cy="40" r="1.7" fill="${p.dot}" opacity="0.65" />
+                    <circle cx="40" cy="40" r="1.7" fill="${p.dot}" opacity="0.65" />`;
+      }
+
+      return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(${rotDeg} 32 32)">${body}${toppings}</g></svg>`;
+    }
+
+    // 3列ミニ●グラフSVG（Q2・Q4右カラム用）
+    function buildMiniDotGraphSvg(title, items, countsArr, opts = {}) {
+      const { maxRows = 7, focusCol = -1, lockedCols = [], wrongCols = [], interactive = true } = opts;
+      const cols = items.length;
+      const W = 400;
+      const topPad = 22;
+      const botH = 28;
+      const rowH = (maxRows >= 8) ? 20.5 : 22.5;
+      const H = topPad + maxRows * rowH + botH + 4;
+      const gridLeft = 28;
+      const gridRight = W - 28;
+      const gridW = gridRight - gridLeft;
+      const colW = gridW / cols;
+      const gridTop = topPad;
+      const gridBot = topPad + maxRows * rowH;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="${W / 2}" y="${topPad - 6}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0F172A">${title}</text>`;
+
+      for (let c = 0; c < cols; c++) {
+        const cx = gridLeft + c * colW;
+        let bg = '#FFFFFF';
+        if (lockedCols[c]) bg = '#F0FDF4';
+        else if (wrongCols[c]) bg = '#FEF2F2';
+        else if (c === focusCol) bg = '#FFFBEB';
+        svg += `<rect x="${cx}" y="${gridTop}" width="${colW}" height="${maxRows * rowH}" fill="${bg}" />`;
+      }
+      svg += `<rect x="${gridLeft}" y="${gridBot}" width="${gridW}" height="${botH}" fill="#FEF3C7" />`;
+
+      const rDot = Math.min(rowH * 0.38, 9.5);
+      for (let c = 0; c < cols; c++) {
+        const cnt = countsArr[c] || 0;
+        const cxCenter = gridLeft + (c + 0.5) * colW;
+        for (let rFromBot = 1; rFromBot <= maxRows; rFromBot++) {
+          const rowIdxFromTop = maxRows - rFromBot;
+          const cy = gridTop + (rowIdxFromTop + 0.5) * rowH;
+          if (rFromBot <= cnt) {
+            const dotColor = lockedCols[c] ? '#16A34A' : (wrongCols[c] ? '#DC2626' : '#F97316');
+            const dotStroke = lockedCols[c] ? '#15803D' : (wrongCols[c] ? '#991B1B' : '#EA580C');
+            svg += `<circle cx="${cxCenter}" cy="${cy}" r="${rDot}" fill="${dotColor}" stroke="${dotStroke}" stroke-width="1.3" />`;
+          } else if (interactive && !lockedCols[c]) {
+            svg += `<circle cx="${cxCenter}" cy="${cy}" r="${rDot * 0.48}" fill="none" stroke="#E2E8F0" stroke-width="1.2" stroke-dasharray="2 2" />`;
+          }
+          if (interactive && !lockedCols[c]) {
+            svg += `<rect class="mgraph-cell" data-col="${c}" data-row="${rFromBot}" x="${gridLeft + c * colW}" y="${gridTop + rowIdxFromTop * rowH}" width="${colW}" height="${rowH}" fill="transparent" style="cursor:pointer;" />`;
+          }
+        }
+      }
+
+      for (let r = 0; r <= maxRows; r++) {
+        const y = gridTop + r * rowH;
+        const fromBot = maxRows - r;
+        const isFive = (fromBot === 5 && r > 0 && r < maxRows);
+        svg += `<line x1="${gridLeft}" y1="${y}" x2="${gridRight}" y2="${y}" stroke="${(r === 0 || r === maxRows) ? '#334155' : (isFive ? '#64748B' : '#94A3B8')}" stroke-width="${(r === 0 || r === maxRows) ? 2 : (isFive ? 1.8 : 1)}" />`;
+      }
+      svg += `<line x1="${gridLeft}" y1="${gridBot + botH}" x2="${gridRight}" y2="${gridBot + botH}" stroke="#334155" stroke-width="2" />`;
+
+      for (let c = 0; c <= cols; c++) {
+        const x = gridLeft + c * colW;
+        svg += `<line x1="${x}" y1="${gridTop}" x2="${x}" y2="${gridBot + botH}" stroke="${(c === 0 || c === cols) ? '#334155' : '#64748B'}" stroke-width="${(c === 0 || c === cols) ? 2 : 1.3}" />`;
+      }
+
+      if (interactive && focusCol >= 0 && !lockedCols[focusCol]) {
+        const fx = gridLeft + focusCol * colW;
+        svg += `<rect x="${fx + 1.5}" y="${gridTop + 1.5}" width="${colW - 3}" height="${maxRows * rowH + botH - 3}" fill="none" stroke="#D97706" stroke-width="2.6" rx="3" pointer-events="none" />`;
+      }
+
+      for (let c = 0; c < cols; c++) {
+        const cxCenter = gridLeft + (c + 0.5) * colW;
+        svg += `<text x="${cxCenter}" y="${gridBot + botH * 0.67}" text-anchor="middle" font-size="13" font-weight="900" fill="#0F172A" pointer-events="none">${items[c]}</text>`;
+      }
+      svg += `</svg>`;
+      return svg;
+    }
+
+    const state = {
+      qIdx: 0,           // 0:本(人), 1:本(しゅるい), 2:クッキー(形), 3:クッキー(しゅるい)
+      bookSetIdx: 0,
+      cookieSetIdx: 0,
+      solvedQuestions: [false, false, false, false],
+      mistakes: 0,
+      startAt: 0,
+      clearedAt: 0,
+      questionSolved: false,
+
+      markedItems: new Set(),
+      slots: {},
+      slotCorrect: {},
+      slotWrong: {},
+      slotOverwrite: {},
+
+      graphCounts: [0, 0, 0],
+      colLocked: [false, false, false],
+      colWrong: [false, false, false],
+
+      choiceOpts: [],
+      choiceSelected: null,
+      choiceCorrectVal: '',
+      choiceLocked: false,
+      choiceWrong: false,
+
+      focusTarget: null
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elStage = document.getElementById('visual-stage');
+    const elTip = document.getElementById('visual-tip');
+    const elSteps = document.getElementById('steps-area');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elPad2A = document.getElementById('pad-2row-a');
+    const elPad2B = document.getElementById('pad-2row-b');
+    const elPad1 = document.getElementById('pad-1row');
+
+    function loadStats() {
+      let local = { clears: 0, best: null };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (_) {}
+      document.getElementById('st-clears').textContent = local.clears || 0;
+      document.getElementById('st-best').textContent = (local.best != null) ? local.best : '-';
+      if (typeof LearningApp !== 'undefined' && LearningApp.getStats) {
+        Promise.resolve(LearningApp.getStats()).then(st => {
+          if (st && typeof st.clearCount === 'number') {
+            document.getElementById('st-clears').textContent = Math.max(local.clears || 0, st.clearCount);
+          }
+          if (st && typeof st.bestScore === 'number') {
+            document.getElementById('st-best').textContent = Math.max(local.best || 0, st.bestScore);
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function saveStats(score) {
+      try {
+        let local = { clears: 0, best: null };
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+        local.clears = (local.clears || 0) + 1;
+        local.best = (local.best == null) ? score : Math.max(local.best, score);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+      } catch (_) {}
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        const d = document.createElement('span');
+        d.className = 'p-dot' +
+          (i === state.qIdx ? ' active' : '') +
+          (state.solvedQuestions[i] ? ' done' : '') +
+          (IS_DEV ? ' dev-warp' : '');
+        if (IS_DEV) {
+          d.addEventListener('click', () => {
+            state.qIdx = i;
+            loadQuestion();
+          });
+        }
+        wrap.appendChild(d);
+      }
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').textContent = `📂 もんだい ${state.qIdx + 1}/4 ▶`;
+      const curPat = (state.qIdx < 2) ? state.bookSetIdx : state.cookieSetIdx;
+      document.getElementById('dev-v-btn').textContent = `🎲 数字 ${curPat + 1}/4 ▶`;
+    }
+
+    function loadQuestion() {
+      state.questionSolved = false;
+      state.markedItems = new Set();
+      state.slots = {};
+      state.slotCorrect = {};
+      state.slotWrong = {};
+      state.slotOverwrite = {};
+      state.graphCounts = [0, 0, 0];
+      state.colLocked = [false, false, false];
+      state.colWrong = [false, false, false];
+      state.choiceSelected = null;
+      state.choiceLocked = false;
+      state.choiceWrong = false;
+
+      document.getElementById('q-num-badge').textContent = `もんだい ${state.qIdx + 1} / 4`;
+      elBtnCheck.className = 'btn-check-main';
+      elBtnCheck.textContent = '💮 まるつけ（Enter）';
+
+      const bSet = BOOK_SETS[state.bookSetIdx];
+      const cSet = COOKIE_SETS[state.cookieSetIdx];
+
+      if (state.qIdx === 0) {
+        document.getElementById('q-type-tag').textContent = 'よんだ 本①：よんだ 人しらべ';
+        elPad2A.classList.remove('hidden');
+        elPad2B.classList.remove('hidden');
+        elPad1.classList.add('hidden');
+        READERS.forEach((_, i) => { state.slots[`c${i}`] = ''; });
+        const maxVal = Math.max(...bSet.readerCounts);
+        state.choiceOpts = READERS.slice();
+        state.choiceCorrectVal = READERS[bSet.readerCounts.indexOf(maxVal)];
+        state.focusTarget = 'slot:c0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'だれが 何さつ よんだか 数えて、ひょうと こたえを かんせいさせよう！';
+      } else if (state.qIdx === 1) {
+        document.getElementById('q-type-tag').textContent = 'よんだ 本②：本の しゅるいしらべ';
+        elPad2A.classList.add('hidden');
+        elPad2B.classList.add('hidden');
+        elPad1.classList.add('hidden');
+        const maxVal = Math.max(...bSet.genreCounts);
+        state.choiceOpts = GENRES.slice();
+        state.choiceCorrectVal = GENRES[bSet.genreCounts.indexOf(maxVal)];
+        state.focusTarget = 'col:0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'こんどは「絵本・お話・図かん」を 数えて、●の グラフに あらわそう！';
+      } else if (state.qIdx === 2) {
+        document.getElementById('q-type-tag').textContent = 'クッキー①：形しらべ';
+        elPad2A.classList.remove('hidden');
+        elPad2B.classList.remove('hidden');
+        elPad1.classList.add('hidden');
+        SHAPES.forEach((_, i) => { state.slots[`c${i}`] = ''; });
+        const maxVal = Math.max(...cSet.shapeCounts);
+        state.choiceOpts = SHAPES.slice();
+        state.choiceCorrectVal = SHAPES[cSet.shapeCounts.indexOf(maxVal)];
+        state.focusTarget = 'slot:c0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'クッキーの「形」に 目を つけて、ひょうと こたえを かこう！';
+      } else {
+        document.getElementById('q-type-tag').textContent = 'クッキー②：しゅるいしらべ';
+        elPad2A.classList.add('hidden');
+        elPad2B.classList.add('hidden');
+        elPad1.classList.remove('hidden');
+        state.slots.diff = '';
+        state.focusTarget = 'col:0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'こんどは クッキーの「しゅるい」を ●の グラフに かいて、ちがいを 出そう！';
+      }
+
+      renderDots();
+      updateDevBar();
+      renderAll();
+    }
+
+    function getFocusOrder() {
+      if (state.questionSolved) return [];
+      if (state.qIdx === 0 || state.qIdx === 2) {
+        const list = [];
+        for (let i = 0; i < 4; i++) {
+          if (!state.slotCorrect[`c${i}`]) list.push(`slot:c${i}`);
+        }
+        if (!state.choiceLocked) list.push('choice:ans');
+        return list;
+      } else if (state.qIdx === 1) {
+        const list = [];
+        for (let c = 0; c < 3; c++) {
+          if (!state.colLocked[c]) list.push(`col:${c}`);
+        }
+        if (!state.choiceLocked) list.push('choice:ans');
+        return list;
+      } else {
+        const list = [];
+        for (let c = 0; c < 3; c++) {
+          if (!state.colLocked[c]) list.push(`col:${c}`);
+        }
+        if (!state.slotCorrect.diff) list.push('slot:diff');
+        return list;
+      }
+    }
+
+    function setFocus(target) {
+      state.focusTarget = target;
+      if (target && target.startsWith('slot:')) {
+        const sid = target.split(':')[1];
+        if (!state.slotCorrect[sid] && (state.slots[sid] || '').length > 0) {
+          state.slotOverwrite[sid] = true;
+        }
+      }
+      if (target === 'choice:ans' && !state.choiceLocked && state.choiceSelected === null && state.choiceOpts.length > 0) {
+        state.choiceSelected = state.choiceOpts[0];
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const bSet = BOOK_SETS[state.bookSetIdx];
+      const cSet = COOKIE_SETS[state.cookieSetIdx];
+
+      // --- 左カラム：本だな または クッキートレイ ---
+      if (state.qIdx === 0 || state.qIdx === 1) {
+        const books = deterministicShuffle(bSet.pairs, bSet.seed);
+        const genrecls = ['genre-ehon', 'genre-ohanashi', 'genre-zukan'];
+        let html = `<div class="bookshelf">`;
+        for (let row = 0; row < 3; row++) {
+          html += `<div class="shelf-row">`;
+          for (let col = 0; col < 5; col++) {
+            const idx = row * 5 + col;
+            const [rIdx, gIdx] = books[idx];
+            const iconPool = GENRE_ICONS[gIdx];
+            const icon = iconPool[(idx + rIdx) % iconPool.length];
+            const marked = state.markedItems.has(idx) ? ' marked' : '';
+            html += `<div class="book-card ${genrecls[gIdx]}${marked}" data-item-idx="${idx}">
+              <span class="book-genre-pill">${GENRES[gIdx]}</span>
+              <span class="book-icon">${icon}</span>
+              <span class="book-reader-pill reader-${rIdx}">${READERS[rIdx]}</span>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+        html += `</div>`;
+        elStage.innerHTML = html;
+        elTip.textContent = (state.qIdx === 0)
+          ? '💡 本を タップすると ✔ が つくよ！下の「名前」に 目を つけて 数えよう。'
+          : '💡 1もんめと 同じ 本だなだよ！こんどは 上の「絵本・お話・図かん」を 数えよう。';
+      } else {
+        const cookies = deterministicShuffle(cSet.pairs, cSet.seed);
+        let html = `<div class="cookie-tray-wrap"><div class="cookie-tray">`;
+        cookies.forEach(([sIdx, fIdx], idx) => {
+          const marked = state.markedItems.has(idx) ? ' marked' : '';
+          const rot = ((idx * 17) % 25) - 12;
+          html += `<div class="cookie-item${marked}" data-item-idx="${idx}">${renderCookieSvg(sIdx, fIdx, rot)}</div>`;
+        });
+        html += `</div><div class="cookie-legend-bar">
+          <span style="font-size:0.76rem; font-weight:900; color:#78350F;">しゅるい：</span>
+          <span class="legend-chip">${renderCookieSvg(2, 0, 0)}プレーン</span>
+          <span class="legend-chip">${renderCookieSvg(2, 1, 0)}ココア</span>
+          <span class="legend-chip">${renderCookieSvg(2, 2, 0)}いちご</span>
+        </div></div>`;
+        elStage.innerHTML = html;
+        elTip.textContent = (state.qIdx === 2)
+          ? '💡 クッキーを タップすると ✔ が つくよ！まず「形」に 目を つけて 数えよう。'
+          : '💡 3もんめと 同じ クッキーだよ！こんどは「プレーン・ココア・いちご」を 数えよう。';
+      }
+
+      elStage.querySelectorAll('[data-item-idx]').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const idx = parseInt(el.dataset.itemIdx, 10);
+          if (state.markedItems.has(idx)) state.markedItems.delete(idx);
+          else state.markedItems.add(idx);
+          el.classList.toggle('marked', state.markedItems.has(idx));
+        });
+      });
+
+      // --- 右カラム：設問ステップ ---
+      if (state.qIdx === 0 || state.qIdx === 2) {
+        const isBook = (state.qIdx === 0);
+        const cats = isBook ? READERS : SHAPES;
+        const caption = isBook ? '本を よんだ 人しらべ' : 'クッキーの 形しらべ';
+        const rHead1 = isBook ? 'よんだ人' : '形';
+        const rHead2 = isBook ? 'さっ数(さつ)' : 'まい数(まい)';
+        const askLabel = isBook
+          ? 'いちばん 多く 本を よんだのは だれですか。'
+          : 'いちばん 多い 形は どれですか。';
+
+        const s1Ok = cats.every((_, i) => state.slotCorrect[`c${i}`]);
+        const s1Ng = cats.some((_, i) => state.slotWrong[`c${i}`]);
+        const focusIdx = (state.focusTarget && state.focusTarget.startsWith('slot:c'))
+          ? parseInt(state.focusTarget.replace('slot:c', ''), 10) : -1;
+
+        let html = `<div class="step-card ${s1Ok ? 'correct-step' : (s1Ng ? 'wrong-step' : (focusIdx >= 0 ? 'active-step' : ''))}">
+          <div class="step-head"><span class="step-badge">1</span><span>「${caption}」の ひょうに 数を かこう。</span></div>
+          <div class="hyo-wrap">
+            <div class="hyo-caption">${caption}</div>
+            <table class="hyo-table"><tr><th class="row-head">${rHead1}</th>`;
+        cats.forEach((name, i) => {
+          const hl = (i === focusIdx && !state.slotCorrect[`c${i}`]) ? ' hl-col' : '';
+          html += `<th class="cat-head${hl}">${name}</th>`;
+        });
+        html += `</tr><tr><th class="row-head">${rHead2}</th>`;
+        cats.forEach((_, i) => {
+          const sid = `c${i}`;
+          const isAct = (state.focusTarget === `slot:${sid}`);
+          const cls = state.slotCorrect[sid] ? 'correct'
+            : (state.slotWrong[sid] ? 'wrong' : '') + (isAct ? ' active-slot' : '') + (isAct && state.slotOverwrite[sid] ? ' overwrite-ready' : '');
+          html += `<td><input type="text" inputmode="none" readonly class="num-slot hyo-slot ${cls}" data-slot="${sid}" value="${state.slots[sid] || ''}" placeholder="?" /></td>`;
+        });
+        html += `</tr></table></div></div>`;
+
+        const cCls = state.choiceLocked ? 'correct-step' : (state.choiceWrong ? 'wrong-step' : (state.focusTarget === 'choice:ans' ? 'active-step' : ''));
+        html += `<div class="step-card ${cCls}">
+          <div class="step-head"><span class="step-badge">2</span><span>${askLabel}</span></div>
+          <div class="choice-group">`;
+        state.choiceOpts.forEach(opt => {
+          const sel = (state.choiceSelected === opt);
+          let bCls = 'choice-pill';
+          if (sel) {
+            bCls += ' selected';
+            if (state.choiceLocked) bCls += ' correct';
+            else if (state.choiceWrong) bCls += ' wrong';
+          }
+          html += `<button type="button" class="${bCls}" data-opt="${opt}" ${state.choiceLocked ? 'disabled' : ''}>${opt}</button>`;
+        });
+        html += `</div></div>`;
+        elSteps.innerHTML = html;
+      } else if (state.qIdx === 1) {
+        const focusCol = (state.focusTarget && state.focusTarget.startsWith('col:'))
+          ? parseInt(state.focusTarget.split(':')[1], 10) : -1;
+        const maxRows = 7;
+        const s1Ok = state.colLocked.every(Boolean);
+        const s1Ng = state.colWrong.some(Boolean);
+
+        let html = `<div class="step-card ${s1Ok ? 'correct-step' : (s1Ng ? 'wrong-step' : (focusCol >= 0 ? 'active-step' : ''))}">
+          <div class="step-head"><span class="step-badge">1</span><span>本の しゅるいを 数えて、●を タップして グラフを かこう。</span></div>
+          <div class="mini-graph-box">
+            ${buildMiniDotGraphSvg('よんだ 本の しゅるいしらべ', GENRES, state.graphCounts, {
+              maxRows, focusCol, lockedCols: state.colLocked, wrongCols: state.colWrong, interactive: !state.questionSolved
+            })}
+            <div class="mini-ctrl-strip">`;
+        GENRES.forEach((_, c) => {
+          const cls = state.colLocked[c] ? 'locked-col' : (c === focusCol ? 'focused-col' : '');
+          const disMin = state.colLocked[c] || state.questionSolved || state.graphCounts[c] <= 0;
+          const disMax = state.colLocked[c] || state.questionSolved || state.graphCounts[c] >= maxRows;
+          html += `<div class="col-stepper ${cls}">
+            <button type="button" class="step-pm-btn" data-col="${c}" data-delta="-1" ${disMin ? 'disabled' : ''}>−</button>
+            <span class="col-cnt-num">${state.graphCounts[c]}</span>
+            <button type="button" class="step-pm-btn plus" data-col="${c}" data-delta="1" ${disMax ? 'disabled' : ''}>＋</button>
+          </div>`;
+        });
+        html += `</div></div></div>`;
+
+        const cCls = state.choiceLocked ? 'correct-step' : (state.choiceWrong ? 'wrong-step' : (state.focusTarget === 'choice:ans' ? 'active-step' : ''));
+        html += `<div class="step-card ${cCls}">
+          <div class="step-head"><span class="step-badge">2</span><span>いちばん 多い 本の しゅるいは どれですか。</span></div>
+          <div class="choice-group">`;
+        state.choiceOpts.forEach(opt => {
+          const sel = (state.choiceSelected === opt);
+          let bCls = 'choice-pill';
+          if (sel) {
+            bCls += ' selected';
+            if (state.choiceLocked) bCls += ' correct';
+            else if (state.choiceWrong) bCls += ' wrong';
+          }
+          html += `<button type="button" class="${bCls}" data-opt="${opt}" ${state.choiceLocked ? 'disabled' : ''}>${opt}</button>`;
+        });
+        html += `</div></div>`;
+        elSteps.innerHTML = html;
+      } else {
+        const focusCol = (state.focusTarget && state.focusTarget.startsWith('col:'))
+          ? parseInt(state.focusTarget.split(':')[1], 10) : -1;
+        const maxRows = 8;
+        const s1Ok = state.colLocked.every(Boolean);
+        const s1Ng = state.colWrong.some(Boolean);
+
+        let html = `<div class="step-card ${s1Ok ? 'correct-step' : (s1Ng ? 'wrong-step' : (focusCol >= 0 ? 'active-step' : ''))}">
+          <div class="step-head"><span class="step-badge">1</span><span>クッキーの しゅるいを 数えて、●の グラフに かこう。</span></div>
+          <div class="mini-graph-box">
+            ${buildMiniDotGraphSvg('クッキーの しゅるいしらべ', FLAVORS, state.graphCounts, {
+              maxRows, focusCol, lockedCols: state.colLocked, wrongCols: state.colWrong, interactive: !state.questionSolved
+            })}
+            <div class="mini-ctrl-strip">`;
+        FLAVORS.forEach((_, c) => {
+          const cls = state.colLocked[c] ? 'locked-col' : (c === focusCol ? 'focused-col' : '');
+          const disMin = state.colLocked[c] || state.questionSolved || state.graphCounts[c] <= 0;
+          const disMax = state.colLocked[c] || state.questionSolved || state.graphCounts[c] >= maxRows;
+          html += `<div class="col-stepper ${cls}">
+            <button type="button" class="step-pm-btn" data-col="${c}" data-delta="-1" ${disMin ? 'disabled' : ''}>−</button>
+            <span class="col-cnt-num">${state.graphCounts[c]}</span>
+            <button type="button" class="step-pm-btn plus" data-col="${c}" data-delta="1" ${disMax ? 'disabled' : ''}>＋</button>
+          </div>`;
+        });
+        html += `</div></div></div>`;
+
+        const dOk = state.slotCorrect.diff;
+        const dNg = state.slotWrong.diff;
+        const isActDiff = (state.focusTarget === 'slot:diff');
+        const sCls = dOk ? 'correct' : (dNg ? 'wrong' : '') + (isActDiff ? ' active-slot' : '') + (isActDiff && state.slotOverwrite.diff ? ' overwrite-ready' : '');
+        html += `<div class="step-card ${dOk ? 'correct-step' : (dNg ? 'wrong-step' : (state.focusTarget === 'slot:diff' ? 'active-step' : ''))}">
+          <div class="step-head"><span class="step-badge">2</span><span>いちばん 多い しゅるいと 少ない しゅるいの ちがいは 何まいですか。</span></div>
+          <div class="step-row">
+            <input type="text" inputmode="none" readonly class="num-slot ${sCls}" data-slot="diff" value="${state.slots.diff || ''}" placeholder="?" />
+            <span class="unit-label">まい</span>
+          </div>
+        </div>`;
+        elSteps.innerHTML = html;
+      }
+
+      // スロット・選択肢・グラフセルのイベント結線（iframeへ確実にフォーカスを移す）
+      elSteps.querySelectorAll('.num-slot').forEach(inp => {
+        inp.addEventListener('pointerdown', () => {
+          window.focus();
+          const sid = inp.dataset.slot;
+          if (!state.slotCorrect[sid] && !state.questionSolved) setFocus(`slot:${sid}`);
+        });
+      });
+
+      elSteps.querySelectorAll('.choice-pill').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          window.focus();
+          if (btn.disabled) return;
+          state.choiceSelected = btn.dataset.opt;
+          state.choiceWrong = false;
+          state.focusTarget = 'choice:ans';
+          renderAll();
+        });
+      });
+
+      elSteps.querySelectorAll('.mgraph-cell').forEach(rect => {
+        rect.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          window.focus();
+          const c = parseInt(rect.dataset.col, 10);
+          const r = parseInt(rect.dataset.row, 10);
+          if (state.colLocked[c] || state.questionSolved) return;
+          state.colWrong[c] = false;
+          state.focusTarget = `col:${c}`;
+          state.graphCounts[c] = (state.graphCounts[c] === r) ? (r - 1) : r;
+          renderAll();
+        });
+      });
+
+      elSteps.querySelectorAll('.step-pm-btn').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          window.focus();
+          if (btn.disabled) return;
+          const c = parseInt(btn.dataset.col, 10);
+          const d = parseInt(btn.dataset.delta, 10);
+          const maxR = (state.qIdx === 1) ? 7 : 8;
+          state.colWrong[c] = false;
+          state.focusTarget = `col:${c}`;
+          state.graphCounts[c] = Math.max(0, Math.min(maxR, state.graphCounts[c] + d));
+          renderAll();
+        });
+      });
+    }
+
+    function inputDigit(d) {
+      if (state.questionSolved) return;
+      if (state.focusTarget && state.focusTarget.startsWith('col:')) {
+        const c = parseInt(state.focusTarget.split(':')[1], 10);
+        const maxR = (state.qIdx === 1) ? 7 : 8;
+        const n = parseInt(d, 10);
+        if (!state.colLocked[c] && n >= 0 && n <= maxR) {
+          state.colWrong[c] = false;
+          state.graphCounts[c] = n;
+          renderAll();
+        }
+        return;
+      }
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+      let cur = state.slots[sid] || '';
+      if (state.slotOverwrite[sid]) {
+        cur = d;
+        state.slotOverwrite[sid] = false;
+        state.slotWrong[sid] = false;
+      } else {
+        if (cur.length >= 2) return;
+        cur = (cur === '0') ? d : (cur + d);
+        state.slotWrong[sid] = false;
+      }
+      state.slots[sid] = cur;
+      renderAll();
+    }
+
+    function inputBackspace() {
+      if (state.questionSolved) return;
+      if (state.focusTarget && state.focusTarget.startsWith('col:')) {
+        const c = parseInt(state.focusTarget.split(':')[1], 10);
+        if (!state.colLocked[c] && state.graphCounts[c] > 0) {
+          state.colWrong[c] = false;
+          state.graphCounts[c]--;
+          renderAll();
+        }
+        return;
+      }
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+      state.slotWrong[sid] = false;
+      state.slotOverwrite[sid] = false;
+      state.slots[sid] = (state.slots[sid] || '').slice(0, -1);
+      renderAll();
+    }
+
+    function advanceFocus() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const order = getFocusOrder();
+      if (order.length === 0) {
+        checkAnswer();
+        return;
+      }
+      const idx = order.indexOf(state.focusTarget);
+      if (idx >= 0 && idx < order.length - 1) {
+        setFocus(order[idx + 1]);
+      } else {
+        checkAnswer();
+      }
+    }
+
+    function moveFocusByDir(dir) {
+      const order = getFocusOrder();
+      if (order.length === 0) return;
+      const idx = order.indexOf(state.focusTarget);
+      const next = (idx === -1) ? 0 : (idx + dir + order.length) % order.length;
+      setFocus(order[next]);
+    }
+
+    function checkAnswer() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const bSet = BOOK_SETS[state.bookSetIdx];
+      const cSet = COOKIE_SETS[state.cookieSetIdx];
+      const hints = [];
+
+      if (state.qIdx === 0 || state.qIdx === 2) {
+        const isBook = (state.qIdx === 0);
+        const cats = isBook ? READERS : SHAPES;
+        const expected = isBook ? bSet.readerCounts : cSet.shapeCounts;
+
+        cats.forEach((name, i) => {
+          const sid = `c${i}`;
+          if (state.slotCorrect[sid]) return;
+          const val = parseInt(state.slots[sid], 10);
+          if (val === expected[i]) {
+            state.slotCorrect[sid] = true;
+            state.slotWrong[sid] = false;
+          } else {
+            state.slotWrong[sid] = true;
+            state.slotOverwrite[sid] = true;
+            hints.push(`① 「${name}」の 数を ✔ を つけながら もう一ど 数えて みよう！`);
+          }
+        });
+
+        if (!state.choiceLocked) {
+          if (state.choiceSelected === state.choiceCorrectVal) {
+            state.choiceLocked = true;
+            state.choiceWrong = false;
+          } else {
+            state.choiceWrong = true;
+            hints.push('② ひょうの 数字を くらべて、いちばん 大きい 数の ものを えらぼう！');
+          }
+        }
+
+        if (cats.every((_, i) => state.slotCorrect[`c${i}`]) && state.choiceLocked) {
+          const msg = isBook
+            ? `🎉 せいかい！ いちばん 多く 本を よんだのは「${state.choiceCorrectVal}さん」だね！`
+            : `🎉 せいかい！ いちばん 多い クッキーの 形は「${state.choiceCorrectVal}」だね！`;
+          finishQuestion(msg);
+          return;
+        }
+      } else if (state.qIdx === 1) {
+        GENRES.forEach((name, c) => {
+          if (state.colLocked[c]) return;
+          if (state.graphCounts[c] === bSet.genreCounts[c]) {
+            state.colLocked[c] = true;
+            state.colWrong[c] = false;
+          } else {
+            state.colWrong[c] = true;
+            hints.push(`① 本だなの「${name}」を 数えて、●を 下から ならべよう！`);
+          }
+        });
+
+        if (!state.choiceLocked) {
+          if (state.choiceSelected === state.choiceCorrectVal) {
+            state.choiceLocked = true;
+            state.choiceWrong = false;
+          } else {
+            state.choiceWrong = true;
+            hints.push('② グラフの 高さが いちばん 高い 本の しゅるいを えらぼう！');
+          }
+        }
+
+        if (state.colLocked.every(Boolean) && state.choiceLocked) {
+          finishQuestion(`🎉 せいかい！ しらべたい ことが かわると、ひょうや グラフも かわるね！`);
+          return;
+        }
+      } else {
+        FLAVORS.forEach((name, c) => {
+          if (state.colLocked[c]) return;
+          if (state.graphCounts[c] === cSet.flavorCounts[c]) {
+            state.colLocked[c] = true;
+            state.colWrong[c] = false;
+          } else {
+            state.colWrong[c] = true;
+            hints.push(`① 「${name}」の クッキーが 何まい あるか 数えて、●を ならべよう！`);
+          }
+        });
+
+        const maxV = Math.max(...cSet.flavorCounts);
+        const minV = Math.min(...cSet.flavorCounts);
+        const diffAns = maxV - minV;
+
+        if (!state.slotCorrect.diff) {
+          const val = parseInt(state.slots.diff, 10);
+          if (val === diffAns) {
+            state.slotCorrect.diff = true;
+            state.slotWrong.diff = false;
+          } else {
+            state.slotWrong.diff = true;
+            state.slotOverwrite.diff = true;
+            hints.push(`② いちばん 多い 数（${maxV}まい）から 少ない 数（${minV}まい）を ひいて ちがいを もとめよう！`);
+          }
+        }
+
+        if (state.colLocked.every(Boolean) && state.slotCorrect.diff) {
+          finishQuestion(`🎉 せいかい！ 多い ものと 少ない ものの ちがいは ${maxV} − ${minV} ＝ ${diffAns}まい だね！`);
+          return;
+        }
+      }
+
+      state.mistakes++;
+      elFeedback.className = 'feedback-box ng';
+      elFeedback.textContent = hints[0] || '赤くなった ところを もう一ど 見なおして みよう！';
+      const order = getFocusOrder();
+      if (order.length > 0) setFocus(order[0]);
+      else renderAll();
+    }
+
+    function finishQuestion(msg) {
+      state.questionSolved = true;
+      state.solvedQuestions[state.qIdx] = true;
+      state.focusTarget = null;
+      renderDots();
+      renderAll();
+      elFeedback.className = 'feedback-box ok';
+      elFeedback.textContent = msg;
+      elBtnCheck.className = 'btn-check-main next-mode';
+      elBtnCheck.textContent = (state.qIdx < 3)
+        ? '▶ つぎの もんだいへ（Enter）'
+        : '🏆 けっかを 見る（Enter）';
+    }
+
+    function goNextQuestion() {
+      if (state.qIdx < 3) {
+        state.qIdx++;
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      state.clearedAt = Date.now();
+      const elapsed = (typeof LearningApp !== 'undefined' && LearningApp.getElapsedSeconds)
+        ? LearningApp.getElapsedSeconds()
+        : Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      let stars = '★★★★★';
+      if (score < 100) stars = '★★★★☆';
+      if (score < 85) stars = '★★★☆☆';
+      if (score < 70) stars = '★★☆☆☆';
+
+      document.getElementById('res-stars').textContent = stars;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}びょう / まちがい: ${state.mistakes}回`;
+
+      saveStats(score);
+      if (typeof LearningApp !== 'undefined') {
+        if (LearningApp.reportScore) LearningApp.reportScore(score);
+        if (LearningApp.reportClear) {
+          LearningApp.reportClear(score, { isPerfect: state.mistakes === 0, missCount: state.mistakes });
+        }
+      }
+      elResult.classList.remove('hidden');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    function startGame() {
+      state.qIdx = 0;
+      state.bookSetIdx = Math.floor(Math.random() * BOOK_SETS.length);
+      state.cookieSetIdx = Math.floor(Math.random() * COOKIE_SETS.length);
+      state.solvedQuestions = [false, false, false, false];
+      state.mistakes = 0;
+      state.startAt = Date.now();
+      elStart.classList.add('hidden');
+      elResult.classList.add('hidden');
+      if (typeof LearningApp !== 'undefined' && LearningApp.startTimer) {
+        LearningApp.startTimer();
+      }
+      loadQuestion();
+    }
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-reset').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      if (typeof LearningApp !== 'undefined' && LearningApp.finishPlay) {
+        LearningApp.finishPlay();
+      }
+    });
+    elBtnCheck.addEventListener('click', checkAnswer);
+    document.getElementById('btn-clear-marks').addEventListener('click', () => {
+      state.markedItems.clear();
+      renderAll();
+    });
+
+    document.querySelectorAll('.k-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        window.focus();
+        const k = btn.dataset.k;
+        if (k === 'BS') inputBackspace();
+        else if (k === 'NEXT') advanceFocus();
+        else inputDigit(k);
+      });
+    });
+
+    if (IS_DEV) {
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        state.qIdx = (state.qIdx + 1) % 4;
+        loadQuestion();
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        if (state.qIdx < 2) {
+          state.bookSetIdx = (state.bookSetIdx + 1) % BOOK_SETS.length;
+        } else {
+          state.cookieSetIdx = (state.cookieSetIdx + 1) % COOKIE_SETS.length;
+        }
+        loadQuestion();
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!elStart.classList.contains('hidden')) {
+        if (e.key === 'Enter') { e.preventDefault(); startGame(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.key === 'Enter' && Date.now() - state.clearedAt > 400) {
+          e.preventDefault();
+          startGame();
+        }
+        return;
+      }
+
+      const normKey = e.key.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      let digit = /^[0-9]$/.test(normKey) ? normKey : null;
+      if (!digit && e.code) {
+        const cm = e.code.match(/^(?:Digit|Numpad)([0-9])$/);
+        if (cm) digit = cm[1];
+      }
+      if (digit !== null) {
+        e.preventDefault();
+        inputDigit(digit);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        inputBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.questionSolved) goNextQuestion();
+        else advanceFocus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (state.focusTarget === 'choice:ans' && !state.choiceLocked) {
+          const cur = state.choiceOpts.indexOf(state.choiceSelected);
+          const dir = (e.key === 'ArrowRight') ? 1 : -1;
+          const next = (cur === -1) ? 0 : (cur + dir + state.choiceOpts.length) % state.choiceOpts.length;
+          state.choiceSelected = state.choiceOpts[next];
+          state.choiceWrong = false;
+          renderAll();
+          return;
+        }
+        moveFocusByDir(e.key === 'ArrowRight' ? 1 : -1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.focusTarget && state.focusTarget.startsWith('col:')) {
+          const c = parseInt(state.focusTarget.split(':')[1], 10);
+          const maxR = (state.qIdx === 1) ? 7 : 8;
+          if (!state.colLocked[c]) {
+            const d = (e.key === 'ArrowUp') ? 1 : -1;
+            state.colWrong[c] = false;
+            state.graphCounts[c] = Math.max(0, Math.min(maxR, state.graphCounts[c] + d));
+            renderAll();
+            return;
+          }
+        }
+        moveFocusByDir(e.key === 'ArrowDown' ? 1 : -1);
+      } else if (e.key === '+' || e.key === '*') {
+        e.preventDefault();
+        moveFocusByDir(1);
+      } else if (e.key === '-' || e.key === '/') {
+        e.preventDefault();
+        moveFocusByDir(-1);
+      }
+    });
+
+    loadStats();
+    if (new URLSearchParams(location.search).get('autostart') === '1') {
+      startGame();
+    }
+  })();
+  </script>
+</body>
+</html>

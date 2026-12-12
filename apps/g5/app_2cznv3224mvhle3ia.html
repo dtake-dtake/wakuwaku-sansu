@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小数点のいどう（位のへんか）</title>
+    <script src="../../sdk.js"></script>
+    <script>
+    const APP_SETTINGS = {
+        title: "小数点のいどう（位のへんか）",
+        description: "小数を10倍・100倍・1000倍した数や、1/10・1/100・1/1000にした数を求めよう！位取りスライダーと小数点ジャンプのしくみをつかって全6問にちょうせん！",
+        grade: "小5",
+        subject: "算数",
+        unit: "整数と小数",
+        subUnit: "10倍・100倍・1000倍、1/10・1/100・1/1000（p.13-16）",
+        tags: "しくみ理解,ランダム問題",
+        textbookRefs: "啓林上p13-16"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+        window.LearningApp = {
+            _t0: Date.now(),
+            startTimer() { this._t0 = Date.now(); },
+            getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+            getStudentName() { return Promise.resolve('テスト児童'); },
+            getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+            getStats() {
+                try {
+                    const raw = localStorage.getItem('sansu_stats_5nen_013_shosu_10bai_1000bai');
+                    return Promise.resolve(raw ? JSON.parse(raw) : null);
+                } catch (e) {
+                    return Promise.resolve(null);
+                }
+            },
+            saveStats() {},
+            reportScore() {},
+            reportClear(score) {
+                try {
+                    const todayKey = new Date().toLocaleDateString();
+                    const raw = localStorage.getItem('sansu_stats_5nen_013_shosu_10bai_1000bai');
+                    const prev = raw ? JSON.parse(raw) : { highScore: 0, clearCount: 0, todayClears: 0, lastDate: '' };
+                    const next = {
+                        highScore: Math.max(prev.highScore || 0, score),
+                        clearCount: (prev.clearCount || 0) + 1,
+                        todayClears: (prev.lastDate === todayKey ? (prev.todayClears || 0) : 0) + 1,
+                        lastDate: todayKey
+                    };
+                    localStorage.setItem('sansu_stats_5nen_013_shosu_10bai_1000bai', JSON.stringify(next));
+                } catch (e) {}
+            },
+            finishPlay() {}
+        };
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --c-bg-main: #ECFDF5;
+            --c-radial-1: #A7F3D0;
+            --c-radial-2: #FDE68A;
+            --c-primary: #059669;
+            --c-primary-dark: #065F46;
+            --c-primary-light: #D1FAE5;
+            --c-mul: #2563EB;
+            --c-mul-bg: #DBEAFE;
+            --c-div: #EA580C;
+            --c-div-bg: #FFEDD5;
+            --c-correct: #16A34A;
+            --c-correct-bg: #DCFCE7;
+            --c-wrong: #DC2626;
+            --c-wrong-bg: #FEE2E2;
+            --c-text-main: #1E293B;
+            --font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            font-family: var(--font-family);
+            background-color: var(--c-bg-main);
+            background-image:
+                radial-gradient(circle at 12% 18%, var(--c-radial-1) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, var(--c-radial-2) 0%, transparent 42%);
+            color: var(--c-text-main);
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 14px 16px;
+        }
+
+        .app-header {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grade-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .page-badge {
+            background: #fff;
+            color: var(--c-primary-dark);
+            border: 2px solid var(--c-primary);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .app-title {
+            font-size: clamp(1rem, 2.1vw, 1.32rem);
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin: 0;
+        }
+
+        .point-btn {
+            background: #FFFBEB;
+            color: #B45309;
+            border: 2px solid #F59E0B;
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-family: var(--font-family);
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 0 #F59E0B;
+        }
+        .point-btn:active { transform: translateY(2px); box-shadow: none; }
+
+        .main-wrap {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* スタート・結果画面 */
+        .card-screen {
+            width: 100%;
+            max-width: 740px;
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 22px;
+            padding: 24px 22px;
+            box-shadow: 0 8px 20px rgba(5, 150, 105, 0.12);
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        .hero-title {
+            font-size: 1.42rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin: 0 0 10px;
+        }
+
+        .hero-desc {
+            font-size: 1rem;
+            line-height: 1.65;
+            color: #334155;
+            margin: 0 0 16px;
+        }
+
+        .stats-bar {
+            display: inline-flex;
+            gap: 16px;
+            background: var(--c-primary-light);
+            border: 2px solid #6EE7B7;
+            border-radius: 14px;
+            padding: 8px 18px;
+            margin-bottom: 16px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--c-primary-dark);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .rules-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .rule-card {
+            border-radius: 14px;
+            padding: 12px 14px;
+            border: 2px solid transparent;
+        }
+        .rule-card.mul {
+            background: #EFF6FF;
+            border-color: #93C5FD;
+        }
+        .rule-card.div {
+            background: #FFF7ED;
+            border-color: #FDBA74;
+        }
+        .rule-card h3 {
+            margin: 0 0 6px;
+            font-size: 0.98rem;
+            font-weight: 800;
+        }
+        .rule-card.mul h3 { color: #1D4ED8; }
+        .rule-card.div h3 { color: #C2410C; }
+        .rule-card p {
+            margin: 0;
+            font-size: 0.88rem;
+            line-height: 1.55;
+            color: #334155;
+        }
+
+        .btn-primary-big {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 42px;
+            font-family: var(--font-family);
+            font-size: 1.22rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #064E3B, 0 8px 16px rgba(5, 150, 105, 0.28);
+            transition: transform 0.12s, box-shadow 0.12s;
+        }
+        .btn-primary-big:active { transform: translateY(4px); box-shadow: 0 1px 0 #064E3B; }
+
+        /* プレイ画面 */
+        #play-screen {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #fff;
+            border: 2px solid #6EE7B7;
+            border-radius: 14px;
+            padding: 8px 14px;
+        }
+
+        .q-step-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .p-dot {
+            width: 28px;
+            height: 12px;
+            border-radius: 999px;
+            background: #E2E8F0;
+            border: 1.5px solid #CBD5E1;
+            transition: all 0.2s;
+        }
+        .p-dot.active {
+            background: #34D399;
+            border-color: #059669;
+            transform: scale(1.08);
+        }
+        .p-dot.done {
+            background: var(--c-correct);
+            border-color: #15803D;
+        }
+
+        /* 様式D: 小数点ジャンプ＆位取りスライダーボード */
+        .sim-board-card {
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 18px;
+            padding: 12px 14px;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08);
+        }
+
+        .sim-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .sim-title {
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sim-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .sim-btn {
+            border: 2px solid #CBD5E1;
+            background: #F8FAFC;
+            color: #334155;
+            font-family: var(--font-family);
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .sim-btn.mul-btn {
+            border-color: #93C5FD;
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+        .sim-btn.div-btn {
+            border-color: #FDBA74;
+            background: #FFF7ED;
+            color: #C2410C;
+        }
+        .sim-btn.active {
+            background: #059669;
+            border-color: #047857;
+            color: #fff;
+            box-shadow: 0 2px 5px rgba(5, 150, 105, 0.3);
+        }
+
+        .slider-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            text-align: center;
+        }
+        .slider-table th, .slider-table td {
+            border: 2px solid #94A3B8;
+            padding: 4px 2px;
+        }
+        .slider-table th.int-h {
+            background: #DBEAFE;
+            color: #1E3A8A;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+        .slider-table th.dot-h {
+            width: 22px;
+            background: #F1F5F9;
+            font-weight: 800;
+        }
+        .slider-table th.dec-h {
+            background: #FEF3C7;
+            color: #78350F;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+        .slider-table tr.base-row td {
+            background: #F8FAFC;
+            color: #64748B;
+            font-size: 1.15rem;
+            font-weight: 800;
+            height: 34px;
+        }
+        .slider-table tr.moved-row td {
+            background: #FFFFFF;
+            color: #0F172A;
+            font-size: 1.6rem;
+            font-weight: 800;
+            height: 46px;
+            transition: background-color 0.2s;
+        }
+        .slider-table tr.moved-row td.shifted-mul {
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+        .slider-table tr.moved-row td.shifted-div {
+            background: #FFF7ED;
+            color: #C2410C;
+        }
+        .slider-table td.dot-col {
+            font-size: 1.65rem;
+            background: #F1F5F9 !important;
+            color: #0F172A !important;
+        }
+
+        .sim-status-banner {
+            margin-top: 7px;
+            background: #F0FDF4;
+            border: 1.5px solid #86EFAC;
+            border-radius: 10px;
+            padding: 5px 12px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #065F46;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* 下段：問題パネル＋テンキー */
+        .work-split {
+            display: grid;
+            grid-template-columns: 1fr 310px;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .question-panel {
+            background: #fff;
+            border: 3px solid #CBD5E1;
+            border-radius: 18px;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .question-panel.correct-panel {
+            border-color: var(--c-correct);
+            background: #F0FDF4;
+        }
+        .question-panel.wrong-panel {
+            border-color: var(--c-wrong);
+            background: #FEF2F2;
+        }
+
+        .q-cat-tag {
+            display: inline-block;
+            background: var(--c-primary-light);
+            color: var(--c-primary-dark);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        .q-prompt-text {
+            font-size: 1.16rem;
+            font-weight: 800;
+            line-height: 1.6;
+            color: #0F172A;
+            margin-bottom: 10px;
+        }
+
+        .num-badge-inline {
+            display: inline-block;
+            background: #ECFDF5;
+            color: #047857;
+            border: 2px solid #6EE7B7;
+            border-radius: 10px;
+            padding: 1px 10px;
+            font-size: 1.32rem;
+            font-weight: 800;
+            margin: 0 3px;
+        }
+
+        /* 分数表記 1/10, 1/100, 1/1000 */
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            font-size: 0.88em;
+            line-height: 1.05;
+            margin: 0 3px;
+            font-weight: 800;
+        }
+        .frac-top {
+            border-bottom: 2px solid currentColor;
+            padding: 0 4px 1px;
+        }
+        .frac-btm {
+            padding: 1px 4px 0;
+        }
+
+        .inputs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 10px;
+        }
+
+        .input-card-item {
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .input-label {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #1E293B;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .op-pill {
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 800;
+        }
+        .op-pill.mul { background: #DBEAFE; color: #1D4ED8; }
+        .op-pill.div { background: #FFEDD5; color: #C2410C; }
+
+        .ans-box {
+            min-width: 102px;
+            height: 44px;
+            padding: 4px 10px;
+            border: 3px solid #94A3B8;
+            border-radius: 10px;
+            background: #fff;
+            font-size: 1.32rem;
+            font-weight: 800;
+            color: #0F172A;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .ans-box.focused {
+            border-color: #059669;
+            background: #ECFDF5;
+            box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.22);
+        }
+        .ans-box.correct {
+            border-color: var(--c-correct);
+            background: var(--c-correct-bg);
+            color: #14532D;
+        }
+        .ans-box.wrong {
+            border-color: var(--c-wrong);
+            background: var(--c-wrong-bg);
+            color: #7F1D1D;
+        }
+
+        .feedback-box {
+            min-height: 48px;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 800;
+            font-size: 0.96rem;
+            line-height: 1.5;
+            display: none;
+        }
+        .feedback-box.show { display: block; }
+        .feedback-box.ok {
+            background: var(--c-correct-bg);
+            border: 2px solid var(--c-correct);
+            color: #14532D;
+        }
+        .feedback-box.ng {
+            background: #FFFBEB;
+            border: 2px solid #F59E0B;
+            color: #92400E;
+        }
+
+        /* テンキー */
+        .keypad-panel {
+            background: #fff;
+            border: 3px solid #CBD5E1;
+            border-radius: 18px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 7px;
+        }
+
+        .key-btn {
+            height: 48px;
+            border-radius: 12px;
+            border: 2px solid #CBD5E1;
+            background: #F8FAFC;
+            font-family: var(--font-family);
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0F172A;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #CBD5E1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .key-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #CBD5E1;
+            background: #E2E8F0;
+        }
+        .key-btn.key-bs {
+            background: #FFF1F2;
+            border-color: #FECDD3;
+            color: #BE123C;
+            box-shadow: 0 3px 0 #FECDD3;
+            font-size: 1rem;
+        }
+
+        .enter-btn {
+            width: 100%;
+            height: 52px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #064E3B;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .enter-btn.next-mode {
+            background: linear-gradient(135deg, #16A34A, #15803D);
+            box-shadow: 0 4px 0 #14532D;
+        }
+        .enter-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #064E3B; }
+
+        .result-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .btn-finish {
+            background: #64748B;
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 13px 32px;
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #334155;
+        }
+        .btn-finish:active { transform: translateY(3px); box-shadow: 0 1px 0 #334155; }
+
+        /* モーダル */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            padding: 16px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: #fff;
+            border: 3px solid #F59E0B;
+            border-radius: 20px;
+            padding: 22px;
+            max-width: 580px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #F1F5F9;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 780px) {
+            .work-split { grid-template-columns: 1fr; }
+            .rules-grid { grid-template-columns: 1fr; }
+            .slider-table tr.moved-row td { font-size: 1.25rem; height: 38px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <span class="grade-badge">小5 算数</span>
+            <span class="page-badge">上 p.13〜16</span>
+            <h1 class="app-title">小数点のいどう（位のへんか）</h1>
+        </div>
+        <button class="point-btn" id="btn-open-point" type="button">💡 ポイントを見る</button>
+    </header>
+
+    <main class="main-wrap">
+        <!-- スタート画面 -->
+        <section class="card-screen" id="start-screen">
+            <h2 class="hero-title">位取りスライダーと小数点ジャンプをマスターしよう！</h2>
+            <p class="hero-desc">
+                数を <b>10倍・100倍・1000倍</b> したり、<b>1/10・1/100・1/1000</b> にしたりすると、<br>
+                位や小数点がどう移動するかをしらべて、全6問にちょうせんしよう！
+            </p>
+
+            <div class="stats-bar">
+                <span>🏆 クリア回数: <b id="stat-clears">0</b>回</span>
+                <span>⭐ 最高スコア: <b id="stat-highscore">0</b>点</span>
+            </div>
+
+            <div class="rules-grid">
+                <div class="rule-card mul">
+                    <h3>🚀 10倍・100倍・1000倍するとき</h3>
+                    <p>
+                        ・位が <b>1けた・2けた・3けた上がる</b><br>
+                        ・小数点が <b>右へ 1けた・2けた・3けた移る</b><br>
+                        （例: 2.38 を 1000倍 ➔ <b>2380</b>）
+                    </p>
+                </div>
+                <div class="rule-card div">
+                    <h3>🪂 1/10・1/100・1/1000 にするとき</h3>
+                    <p>
+                        ・位が <b>1けた・2けた・3けた下がる</b><br>
+                        ・小数点が <b>左へ 1けた・2けた・3けた移る</b><br>
+                        （例: 35.6 を 1/100 ➔ <b>0.356</b>）
+                    </p>
+                </div>
+            </div>
+
+            <button class="btn-primary-big" id="btn-start" type="button">スタート！ (Enter)</button>
+        </section>
+
+        <!-- プレイ画面 -->
+        <section id="play-screen">
+            <div class="top-status-bar">
+                <span class="q-step-badge" id="q-step-badge">第 1 問 / 6</span>
+                <div class="progress-dots" id="progress-dots"></div>
+            </div>
+
+            <!-- 様式D: 位取りスライダー＆小数点ジャンプボード -->
+            <div class="sim-board-card">
+                <div class="sim-header">
+                    <div class="sim-title">🎛️ 位取りスライダー（ボタンをおして位の移動をたしかめよう！）</div>
+                    <div class="sim-controls" id="sim-controls">
+                        <button type="button" class="sim-btn mul-btn" data-shift="3">×1000</button>
+                        <button type="button" class="sim-btn mul-btn" data-shift="2">×100</button>
+                        <button type="button" class="sim-btn mul-btn" data-shift="1">×10</button>
+                        <button type="button" class="sim-btn active" data-shift="0">もとの数</button>
+                        <button type="button" class="sim-btn div-btn" data-shift="-1">1/10</button>
+                        <button type="button" class="sim-btn div-btn" data-shift="-2">1/100</button>
+                        <button type="button" class="sim-btn div-btn" data-shift="-3">1/1000</button>
+                    </div>
+                </div>
+
+                <table class="slider-table">
+                    <thead>
+                        <tr>
+                            <th class="int-h">千</th>
+                            <th class="int-h">百</th>
+                            <th class="int-h">十</th>
+                            <th class="int-h">一</th>
+                            <th class="dot-h">.</th>
+                            <th class="dec-h">1/10</th>
+                            <th class="dec-h">1/100</th>
+                            <th class="dec-h">1/1000</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="base-row" id="slider-base-row"></tr>
+                        <tr class="moved-row" id="slider-moved-row"></tr>
+                    </tbody>
+                </table>
+
+                <div class="sim-status-banner" id="sim-status-banner">
+                    <span id="sim-desc-text">もとの数が位の部屋に入っています。上のボタンで動かしてみよう！</span>
+                </div>
+            </div>
+
+            <!-- 問題＋テンキー -->
+            <div class="work-split">
+                <div class="question-panel" id="question-panel">
+                    <div>
+                        <span class="q-cat-tag" id="q-cat-tag">10倍・100倍・1000倍</span>
+                        <div class="q-prompt-text" id="q-prompt-text"></div>
+                        <div class="inputs-grid" id="inputs-grid"></div>
+                    </div>
+                    <div class="feedback-box" id="feedback-box"></div>
+                </div>
+
+                <div class="keypad-panel">
+                    <div class="keypad-grid">
+                        <button type="button" class="key-btn" data-key="7">7</button>
+                        <button type="button" class="key-btn" data-key="8">8</button>
+                        <button type="button" class="key-btn" data-key="9">9</button>
+                        <button type="button" class="key-btn" data-key="4">4</button>
+                        <button type="button" class="key-btn" data-key="5">5</button>
+                        <button type="button" class="key-btn" data-key="6">6</button>
+                        <button type="button" class="key-btn" data-key="1">1</button>
+                        <button type="button" class="key-btn" data-key="2">2</button>
+                        <button type="button" class="key-btn" data-key="3">3</button>
+                        <button type="button" class="key-btn" data-key="0">0</button>
+                        <button type="button" class="key-btn" data-key=".">.</button>
+                        <button type="button" class="key-btn key-bs" data-key="BS">⌫ けす</button>
+                    </div>
+                    <button type="button" class="enter-btn" id="btn-enter">つぎのわくへ / まるつけ (Enter)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 結果画面 -->
+        <section class="card-screen" id="result-screen" style="display: none;">
+            <h2 class="hero-title" id="result-title">🎉 クリア！よくがんばったね！</h2>
+            <p class="hero-desc" id="result-summary"></p>
+            <div class="stats-bar" id="result-stats-bar"></div>
+            <div class="result-actions">
+                <button type="button" class="btn-primary-big" id="btn-retry">🔄 もういちど (Enter)</button>
+                <button type="button" class="btn-finish" id="btn-finish">🚪 おわる</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ポイントモーダル -->
+    <div class="modal-overlay" id="point-modal">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="btn-close-modal">✕</button>
+            <h3 style="margin: 0 0 12px; color: #B45309; font-size: 1.2rem;">💡 小数点の移動のきまり</h3>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155;">
+                <b>① 10倍・100倍・1000倍した数</b><br>
+                ・<b>10倍</b> ➔ 小数点が <b>右に 1けた</b> 移る<br>
+                ・<b>100倍</b> ➔ 小数点が <b>右に 2けた</b> 移る<br>
+                ・<b>1000倍</b> ➔ 小数点が <b>右に 3けた</b> 移る
+            </p>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155;">
+                <b>② 1/10・1/100・1/1000 にした数（10・100・1000でわった数）</b><br>
+                ・<b>1/10</b> ➔ 小数点が <b>左に 1けた</b> 移る<br>
+                ・<b>1/100</b> ➔ 小数点が <b>左に 2けた</b> 移る<br>
+                ・<b>1/1000</b> ➔ 小数点が <b>左に 3けた</b> 移る
+            </p>
+            <p style="font-size: 0.95rem; line-height: 1.65; color: #334155; background: #FFFBEB; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #FCD34D; margin-bottom: 0;">
+                <b>③ 空いた位には「0」を入れよう！</b><br>
+                ・<b>3.4</b> を 100倍 ➔ 一の位に 0 を入れて <b>340</b><br>
+                ・<b>6.5</b> を 1/100 ➔ 一の位と 1/10の位に 0 を入れて <b>0.065</b>
+            </p>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const TOTAL_QUESTIONS = 6;
+        // 位のインデックス: 0=千(10^3), 1=百(10^2), 2=十(10^1), 3=一(10^0), 4=1/10(10^-1), 5=1/100(10^-2), 6=1/1000(10^-3)
+        let questions = [];
+        let currentQIdx = 0;
+        let focusedInputIdx = 0;
+        let isAnsweredCorrect = false;
+        let mistakeCount = 0;
+        let currentShift = 0;
+        let screenState = 'start';
+
+        let audioCtx = null;
+        function playTone(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                if (type === 'tap') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.frequency.setValueAtTime(550, now);
+                    g.gain.setValueAtTime(0.06, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.06);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.06);
+                } else if (type === 'ok') {
+                    [523.25, 659.25, 783.99].forEach((f, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(f, now + i * 0.08);
+                        g.gain.setValueAtTime(0.16, now + i * 0.08);
+                        g.gain.exponentialRampToValueAtTime(0.008, now + i * 0.08 + 0.22);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.22);
+                    });
+                } else if (type === 'ng') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(180, now);
+                    o.frequency.setValueAtTime(145, now + 0.12);
+                    g.gain.setValueAtTime(0.14, now);
+                    g.gain.exponentialRampToValueAtTime(0.008, now + 0.28);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.28);
+                } else if (type === 'clear') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(f, now + i * 0.1);
+                        g.gain.setValueAtTime(0.18, now + i * 0.1);
+                        g.gain.exponentialRampToValueAtTime(0.008, now + i * 0.1 + 0.3);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.3);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function fracHtml(num, den) {
+            return `<span class="frac"><span class="frac-top">${num}</span><span class="frac-btm">${den}</span></span>`;
+        }
+
+        function shiftDecimalStr(baseStr, shift) {
+            const val = Number(baseStr) * Math.pow(10, shift);
+            return Number(val.toFixed(6)).toString();
+        }
+
+        // 数値を7つの位配列 [千, 百, 十, 一, 1/10, 1/100, 1/1000] に分解
+        function numStrToCells(numStr) {
+            const cells = ['', '', '', '', '', '', ''];
+            if (!numStr) return cells;
+            const parts = numStr.split('.');
+            const intP = parts[0] || '0';
+            const decP = parts[1] || '';
+            for (let i = 0; i < intP.length; i++) {
+                const pos = 3 - (intP.length - 1 - i);
+                if (pos >= 0 && pos <= 3) cells[pos] = intP[i];
+            }
+            for (let i = 0; i < decP.length; i++) {
+                const pos = 4 + i;
+                if (pos >= 4 && pos <= 6) cells[pos] = decP[i];
+            }
+            return cells;
+        }
+
+        function buildQuestions() {
+            const list = [];
+
+            // 第1問: 1.235〜6.849（小数第三位までの数）を 10倍・100倍・1000倍 にした数
+            {
+                const a = randInt(1, 6);
+                const b = randInt(1, 9);
+                const c = randInt(1, 9);
+                const d = randInt(1, 9);
+                const baseStr = `${a}.${b}${c}${d}`;
+                list.push({
+                    cat: '① 10倍・100倍・1000倍にした数（きほん）',
+                    baseStr,
+                    allowedShifts: [0, 1, 2, 3],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> を <b>10倍、100倍、1000倍</b> した数をそれぞれ書きましょう。`,
+                    inputs: [
+                        { labelHtml: `<span class="op-pill mul">10倍</span>`, ans: shiftDecimalStr(baseStr, 1), targetShift: 1, baseStr },
+                        { labelHtml: `<span class="op-pill mul">100倍</span>`, ans: shiftDecimalStr(baseStr, 2), targetShift: 2, baseStr },
+                        { labelHtml: `<span class="op-pill mul">1000倍</span>`, ans: shiftDecimalStr(baseStr, 3), targetShift: 3, baseStr }
+                    ],
+                    hintMsg: '10倍・100倍・1000倍すると、位が1けた・2けた・3けた上がり、小数点が右へ移るよ！'
+                });
+            }
+
+            // 第2問: 235〜864（3けたの整数）を 1/10・1/100・1/1000 にした数
+            {
+                const a = randInt(2, 8);
+                const b = randInt(1, 9);
+                const c = randInt(1, 9);
+                const baseStr = `${a}${b}${c}`;
+                list.push({
+                    cat: '② 1/10・1/100・1/1000 にした数（きほん）',
+                    baseStr,
+                    allowedShifts: [-3, -2, -1, 0, 1],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> を ${fracHtml(1,10)}、${fracHtml(1,100)}、${fracHtml(1,1000)} にした数をそれぞれ書きましょう。`,
+                    inputs: [
+                        { labelHtml: `<span class="op-pill div">${fracHtml(1,10)}</span>`, ans: shiftDecimalStr(baseStr, -1), targetShift: -1, baseStr },
+                        { labelHtml: `<span class="op-pill div">${fracHtml(1,100)}</span>`, ans: shiftDecimalStr(baseStr, -2), targetShift: -2, baseStr },
+                        { labelHtml: `<span class="op-pill div">${fracHtml(1,1000)}</span>`, ans: shiftDecimalStr(baseStr, -3), targetShift: -3, baseStr }
+                    ],
+                    hintMsg: '1/10・1/100・1/1000にすると、位が1けた・2けた・3けた下がり、小数点が左へ移るよ！'
+                });
+            }
+
+            // 第3問: 2.4〜8.9 を 10倍・100倍・1000倍 にした数（うしろの空いた位に0を入れる）
+            {
+                const a = randInt(2, 8);
+                const b = randInt(1, 9);
+                const baseStr = `${a}.${b}`;
+                list.push({
+                    cat: '③ 10倍・100倍・1000倍（空いた位に0を書く）',
+                    baseStr,
+                    allowedShifts: [-2, -1, 0, 1, 2, 3],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> を <b>10倍、100倍、1000倍</b> した数をそれぞれ書きましょう。`,
+                    inputs: [
+                        { labelHtml: `<span class="op-pill mul">10倍</span>`, ans: shiftDecimalStr(baseStr, 1), targetShift: 1, baseStr },
+                        { labelHtml: `<span class="op-pill mul">100倍</span>`, ans: shiftDecimalStr(baseStr, 2), targetShift: 2, baseStr },
+                        { labelHtml: `<span class="op-pill mul">1000倍</span>`, ans: shiftDecimalStr(baseStr, 3), targetShift: 3, baseStr }
+                    ],
+                    hintMsg: `${baseStr} を100倍すると一の位に0が入って「${a}${b}0」、1000倍すると「${a}${b}00」になるよ！`
+                });
+            }
+
+            // 第4問: 3.5〜9.4 を 1/10・1/100 にした数（「0.0…」になる重要問題）
+            {
+                const a = randInt(3, 9);
+                const b = randInt(1, 8);
+                const baseStr = `${a}.${b}`;
+                list.push({
+                    cat: '④ 1/10・1/100 にした数（0.0…に注意！）',
+                    baseStr,
+                    allowedShifts: [-2, -1, 0, 1, 2, 3],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> を ${fracHtml(1,10)}、${fracHtml(1,100)} にした数をそれぞれ書きましょう。`,
+                    inputs: [
+                        { labelHtml: `<span class="op-pill div">${fracHtml(1,10)}</span>`, ans: shiftDecimalStr(baseStr, -1), targetShift: -1, baseStr },
+                        { labelHtml: `<span class="op-pill div">${fracHtml(1,100)}</span>`, ans: shiftDecimalStr(baseStr, -2), targetShift: -2, baseStr }
+                    ],
+                    hintMsg: `${baseStr} を 1/100 にすると、一の位と 1/10の位に 0 を書いて「0.0${a}${b}」になるよ！`
+                });
+            }
+
+            // 第5問: 何倍した数？（10倍・100倍・1000倍を見抜く）
+            {
+                const a = randInt(1, 5);
+                const b = randInt(1, 9);
+                const c = randInt(1, 9);
+                const baseStr = `${a}.${b}${c}`;
+                const s1 = 1;
+                const s2 = randInt(2, 3);
+                const t1 = shiftDecimalStr(baseStr, s1);
+                const t2 = shiftDecimalStr(baseStr, s2);
+                list.push({
+                    cat: '⑤ 何倍した数？（小数点の動きから考える）',
+                    baseStr,
+                    allowedShifts: [-1, 0, 1, 2, 3],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> をそれぞれ<b>何倍</b>すると、つぎの数になりますか？（10、100、1000 のどれかを入れよう）`,
+                    inputs: [
+                        { labelHtml: `<b>${t1}</b> にするには`, postText: '倍', ans: String(Math.pow(10, s1)), targetShift: s1, baseStr },
+                        { labelHtml: `<b>${t2}</b> にするには`, postText: '倍', ans: String(Math.pow(10, s2)), targetShift: s2, baseStr }
+                    ],
+                    hintMsg: '小数点が右へ1けた移れば10倍、2けた移れば100倍、3けた移れば1000倍だよ！'
+                });
+            }
+
+            // 第6問: 何分の一にした数？（1/10・1/100を見抜く）
+            {
+                const a = randInt(2, 8);
+                const b = randInt(1, 9);
+                const c = randInt(1, 9);
+                const baseStr = `${a}${b}.${c}`;
+                const t1 = shiftDecimalStr(baseStr, -1);
+                const t2 = shiftDecimalStr(baseStr, -2);
+                list.push({
+                    cat: '⑥ 何分の一にした数？（まとめ）',
+                    baseStr,
+                    allowedShifts: [-2, -1, 0, 1],
+                    promptHtml: `<span class="num-badge-inline">${baseStr}</span> をそれぞれ<b>何分の一（1/□）</b>にすると、つぎの数になりますか？`,
+                    inputs: [
+                        { labelHtml: `<b>${t1}</b> にするには 1 /`, ans: '10', targetShift: -1, baseStr },
+                        { labelHtml: `<b>${t2}</b> にするには 1 /`, ans: '100', targetShift: -2, baseStr }
+                    ],
+                    hintMsg: '小数点が左へ1けた移れば 1/10、左へ2けた移れば 1/100 だよ！'
+                });
+            }
+
+            return list;
+        }
+
+        function updateStatsUI() {
+            if (window.LearningApp && typeof LearningApp.getStats === 'function') {
+                LearningApp.getStats().then(stats => {
+                    if (stats) {
+                        document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+                        document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+                    }
+                }).catch(() => {});
+            }
+        }
+
+        function renderSliderBoard() {
+            const q = questions[currentQIdx];
+            const activeInp = q.inputs[focusedInputIdx];
+            const activeBaseStr = (activeInp && activeInp.baseStr) ? activeInp.baseStr : q.baseStr;
+            const allowed = q.allowedShifts || [0, 1, 2, 3, -1, -2, -3];
+            if (!allowed.includes(currentShift)) {
+                currentShift = 0;
+            }
+
+            const baseCells = numStrToCells(activeBaseStr);
+            const movedStr = shiftDecimalStr(activeBaseStr, currentShift);
+            const movedCells = numStrToCells(movedStr);
+
+            const baseRow = document.getElementById('slider-base-row');
+            const movedRow = document.getElementById('slider-moved-row');
+            baseRow.innerHTML = '';
+            movedRow.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const tdBase = document.createElement('td');
+                tdBase.textContent = baseCells[i];
+                baseRow.appendChild(tdBase);
+
+                const tdMoved = document.createElement('td');
+                tdMoved.textContent = movedCells[i];
+                if (currentShift > 0 && movedCells[i] !== '') tdMoved.className = 'shifted-mul';
+                if (currentShift < 0 && movedCells[i] !== '') tdMoved.className = 'shifted-div';
+                movedRow.appendChild(tdMoved);
+
+                if (i === 3) {
+                    const dot1 = document.createElement('td');
+                    dot1.className = 'dot-col';
+                    dot1.textContent = activeBaseStr.includes('.') ? '.' : '';
+                    baseRow.appendChild(dot1);
+
+                    const dot2 = document.createElement('td');
+                    dot2.className = 'dot-col';
+                    dot2.textContent = movedStr.includes('.') ? '.' : '';
+                    movedRow.appendChild(dot2);
+                }
+            }
+
+            // その問題でわく内に収まるボタンのみを表示し、active状態を更新
+            document.querySelectorAll('.sim-btn').forEach(btn => {
+                const sh = parseInt(btn.getAttribute('data-shift'), 10);
+                btn.style.display = allowed.includes(sh) ? '' : 'none';
+                btn.classList.toggle('active', sh === currentShift);
+            });
+
+            const descEl = document.getElementById('sim-desc-text');
+            if (currentShift === 0) {
+                descEl.innerHTML = `もとの数 <b>${activeBaseStr}</b> が位の部屋に入っています。上のボタンで位を動かしてみよう！`;
+            } else if (currentShift > 0) {
+                const factor = Math.pow(10, currentShift);
+                descEl.innerHTML = `🚀 <b>${factor}倍</b>：それぞれの数字が <b>左へ ${currentShift}けた上がり</b>（小数点が右へ ${currentShift}けた移り）ました！`;
+            } else {
+                const den = Math.pow(10, -currentShift);
+                descEl.innerHTML = `🪂 <b>1/${den}</b>：それぞれの数字が <b>右へ ${-currentShift}けた下がり</b>（小数点が左へ ${-currentShift}けた移り）ました！`;
+            }
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQIdx];
+            isAnsweredCorrect = false;
+            focusedInputIdx = 0;
+            currentShift = 0;
+
+            document.getElementById('q-step-badge').textContent = `第 ${currentQIdx + 1} 問 / ${TOTAL_QUESTIONS}`;
+
+            const dotsEl = document.getElementById('progress-dots');
+            dotsEl.innerHTML = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'p-dot' + (i < currentQIdx ? ' done' : (i === currentQIdx ? ' active' : ''));
+                dotsEl.appendChild(dot);
+            }
+
+            const panel = document.getElementById('question-panel');
+            panel.className = 'question-panel';
+
+            document.getElementById('q-cat-tag').textContent = q.cat;
+            document.getElementById('q-prompt-text').innerHTML = q.promptHtml;
+
+            const grid = document.getElementById('inputs-grid');
+            grid.innerHTML = '';
+
+            q.inputs.forEach((inp, idx) => {
+                inp.userVal = inp.userVal || '';
+                const item = document.createElement('div');
+                item.className = 'input-card-item';
+
+                const lbl = document.createElement('div');
+                lbl.className = 'input-label';
+                lbl.innerHTML = inp.labelHtml;
+                item.appendChild(lbl);
+
+                const rightWrap = document.createElement('div');
+                rightWrap.style.display = 'flex';
+                rightWrap.style.alignItems = 'center';
+                rightWrap.style.gap = '6px';
+
+                const box = document.createElement('div');
+                box.className = 'ans-box' + (idx === focusedInputIdx ? ' focused' : '');
+                box.id = 'ans-box-' + idx;
+                box.textContent = inp.userVal;
+                box.addEventListener('click', () => {
+                    if (isAnsweredCorrect) return;
+                    playTone('tap');
+                    setFocusInput(idx);
+                });
+                rightWrap.appendChild(box);
+
+                if (inp.postText) {
+                    const post = document.createElement('span');
+                    post.style.fontWeight = '800';
+                    post.textContent = inp.postText;
+                    rightWrap.appendChild(post);
+                }
+
+                item.appendChild(rightWrap);
+                grid.appendChild(item);
+            });
+
+            const fb = document.getElementById('feedback-box');
+            fb.className = 'feedback-box';
+            fb.innerHTML = '';
+
+            updateEnterButtonLabel();
+            renderSliderBoard();
+        }
+
+        function setFocusInput(idx) {
+            const q = questions[currentQIdx];
+            if (idx < 0 || idx >= q.inputs.length) return;
+            const prevBase = (q.inputs[focusedInputIdx] && q.inputs[focusedInputIdx].baseStr) || q.baseStr;
+            focusedInputIdx = idx;
+            const nextBase = (q.inputs[focusedInputIdx] && q.inputs[focusedInputIdx].baseStr) || q.baseStr;
+            if (prevBase !== nextBase) {
+                currentShift = 0;
+            }
+            q.inputs.forEach((_, i) => {
+                const el = document.getElementById('ans-box-' + i);
+                if (el) el.classList.toggle('focused', i === focusedInputIdx);
+            });
+            updateEnterButtonLabel();
+            renderSliderBoard();
+        }
+
+        function updateEnterButtonLabel() {
+            const q = questions[currentQIdx];
+            const enterBtn = document.getElementById('btn-enter');
+            if (isAnsweredCorrect) {
+                enterBtn.className = 'enter-btn next-mode';
+                enterBtn.textContent = (currentQIdx === TOTAL_QUESTIONS - 1)
+                    ? '🎉 けっかを見る (Enter)'
+                    : '➡️ つぎの問題へ (Enter)';
+            } else {
+                enterBtn.className = 'enter-btn';
+                if (focusedInputIdx < q.inputs.length - 1) {
+                    enterBtn.textContent = 'つぎのわくへ / まるつけ (Enter)';
+                } else {
+                    enterBtn.textContent = '⭕ まるつけ (Enter)';
+                }
+            }
+        }
+
+        function handleCharInput(ch) {
+            if (screenState !== 'play' || isAnsweredCorrect) return;
+            const q = questions[currentQIdx];
+            const inp = q.inputs[focusedInputIdx];
+            if (!inp) return;
+
+            const box = document.getElementById('ans-box-' + focusedInputIdx);
+            if (box) box.classList.remove('wrong');
+
+            if (ch === 'BS') {
+                inp.userVal = (inp.userVal || '').slice(0, -1);
+            } else if (ch === '.') {
+                if ((inp.userVal || '').includes('.')) return;
+                if (!inp.userVal) inp.userVal = '0.';
+                else inp.userVal += '.';
+            } else if (/^[0-9]$/.test(ch)) {
+                if ((inp.userVal || '').length >= 8) return;
+                inp.userVal = (inp.userVal || '') + ch;
+            }
+
+            playTone('tap');
+            if (box) box.textContent = inp.userVal;
+        }
+
+        function normalizeNumStr(s) {
+            const trimmed = (s || '').trim();
+            if (!trimmed || trimmed === '.') return '';
+            const n = Number(trimmed);
+            if (!Number.isFinite(n)) return trimmed;
+            return String(n);
+        }
+
+        function checkCurrentQuestion() {
+            const q = questions[currentQIdx];
+            const fb = document.getElementById('feedback-box');
+            const panel = document.getElementById('question-panel');
+
+            for (let i = 0; i < q.inputs.length; i++) {
+                if (!(q.inputs[i].userVal || '').trim()) {
+                    setFocusInput(i);
+                    fb.className = 'feedback-box show ng';
+                    fb.innerHTML = '✏️ まだ入力していないわくがあるよ。数字を入れてみよう！';
+                    return;
+                }
+            }
+
+            let allOk = true;
+            let firstWrongIdx = -1;
+
+            q.inputs.forEach((inp, i) => {
+                const el = document.getElementById('ans-box-' + i);
+                const isOk = normalizeNumStr(inp.userVal) === normalizeNumStr(inp.ans);
+                if (isOk) {
+                    el.classList.remove('wrong', 'focused');
+                    el.classList.add('correct');
+                } else {
+                    allOk = false;
+                    if (firstWrongIdx === -1) firstWrongIdx = i;
+                    el.classList.remove('correct');
+                    el.classList.add('wrong');
+                }
+            });
+
+            if (allOk) {
+                isAnsweredCorrect = true;
+                playTone('ok');
+                panel.className = 'question-panel correct-panel';
+                fb.className = 'feedback-box show ok';
+                fb.innerHTML = '⭕ <b>せいかい！</b> 小数点の移動が正確にできているね！ [Enter]でつぎへ進もう。';
+                updateEnterButtonLabel();
+            } else {
+                mistakeCount++;
+                playTone('ng');
+                panel.className = 'question-panel wrong-panel';
+
+                const wrongInp = q.inputs[firstWrongIdx];
+                if (typeof wrongInp.targetShift === 'number') {
+                    currentShift = wrongInp.targetShift;
+                    renderSliderBoard();
+                }
+
+                let specificHint = q.hintMsg;
+                const uVal = (wrongInp.userVal || '').trim();
+                const aVal = wrongInp.ans;
+                if (aVal.startsWith('0.0') && !uVal.startsWith('0.0')) {
+                    specificHint = '💡 小数点の右（1/10の位）が空いたときは「0」を入れて 0.0… にしよう！上のスライダーを見てみてね。';
+                } else if (aVal.endsWith('0') && !aVal.includes('.') && !uVal.endsWith('0')) {
+                    specificHint = '💡 一の位が空いたときは、右はしに「0」を入れるのを忘れないようにしよう！';
+                }
+
+                fb.className = 'feedback-box show ng';
+                fb.innerHTML = `💡 <b>おしい！上の位取りスライダーを動かして見直してみよう</b><br>${specificHint}`;
+                setFocusInput(firstWrongIdx);
+            }
+        }
+
+        function handleEnterAction() {
+            if (screenState === 'start' || screenState === 'result') {
+                startGame();
+                return;
+            }
+            if (screenState !== 'play') return;
+
+            const q = questions[currentQIdx];
+            if (isAnsweredCorrect) {
+                if (currentQIdx < TOTAL_QUESTIONS - 1) {
+                    currentQIdx++;
+                    renderQuestion();
+                } else {
+                    finishGame();
+                }
+                return;
+            }
+
+            if (focusedInputIdx < q.inputs.length - 1) {
+                setFocusInput(focusedInputIdx + 1);
+                return;
+            }
+
+            checkCurrentQuestion();
+        }
+
+        function startGame() {
+            playTone('tap');
+            questions = buildQuestions();
+            currentQIdx = 0;
+            mistakeCount = 0;
+            screenState = 'play';
+
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('play-screen').style.display = 'flex';
+
+            if (window.LearningApp && typeof LearningApp.startTimer === 'function') {
+                LearningApp.startTimer();
+            }
+            renderQuestion();
+        }
+
+        function finishGame() {
+            screenState = 'result';
+            playTone('clear');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+
+            document.getElementById('play-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            const elapsed = (window.LearningApp && typeof LearningApp.getElapsedSeconds === 'function')
+                ? LearningApp.getElapsedSeconds() : 0;
+            const score = Math.max(80, 100 - mistakeCount * 5);
+
+            if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+                LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+            }
+
+            document.getElementById('result-title').textContent =
+                mistakeCount === 0 ? '🎉 かんぺき！100点満点クリア！' : '🎉 6問クリア！よくがんばったね！';
+            document.getElementById('result-summary').innerHTML =
+                `小5「小数点のいどう（位のへんか）」6問をすべて解ききりました！<br>` +
+                (mistakeCount === 0 ? '小数点の移動と位取りのきまりをすべて1発で正解できたね！' : '位取りスライダーで小数点の動きをしっかりたしかめられたね！');
+            document.getElementById('result-stats-bar').innerHTML =
+                `<span>⭐ スコア: <b>${score}</b>点</span>` +
+                `<span>⏱️ タイム: <b>${elapsed}</b>秒</span>` +
+                `<span>🎯 ミス回数: <b>${mistakeCount}</b>回</span>`;
+        }
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-retry').addEventListener('click', startGame);
+        document.getElementById('btn-finish').addEventListener('click', () => {
+            if (window.LearningApp && typeof LearningApp.finishPlay === 'function') {
+                LearningApp.finishPlay();
+            }
+        });
+
+        document.getElementById('btn-enter').addEventListener('click', handleEnterAction);
+
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('click', () => handleCharInput(btn.getAttribute('data-key')));
+        });
+
+        document.querySelectorAll('.sim-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                playTone('tap');
+                currentShift = parseInt(btn.getAttribute('data-shift'), 10);
+                renderSliderBoard();
+            });
+        });
+
+        const modal = document.getElementById('point-modal');
+        document.getElementById('btn-open-point').addEventListener('click', () => modal.classList.add('show'));
+        document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('show'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
+
+        window.addEventListener('keydown', (e) => {
+            if (modal.classList.contains('show')) {
+                if (e.key === 'Escape' || e.key === 'Enter') modal.classList.remove('show');
+                return;
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleEnterAction();
+                return;
+            }
+            if (screenState !== 'play') return;
+
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                handleCharInput('BS');
+                return;
+            }
+            if (e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey)) {
+                const q = questions[currentQIdx];
+                if (q && q.inputs.length > 1) {
+                    e.preventDefault();
+                    setFocusInput((focusedInputIdx + 1) % q.inputs.length);
+                }
+                return;
+            }
+            if (e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey)) {
+                const q = questions[currentQIdx];
+                if (q && q.inputs.length > 1) {
+                    e.preventDefault();
+                    setFocusInput((focusedInputIdx - 1 + q.inputs.length) % q.inputs.length);
+                }
+                return;
+            }
+
+            if (/^Digit[0-9]$/.test(e.code)) {
+                e.preventDefault();
+                handleCharInput(e.code.replace('Digit', ''));
+            } else if (/^Numpad[0-9]$/.test(e.code)) {
+                e.preventDefault();
+                handleCharInput(e.code.replace('Numpad', ''));
+            } else if (e.code === 'Period' || e.code === 'NumpadDecimal' || e.key === '.' || e.key === '．' || e.key === '。') {
+                e.preventDefault();
+                handleCharInput('.');
+            } else if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                handleCharInput(e.key);
+            }
+        });
+
+        updateStatsUI();
+    })();
+    </script>
+</body>
+</html>

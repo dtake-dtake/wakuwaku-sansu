@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>大きい ほうを えらぼう 10もん</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "大きい ほうを えらぼう 10もん",
+      description: "2つの かずを くらべて、大きい ほうを 10もん てんぽよく えらぼう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "大きい　かず",
+      subUnit: "かずの 大きさ くらべ（p.104）",
+      tags: "計算ドリル,ランダム問題",
+      textbookRefs: "啓林p104"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #2563EB; --primary-dark: #1D4ED8; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #EFF6FF; color: var(--ink); font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif; user-select: none; }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #1D4ED8, #2563EB); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    #progress-label { font-size: 13.5px; font-weight: 900; background: rgba(255,255,255,0.22); padding: 3px 12px; border-radius: 999px; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: #F8FAFC; }
+    .prompt-pill { background: #EFF6FF; border: 2px solid #BFDBFE; color: #1E3A8A; font-size: 21px; font-weight: 900; padding: 8px 26px; border-radius: 999px; }
+    .pair-row { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; max-width: 780px; }
+    .num-card {
+      flex: 1 1 0; height: 230px; border-radius: 26px; border: 4px solid #CBD5E1;
+      background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 86px; font-weight: 900;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 8px 20px rgba(30,58,138,0.1); transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .num-card:hover:not(:disabled) { border-color: #60A5FA; background: #EFF6FF; transform: translateY(-2px); }
+    .num-card.ok { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .num-card.ng { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; animation: shake 0.28s ease; }
+    .vs-txt { font-size: 28px; font-weight: 900; color: #94A3B8; }
+    .key-hint { font-size: 14px; font-weight: 800; color: #64748B; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #93C5FD; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">大きい ほうを えらぼう 10もん</span>
+        <span class="ref-pill">p.104</span>
+      </div>
+      <div class="top-right">
+        <span id="progress-label">1 / 10 もん</span>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+    <div id="main-body">
+      <div class="prompt-pill">大きい ほうの かずを おしましょう（← / → キーでも OK）</div>
+      <div class="pair-row">
+        <button type="button" class="num-card" id="card-left"></button>
+        <span class="vs-txt">VS</span>
+        <button type="button" class="num-card" id="card-right"></button>
+      </div>
+    </div>
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 10もん クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const TOTAL = 10;
+    const state = { items: [], idx: 0, firstOk: 0, curFirst: true, busy: false };
+
+    function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+
+    function initDrill() {
+      LearningApp.startTimer();
+      const items = [];
+      for (let i = 0; i < TOTAL; i++) {
+        let a, b;
+        if (i % 3 === 0) {
+          // 十の位が同じで一の位が違う（紛らわしい！）
+          const t = randInt(2, 9);
+          const o1 = randInt(0, 9);
+          let o2 = randInt(0, 9);
+          while (o2 === o1) o2 = randInt(0, 9);
+          a = t * 10 + o1; b = t * 10 + o2;
+        } else if (i % 3 === 1) {
+          // 桁を入れ替えた紛らわしいペア (例: 47 vs 74)
+          const d1 = randInt(2, 8);
+          let d2 = randInt(2, 9);
+          while (d2 === d1) d2 = randInt(2, 9);
+          a = d1 * 10 + d2; b = d2 * 10 + d1;
+        } else {
+          a = randInt(20, 100);
+          b = randInt(20, 100);
+          while (b === a) b = randInt(20, 100);
+        }
+        items.push({ a, b });
+      }
+      state.items = items;
+      state.idx = 0;
+      state.firstOk = 0;
+      state.curFirst = true;
+      state.busy = false;
+      document.getElementById('clear-overlay').classList.remove('show');
+      render();
+    }
+
+    function render() {
+      const it = state.items[state.idx];
+      document.getElementById('progress-label').textContent = `${state.idx + 1} / ${TOTAL} もん`;
+      const cl = document.getElementById('card-left');
+      const cr = document.getElementById('card-right');
+      cl.className = 'num-card';
+      cr.className = 'num-card';
+      cl.innerHTML = `${it.a}<span class="key-hint">←</span>`;
+      cr.innerHTML = `${it.b}<span class="key-hint">→</span>`;
+    }
+
+    function pick(side) {
+      if (state.busy) return;
+      const it = state.items[state.idx];
+      const ok = (side === 'left' && it.a > it.b) || (side === 'right' && it.b > it.a);
+      const el = document.getElementById(side === 'left' ? 'card-left' : 'card-right');
+      if (ok) {
+        state.busy = true;
+        el.classList.add('ok');
+        if (state.curFirst) state.firstOk++;
+        setTimeout(() => {
+          state.busy = false;
+          if (state.idx < TOTAL - 1) {
+            state.idx++;
+            state.curFirst = true;
+            render();
+          } else {
+            const elapsed = LearningApp.getElapsedSeconds();
+            document.getElementById('clear-score-text').textContent = `1かいで せいかい：${state.firstOk} / ${TOTAL}もん（${elapsed}びょう）`;
+            document.getElementById('clear-overlay').classList.add('show');
+            try {
+              LearningApp.reportScore(state.firstOk, TOTAL, { elapsedSeconds: elapsed });
+              LearningApp.reportClear({ score: state.firstOk, total: TOTAL, elapsedSeconds: elapsed });
+            } catch (_) {}
+            if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+          }
+        }, 320);
+      } else {
+        state.curFirst = false;
+        el.classList.add('ng');
+        setTimeout(() => el.classList.remove('ng'), 320);
+      }
+    }
+
+    document.getElementById('card-left').addEventListener('click', () => pick('left'));
+    document.getElementById('card-right').addEventListener('click', () => pick('right'));
+    document.getElementById('btn-reset').addEventListener('click', initDrill);
+    document.getElementById('btn-retry').addEventListener('click', initDrill);
+    document.getElementById('btn-finish').addEventListener('click', () => { try { LearningApp.finishPlay(); } catch (_) {} document.getElementById('clear-overlay').classList.remove('show'); });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key === 'ArrowLeft' || e.key === '1') { e.preventDefault(); pick('left'); }
+      else if (e.key === 'ArrowRight' || e.key === '2') { e.preventDefault(); pick('right'); }
+    });
+
+    initDrill();
+  </script>
+</body>
+</html>

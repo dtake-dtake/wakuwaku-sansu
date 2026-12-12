@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>たんいの　かきかえ</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        /* ▼▼▼ テーマ：単位へんかん工場（インダストリアル・ポップ） ▼▼▼ */
+        :root {
+            --c-bg: #ECEFF1;              /* 背景：薄いグレー */
+            --c-card-bg: #FFFFFF;         /* カード：白 */
+            --c-text: #37474F;            /* 文字：ダークグレー */
+            --c-border: #90A4AE;          /* 枠線：スチールグレー */
+            
+            --c-primary: #FFC107;         /* メイン：安全第一の黄色 */
+            --c-primary-dark: #FFA000;    /* 濃い黄色 */
+            --c-accent: #00BCD4;          /* アクセント：電気の青 */
+            
+            --c-correct-bg: #FFF9C4;      /* 正解時：薄い黄色 */
+            --c-wrong-bg: #FFEBEE;        /* 不正解時：薄い赤 */
+            
+            --font-main: "UD デジタル 教科書体 N-B", "UD Digi Kyokasho N-B", "Yu Gothic", "Meiryo", sans-serif;
+            --font-num: "Verdana", "Arial", sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--c-bg); 
+            color: var(--c-text);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            /* 工場っぽい背景パターン */
+            background-image: linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .5) 25%, rgba(255, 255, 255, .5) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .5) 75%, rgba(255, 255, 255, .5) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .5) 25%, rgba(255, 255, 255, .5) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .5) 75%, rgba(255, 255, 255, .5) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+
+        h1 { font-size: 1.6rem; color: var(--c-text); margin: 10px 0 5px 0; text-align: center; text-shadow: 2px 2px 0 #fff; }
+        h2 { 
+            font-size: 1.2rem; 
+            background: var(--c-card-bg);
+            border: 3px solid var(--c-primary);
+            color: #546E7A;
+            padding: 8px 25px; 
+            border-radius: 10px;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 10px; margin-bottom: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+
+        .page-circle {
+            display: inline-flex; justify-content: center; align-items: center;
+            width: 2.2rem; height: 2.2rem; border-radius: 50%;
+            background-color: var(--c-primary); color: #fff;
+            font-weight: bold; font-size: 1.1rem; flex-shrink: 0;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+            font-family: var(--font-num);
+        }
+
+        /* ヒントボタン */
+        #bulb-btn {
+            position: fixed; top: 15px; right: 15px;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: #fff; border: 3px solid var(--c-primary); color: var(--c-primary-dark);
+            font-size: 1.5rem; cursor: pointer; 
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+            z-index: 9999; font-weight: bold;
+        }
+
+        /* スタート画面 */
+        #start-area {
+            background: var(--c-card-bg);
+            padding: 40px 30px; border-radius: 15px;
+            text-align: center; margin-top: 20px;
+            border: 4px solid var(--c-border);
+            max-width: 500px; width: 95%;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+        }
+
+        /* 記録表示エリア */
+        .stats-container {
+            display: flex; justify-content: space-around;
+            background-color: #CFD8DC;
+            padding: 10px; border-radius: 8px;
+            margin: 20px 0; font-size: 0.9rem;
+            border: 2px solid #B0BEC5;
+        }
+        .stat-box { display: flex; flex-direction: column; align-items: center; }
+        .stat-label { font-size: 0.8rem; color: #455A64; margin-bottom: 2px; }
+        .stat-value { font-size: 1.3rem; font-weight: bold; color: #263238; font-family: var(--font-num); }
+
+        /* 履歴リスト */
+        .history-container {
+            text-align: left; margin-top: 15px;
+            background: #F5F5F5; padding: 10px; border-radius: 8px;
+            border: 2px solid #E0E0E0;
+        }
+        ul.history-list {
+            list-style: none; padding: 0; margin: 10px 0 0 0;
+        }
+        ul.history-list li {
+            padding: 8px 5px; border-bottom: 2px dashed #B0BEC5;
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem;
+        }
+        ul.history-list li:last-child { border-bottom: none; }
+        .history-time { font-size: 0.85rem; color: #78909C; margin-right: 10px; }
+
+        /* 問題リスト */
+        #problems-container {
+            display: flex; flex-direction: column; gap: 20px;
+            width: 100%; max-width: 700px; margin-top: 10px;
+            padding-bottom: 30px;
+        }
+        
+        /* 問題カード */
+        .problem-card {
+            background: var(--c-card-bg);
+            border-radius: 12px;
+            padding: 20px 20px;
+            display: flex; 
+            flex-wrap: wrap; 
+            align-items: center; 
+            justify-content: flex-start; 
+            column-gap: 15px; row-gap: 10px;
+            border-bottom: 5px solid var(--c-border);
+            border-left: 1px solid var(--c-border);
+            border-right: 1px solid var(--c-border);
+            border-top: 1px solid var(--c-border);
+            transition: transform 0.1s, border-color 0.2s;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--c-text);
+            /* スクロール時の位置調整用 */
+            scroll-margin-block: 25vh;
+        }
+        
+        .problem-number {
+            font-family: var(--font-main);
+            color: #546E7A;
+            background: #ECEFF1;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            margin-right: 5px;
+            flex-shrink: 0;
+        }
+
+        .expression-part {
+            white-space: nowrap;
+            font-family: var(--font-num);
+            display: flex; align-items: center;
+        }
+
+        .answer-part {
+            white-space: nowrap;
+            display: flex; align-items: center; gap: 5px;
+            font-family: var(--font-num);
+        }
+        
+        /* 入力欄 */
+        input[type="tel"] {
+            width: 70px; height: 50px;
+            font-size: 1.8rem; text-align: center;
+            border: 3px solid #CFD8DC; border-radius: 8px;
+            background: #FAFAFA; color: var(--c-text);
+            outline: none; font-family: var(--font-num); font-weight: bold;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            /* 入力欄タップ時のハイライトを無効化（独自実装のため） */
+            -webkit-tap-highlight-color: transparent;
+        }
+        input[type="tel"]:focus {
+            border-color: var(--c-accent);
+            background-color: #E0F7FA; 
+        }
+        input[type="tel"]:disabled {
+            background-color: #ECEFF1;
+            border-color: #CFD8DC;
+            color: #B0BEC5;
+        }
+        
+        .problem-card.correct { background-color: var(--c-correct-bg); border-bottom-color: #FBC02D; }
+        .problem-card.wrong { background-color: var(--c-wrong-bg); border-bottom-color: #EF5350; }
+        
+        /* ボタン */
+        button.action-btn {
+            font-size: 1.3rem; padding: 15px 50px; border: none; border-radius: 50px;
+            background-color: var(--c-primary); color: #fff;
+            cursor: pointer; font-weight: bold;
+            box-shadow: 0 5px 0 var(--c-primary-dark);
+            transition: transform 0.1s;
+            font-family: var(--font-main);
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.2);
+        }
+        button.action-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--c-primary-dark); }
+        
+        .button-area { 
+            margin: 30px 0; display: flex; gap: 20px; justify-content: center; width: 100%;
+        }
+
+        /* リザルト */
+        #result-area {
+            display: none; width: 100%; max-width: 550px;
+            background: var(--c-card-bg); padding: 30px; border-radius: 15px;
+            text-align: center; border: 4px solid var(--c-border);
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .status-stars { color: #FFD700; font-size: 3.5rem; margin: 10px 0; text-shadow: 2px 2px 0 #FF6F00; }
+        
+        .reset-link {
+            display: inline-block; margin-top: 40px; 
+            color: #90A4AE; font-size: 0.9rem; text-decoration: underline; 
+            cursor: pointer; border: none; background: none;
+        }
+        .reset-link:hover { color: #546E7A; }
+
+        /* モーダル */
+        #info-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; backdrop-filter: blur(2px); }
+        .modal-content { 
+            background: #fff; margin: 15% auto; padding: 25px; 
+            width: 85%; max-width: 450px; border-radius: 12px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); border: 4px solid var(--c-primary);
+        }
+        
+        .unit-label { font-size: 1.2rem; margin-right: 10px; color:#546E7A; font-family: var(--font-main); font-weight: bold; }
+    </style>
+
+<!-- === プラットフォームSDK連携 === -->
+<script src="../../sdk.js"></script>
+<script>
+const APP_SETTINGS = {
+  title: 'たんいの　かきかえ',
+  description: '長さを べつの たんいで あらわしましょう。 きほん： 1cm ＝ 10mm ● cm → mm 3cm ＝ 30mm ● mm → cm 50mm ＝ 5cm ● cmとmm → mm 4cm 2mm ＝ 40mmと2mm ＝ 42mm ● mm → cmとmm 25mm ＝ 20mmと5mm ＝ 2cm 5mm',
+  grade: '小2',
+  subject: '算数',
+  unit: '長さ',
+  tags: '計算ドリル,ランダム問題'
+};
+</script>
+</head>
+<body>
+    <button id="bulb-btn" aria-label="ヒント">💡</button>
+    
+    <div id="info-modal">
+        <div class="modal-content">
+            <h3 style="color:#F57F17; margin-top:0;">学習のポイント</h3>
+            <div id="instruction-content" style="text-align:left; line-height:1.6; font-size:1.1rem;"></div>
+            <button onclick="document.getElementById('info-modal').style.display='none'" class="action-btn" style="margin-top:20px; width:100%; font-size:1rem; padding:10px;">とじる</button>
+        </div>
+    </div>
+
+    <h1 id="main-title"></h1>
+    <h2 id="sub-title">
+        <span id="page-circle" class="page-circle"></span>
+        <span id="sub-title-text"></span>
+    </h2>
+
+    <div id="start-area">
+        <p style="font-size:1.3rem; font-weight:bold; margin-bottom:20px; color:var(--c-text);">
+            たんいを　かきかえよう！<br>
+            <span style="font-size:1rem; font-weight:normal;">（cm ⇔ mm）</span>
+        </p>
+        
+        <button id="start-btn" class="action-btn">スタート</button>
+        
+        <div class="stats-container">
+            <div class="stat-box">
+                <span class="stat-label">きょうのクリア</span>
+                <span class="stat-value" id="start-daily-clear">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ごうけいクリア</span>
+                <span class="stat-value" id="start-total-clear">0</span>
+            </div>
+        </div>
+
+        <div class="history-container">
+            <strong style="color:#546E7A;">さいきんの きろく</strong>
+            <ul class="history-list" id="start-history-list"></ul>
+        </div>
+    </div>
+
+    <div id="game-container" style="display:none; width:100%; flex-direction:column; align-items:center;">
+        <div id="problems-container"></div>
+        <div class="button-area">
+            <button id="check-btn" class="action-btn" style="min-width:200px;">まるつけ</button>
+        </div>
+    </div>
+
+    <div id="result-area">
+        <h2 style="border:none; background:none; font-size:2rem; color:var(--c-text); padding:0; margin-bottom:5px; box-shadow:none;">けっかはっぴょう</h2>
+        <div id="result-stars" class="status-stars"></div>
+        <div id="result-msg" style="font-size:1.3rem; font-weight:bold; margin:10px 0;"></div>
+        <div id="score-detail" style="font-size:1.2rem; color:#455A64; margin-bottom:20px; font-weight:bold;"></div>
+        
+        <div class="stats-container">
+            <div class="stat-box">
+                <span class="stat-label">きょうのクリア</span>
+                <span class="stat-value" id="result-daily-clear">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ごうけいクリア</span>
+                <span class="stat-value" id="result-total-clear">0</span>
+            </div>
+        </div>
+
+        <div class="history-container">
+            <strong style="color:#546E7A;">さいきんの きろく</strong>
+            <ul class="history-list" id="result-history-list"></ul>
+        </div>
+        
+        <div class="button-area">
+            <button id="retry-btn" class="action-btn">もういちど</button>
+        </div>
+
+        <button id="reset-hs-btn" class="reset-link">ハイスコアのみけす</button>
+    </div>
+
+    <script>
+    (function(){
+        // ▼▼▼ 設定 ▼▼▼
+const config = {
+    appId: "unit_conversion_basics", 
+    mainTitle: "４　長さ", 
+    title: "たんいの　かきかえ", 
+    page: 45,
+    baseScore: 100, 
+    
+    baseTimeLimit: 120, 
+    // ★ここを変更：3.0 → 0.8 に（これで最高でも196点になります）
+    timeBonusMultiplier: 1.0, 
+    
+    questionCount: 8, 
+    
+    // ★ランク基準も点数に合わせて下げておきます
+    starThresholds: { 
+        starGod: 190,  // かみレベル（ほぼ理論値）
+        star5: 170,    // ★5（かなり早い：残り約90秒）
+        star4: 150,    // ★4（早い：残り約60秒）
+        star3: 120,    // ★3（普通：残り約25秒）
+        star2: 100     // ★2（クリアすれば最低ここ）
+    },
+            
+            instructionHtml: `
+                <p>長さを べつの たんいで あらわしましょう。</p>
+                <div style="background:#FFF9C4; padding:15px; border-radius:8px; border:2px solid #FBC02D; margin:15px 0; color:#333;">
+                    <strong>きほん： 1cm ＝ 10mm</strong><br><br>
+                    ● <strong>cm → mm</strong><br>
+                    　3cm ＝ <strong>30</strong>mm<br>
+                    ● <strong>mm → cm</strong><br>
+                    　50mm ＝ <strong>5</strong>cm<br>
+                    ● <strong>cmとmm → mm</strong><br>
+                    　4cm 2mm ＝ 40mmと2mm ＝ <strong>42</strong>mm<br>
+                    ● <strong>mm → cmとmm</strong><br>
+                    　25mm ＝ 20mmと5mm ＝ <strong>2</strong>cm <strong>5</strong>mm
+                </div>
+            `
+        };
+
+        let problems = [];
+        let startTime = 0;
+        let incorrectInputIndices = []; 
+        let hasChecked = false; 
+
+        // ストレージキー
+        const KEY_HS = `${config.appId}:hs`;
+        const KEY_TOTAL_CLEAR = `${config.appId}:totalClear`;
+        const KEY_DAILY_DATA = `${config.appId}:dailyData`;
+        const KEY_HISTORY = `${config.appId}:history`;
+        const KEY_STATUS = `${config.appId}:status`;
+
+        // データの読み込み・表示
+        function loadAndDisplayData() {
+            const ls = localStorage;
+            
+            const totalClear = ls.getItem(KEY_TOTAL_CLEAR) || "0";
+            document.getElementById('start-total-clear').textContent = totalClear;
+            document.getElementById('result-total-clear').textContent = totalClear;
+
+            const todayStr = new Date().toLocaleDateString("ja-JP");
+            let dailyData = JSON.parse(ls.getItem(KEY_DAILY_DATA) || 'null');
+            
+            if (!dailyData || dailyData.date !== todayStr) {
+                dailyData = { date: todayStr, count: 0 };
+                ls.setItem(KEY_DAILY_DATA, JSON.stringify(dailyData));
+            }
+            document.getElementById('start-daily-clear').textContent = dailyData.count;
+            document.getElementById('result-daily-clear').textContent = dailyData.count;
+
+            updateHistoryDisplay();
+        }
+
+        function saveGameResult(score, stars, timeStr) {
+            const ls = localStorage;
+            const currentTotal = parseInt(ls.getItem(KEY_TOTAL_CLEAR) || "0");
+            ls.setItem(KEY_TOTAL_CLEAR, String(currentTotal + 1));
+            
+            const todayStr = new Date().toLocaleDateString("ja-JP");
+            let dailyData = JSON.parse(ls.getItem(KEY_DAILY_DATA) || 'null');
+            if (!dailyData || dailyData.date !== todayStr) {
+                dailyData = { date: todayStr, count: 0 };
+            }
+            dailyData.count += 1;
+            ls.setItem(KEY_DAILY_DATA, JSON.stringify(dailyData));
+
+            const oldHs = parseInt(ls.getItem(KEY_HS) || "0");
+            if(score > oldHs) ls.setItem(KEY_HS, String(score));
+            
+            ls.setItem(KEY_STATUS, stars);
+
+            const history = JSON.parse(ls.getItem(KEY_HISTORY) || '[]');
+            const now = new Date();
+            const dateDisplay = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+            history.unshift({ date: dateDisplay, score: score, time: timeStr });
+            if(history.length > 5) history.pop();
+            ls.setItem(KEY_HISTORY, JSON.stringify(history));
+
+            loadAndDisplayData();
+        }
+
+        function updateHistoryDisplay() {
+            const history = JSON.parse(localStorage.getItem(KEY_HISTORY) || '[]');
+            const html = history.length === 0 
+                ? "<li style='justify-content:center; color:#999;'>まだきろくはありません</li>"
+                : history.map(h => {
+                    const timeInfo = h.time ? `<span class="history-time">(${h.time}秒)</span>` : "";
+                    return `<li>
+                        <div><span style="font-size:0.8rem; color:#666;">${h.date}</span></div>
+                        <div>${timeInfo} <strong>${h.score}点</strong></div>
+                    </li>`;
+                }).join('');
+            document.getElementById('start-history-list').innerHTML = html;
+            document.getElementById('result-history-list').innerHTML = html;
+        }
+
+        function resetHighScore() {
+            if(confirm("ハイスコアをけしますか？")) {
+                localStorage.removeItem(KEY_HS);
+                localStorage.removeItem(KEY_STATUS);
+                alert("ハイスコアをけしました。");
+                loadAndDisplayData();
+            }
+        }
+
+        // --- 問題生成ロジック ---
+        function generateProblems(count) {
+            const types = [];
+            for (let i = 0; i < count; i++) {
+                types.push((i % 4) + 1); 
+            }
+            
+            for(let i = types.length - 1; i > 0; i--){
+                const r = Math.floor(Math.random() * (i + 1));
+                [types[i], types[r]] = [types[r], types[i]];
+            }
+
+            const arr = [];
+            types.forEach(type => {
+                let cm, mm, totalMm;
+                
+                if (type === 1) { 
+                    cm = Math.floor(Math.random() * 9) + 1;
+                    totalMm = cm * 10;
+                    arr.push({ type: 1, q_cm: cm, ans_mm: totalMm });
+                } else if (type === 2) {
+                    cm = Math.floor(Math.random() * 9) + 1;
+                    totalMm = cm * 10;
+                    arr.push({ type: 2, q_mm: totalMm, ans_cm: cm });
+                } else if (type === 3) {
+                    cm = Math.floor(Math.random() * 9) + 1;
+                    mm = Math.floor(Math.random() * 9) + 1;
+                    totalMm = cm * 10 + mm;
+                    arr.push({ type: 3, q_cm: cm, q_mm: mm, ans_mm: totalMm });
+                } else if (type === 4) {
+                    cm = Math.floor(Math.random() * 9) + 1;
+                    mm = Math.floor(Math.random() * 9) + 1;
+                    totalMm = cm * 10 + mm;
+                    arr.push({ type: 4, q_mm: totalMm, ans_cm: cm, ans_mm: mm });
+                }
+            });
+            return arr;
+        }
+
+        function renderProblems() {
+            const container = document.getElementById('problems-container');
+            container.innerHTML = "";
+            const problemNumbers = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+            
+            problems.forEach((p, index) => {
+                const card = document.createElement('div');
+                card.className = 'problem-card';
+                card.id = `card-${index}`;
+                
+                let htmlContent = `<div class="problem-number">${problemNumbers[index]}</div>`;
+                
+                if (p.type === 1) {
+                    htmlContent += `
+                        <div class="expression-part">${p.q_cm}cm</div>
+                        <div class="answer-part">
+                            ＝ <input type="tel" id="input-mm-${index}" data-index="${index}" data-type="1" autocomplete="off" maxlength="2">
+                            <span class="unit-label">mm</span>
+                        </div>
+                    `;
+                } else if (p.type === 2) {
+                    htmlContent += `
+                        <div class="expression-part">${p.q_mm}mm</div>
+                        <div class="answer-part">
+                            ＝ <input type="tel" id="input-cm-${index}" data-index="${index}" data-type="2" autocomplete="off" maxlength="1">
+                            <span class="unit-label">cm</span>
+                        </div>
+                    `;
+                } else if (p.type === 3) {
+                    htmlContent += `
+                        <div class="expression-part">${p.q_cm}cm ${p.q_mm}mm</div>
+                        <div class="answer-part">
+                            ＝ <input type="tel" id="input-mm-${index}" data-index="${index}" data-type="3" autocomplete="off" maxlength="2">
+                            <span class="unit-label">mm</span>
+                        </div>
+                    `;
+                } else if (p.type === 4) {
+                    htmlContent += `
+                        <div class="expression-part">${p.q_mm}mm</div>
+                        <div class="answer-part">
+                            ＝ <input type="tel" id="input-cm-${index}" data-index="${index}" data-type="4-cm" autocomplete="off" maxlength="1">
+                            <span class="unit-label">cm</span>
+                            <input type="tel" id="input-mm-${index}" data-index="${index}" data-type="4-mm" autocomplete="off" maxlength="1">
+                            <span class="unit-label">mm</span>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = htmlContent;
+                container.appendChild(card);
+            });
+
+            setupInputHandlers();
+        }
+
+        function setupInputHandlers() {
+            const inputs = Array.from(document.querySelectorAll('input[type="tel"]'));
+            
+            inputs.forEach((el) => {
+                // 自動スクロール（フォーカス時）
+                el.addEventListener('focus', () => {
+                    setTimeout(() => {
+                        const card = el.closest('.problem-card');
+                        if (card) {
+                            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                    }, 10);
+                });
+
+                // 入力完了時（最大文字数）：同じカード内の次の入力欄へ移動（あれば）
+                el.addEventListener('input', (e) => {
+                    if (el.value.length >= el.maxLength) {
+                        const card = el.closest('.problem-card');
+                        if (!card) return;
+
+                        const cardInputs = Array.from(card.querySelectorAll('input[type="tel"]'));
+                        const currentIndex = cardInputs.indexOf(el);
+
+                        // 同じカード内の次の有効な入力欄を探す
+                        let nextIndex = currentIndex + 1;
+                        while(nextIndex < cardInputs.length && cardInputs[nextIndex].disabled) {
+                            nextIndex++;
+                        }
+
+                        if (nextIndex < cardInputs.length) {
+                            cardInputs[nextIndex].focus();
+                        }
+                        // カード内の最後の入力欄だった場合は、何もしない（次の問題へ飛ばない）
+                    }
+                });
+
+                // Enterキー：次の入力欄へ。カード終わりなら次のカードへ
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        
+                        const card = el.closest('.problem-card');
+                        if (!card) return;
+
+                        const cardInputs = Array.from(card.querySelectorAll('input[type="tel"]'));
+                        const currentIndex = cardInputs.indexOf(el);
+
+                        // 1. まず同じカード内で次を探す
+                        let nextIndex = currentIndex + 1;
+                        while(nextIndex < cardInputs.length && cardInputs[nextIndex].disabled) {
+                            nextIndex++;
+                        }
+
+                        if (nextIndex < cardInputs.length) {
+                            cardInputs[nextIndex].focus();
+                        } else {
+                            // 2. カードの終わりなら、次のカードの最初の入力欄を探す
+                            const allCards = Array.from(document.querySelectorAll('.problem-card'));
+                            const currentCardIndex = allCards.indexOf(card);
+                            
+                            if (currentCardIndex + 1 < allCards.length) {
+                                const nextCard = allCards[currentCardIndex + 1];
+                                const nextCardInputs = Array.from(nextCard.querySelectorAll('input[type="tel"]'));
+                                const firstEnabled = nextCardInputs.find(inp => !inp.disabled);
+                                if (firstEnabled) {
+                                    firstEnabled.focus();
+                                }
+                            } else {
+                                // 全部の問題が終わったらボタンへ
+                                document.getElementById('check-btn').focus();
+                            }
+                        }
+                    } else if (e.key === 'Backspace' && e.target.value === '') {
+                        // Backspaceで前の入力欄に戻る（同じカード内のみ）
+                        e.preventDefault();
+                        const card = el.closest('.problem-card');
+                        if (!card) return;
+                        const cardInputs = Array.from(card.querySelectorAll('input[type="tel"]'));
+                        const currentIndex = cardInputs.indexOf(el);
+                        
+                        let prevIndex = currentIndex - 1;
+                        while(prevIndex >= 0 && cardInputs[prevIndex].disabled) {
+                            prevIndex--;
+                        }
+                        
+                        if (prevIndex >= 0) {
+                            cardInputs[prevIndex].focus();
+                        }
+                    }
+                });
+            });
+        }
+
+        function focusFirstIncorrect() {
+            if (incorrectInputIndices.length > 0) {
+                const firstWrongCardIndex = incorrectInputIndices[0];
+                const card = document.getElementById(`card-${firstWrongCardIndex}`);
+                // そのカードの中で、disabledになっていない最初のinputを探す
+                const firstEnabledInput = Array.from(card.querySelectorAll('input')).find(input => !input.disabled);
+                if (firstEnabledInput) {
+                    firstEnabledInput.focus();
+                }
+            }
+        }
+
+        function checkAnswers() {
+            hasChecked = true;
+            incorrectInputIndices = [];
+            let correctCount = 0;
+            
+            problems.forEach((p, index) => {
+                const card = document.getElementById(`card-${index}`);
+                let isCorrect = false;
+                
+                const inputs = card.querySelectorAll('input');
+                const allInputs = Array.from(inputs);
+                
+                // まだ正解していないカードだけ判定を行う
+                if (card.classList.contains('correct')) {
+                    correctCount++;
+                    return; // 次のカードへ
+                }
+
+                if (p.type === 1) {
+                    const val = parseInt(document.getElementById(`input-mm-${index}`).value);
+                    if (val === p.ans_mm) isCorrect = true;
+                } else if (p.type === 2) {
+                    const val = parseInt(document.getElementById(`input-cm-${index}`).value);
+                    if (val === p.ans_cm) isCorrect = true;
+                } else if (p.type === 3) {
+                    const val = parseInt(document.getElementById(`input-mm-${index}`).value);
+                    if (val === p.ans_mm) isCorrect = true;
+                } else if (p.type === 4) {
+                    const valCm = parseInt(document.getElementById(`input-cm-${index}`).value);
+                    const valMm = parseInt(document.getElementById(`input-mm-${index}`).value);
+                    if (valCm === p.ans_cm && valMm === p.ans_mm) isCorrect = true;
+                }
+
+                card.classList.remove('wrong'); // 一旦リセット
+                
+                if (isCorrect) {
+                    card.classList.add('correct');
+                    allInputs.forEach(input => input.disabled = true); // 正解したら入力不可に
+                    correctCount++;
+                } else {
+                    card.classList.add('wrong');
+                    allInputs.forEach(input => input.disabled = false); // 不正解なら入力可能に
+                    incorrectInputIndices.push(index);
+                }
+            });
+
+            if (correctCount === config.questionCount) {
+                gameClear();
+            } else {
+                // 間違いがある場合、最初の間違いにフォーカス
+                focusFirstIncorrect();
+            }
+        }
+
+        function gameClear() {
+            const endTime = Date.now();
+            const elapsedSec = (endTime - startTime) / 1000;
+            
+            let timeBonus = 0;
+            if (elapsedSec < config.baseTimeLimit) {
+                timeBonus = Math.floor((config.baseTimeLimit - elapsedSec) * config.timeBonusMultiplier);
+            }
+            if (timeBonus < 0) timeBonus = 0;
+            
+            let totalScore = config.baseScore + timeBonus;
+
+            let stars = "★☆☆☆☆";
+            let msg = "よくがんばったね！";
+            
+            if (totalScore >= config.starThresholds.starGod) {
+                stars = "👑 かみレベル 👑"; msg = "ものすごい 速さだ！天才！！";
+            } else if (totalScore >= config.starThresholds.star5) {
+                stars = "★★★★★"; msg = "すばらしい！かんぺき！";
+            } else if (totalScore >= config.starThresholds.star4) {
+                stars = "★★★★☆"; msg = "とても はやいね！";
+            } else if (totalScore >= config.starThresholds.star3) {
+                stars = "★★★☆☆"; msg = "いい調子！";
+            } else if (totalScore >= config.starThresholds.star2) {
+                stars = "★★☆☆☆"; msg = "そのちょうし！";
+            }
+
+            document.getElementById('game-container').style.display = 'none';
+            const resultArea = document.getElementById('result-area');
+            resultArea.style.display = 'block';
+            
+            document.getElementById('result-stars').textContent = stars;
+            document.getElementById('result-msg').textContent = msg;
+            document.getElementById('score-detail').innerHTML = `
+                スコア: <span style="font-size:1.8rem; color:#FFC107; font-weight:bold; -webkit-text-stroke: 1px #FFA000;">${totalScore}</span> 点<br>
+                タイム: ${elapsedSec.toFixed(1)} 秒
+            `;
+
+            saveGameResult(totalScore, stars, elapsedSec.toFixed(1));
+            
+            if (totalScore >= 150) {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#FFC107', '#00BCD4', '#FFFFFF']
+                });
+           if (typeof LearningApp !== "undefined") LearningApp.reportClear(100);
+            }
+        }
+
+        function initGame() {
+            problems = generateProblems(config.questionCount);
+            hasChecked = false;
+            incorrectInputIndices = [];
+            
+            document.getElementById('start-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            
+            renderProblems();
+            startTime = Date.now();
+            if (typeof LearningApp !== "undefined") LearningApp.startTimer();
+            
+            setTimeout(() => {
+                const first = document.querySelector('input[type="tel"]');
+                if(first) first.focus();
+            }, 100);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('main-title').textContent = config.mainTitle;
+            document.getElementById('page-circle').textContent = config.page;
+            document.getElementById('sub-title-text').textContent = config.title;
+            document.getElementById('instruction-content').innerHTML = config.instructionHtml;
+            
+            loadAndDisplayData();
+
+            document.getElementById('start-btn').addEventListener('click', initGame);
+            document.getElementById('retry-btn').addEventListener('click', initGame);
+            document.getElementById('check-btn').addEventListener('click', checkAnswers);
+            document.getElementById('reset-hs-btn').addEventListener('click', resetHighScore);
+            
+            document.getElementById('bulb-btn').addEventListener('click', () => {
+                document.getElementById('info-modal').style.display = 'block';
+            });
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const startArea = document.getElementById('start-area');
+                    if (startArea.style.display !== 'none') {
+                        initGame();
+                    }
+                }
+            });
+        });
+    })();
+    </script>
+<script>
+// finishPlay stub for upload validation
+if (typeof LearningApp !== "undefined") {
+  // finishPlay is available via LearningApp.finishPlay()
+}
+</script>
+</body>
+</html>

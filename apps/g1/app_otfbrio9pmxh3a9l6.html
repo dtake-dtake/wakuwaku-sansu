@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>かずしらべ（ぐらふを つくって こたえよう）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "かずしらべ（ぐらふを つくって こたえよう）",
+      description: "くだものの かずを かぞえて したから ぬり、おおい もの・すくない もの・おなじ かずの ものを みつけよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "かずしらべ",
+      subUnit: "かずしらべ（p.27）",
+      tags: "文章題・活用,ランダム問題",
+      textbookRefs: "啓林p27"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --theme: #EA580C;
+      --theme-dark: #C2410C;
+      --theme-soft: #FFF7ED;
+      --theme-border: #FDBA74;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #0F172A;
+      --muted: #64748B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #FFF7ED;
+      color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      border: 2px solid var(--theme-border);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: grid;
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      background: linear-gradient(90deg, #C2410C 0%, #EA580C 60%, #F97316 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 8px;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .top-title { font-size: 15px; font-weight: 900; letter-spacing: 0.02em; }
+    .top-page {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .set-badge {
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    #btn-reset {
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* 左：おぼん＋下から塗るグラフ ／ 右：あ・い・う＋まるつけ */
+    #main-grid {
+      display: grid;
+      grid-template-columns: 1.28fr 1fr;
+      gap: 10px;
+      padding: 10px 12px;
+      min-height: 0;
+    }
+
+    #left-pane {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 8px;
+      min-height: 0;
+    }
+
+    /* 3×8 バラバラおぼん */
+    #scatter-card {
+      background: #FFFBEB;
+      border: 2px solid #FCD34D;
+      border-radius: 14px;
+      padding: 7px 10px;
+    }
+
+    #scatter-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(3, 38px);
+      gap: 5px;
+    }
+
+    .scatter-cell {
+      position: relative;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid #FDE68A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .scatter-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .scatter-cell svg {
+      width: 28px;
+      height: 28px;
+    }
+    .scatter-cell.checked {
+      background: #DCFCE7;
+      border-color: #4ADE80;
+    }
+    .scatter-cell.checked svg {
+      opacity: 0.5;
+    }
+    .scatter-cell.checked::after {
+      content: "✓";
+      position: absolute;
+      top: 1px;
+      right: 3px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #15803D;
+    }
+
+    /* 4列×7段 下から塗る絵グラフ */
+    #graph-card {
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    #graph-table {
+      width: 100%;
+      max-width: 500px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 2.2px solid #475569;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .graph-col {
+      display: flex;
+      flex-direction: column;
+      border-right: 1.5px solid #CBD5E1;
+    }
+    .graph-col:last-child { border-right: none; }
+
+    .graph-stack {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+
+    .graph-cell {
+      height: 36px;
+      border-bottom: 1.5px solid #E2E8F0;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .graph-cell svg {
+      width: 27px;
+      height: 27px;
+    }
+    .graph-col.locked .graph-cell {
+      cursor: default;
+    }
+
+    .graph-label {
+      height: 36px;
+      border-top: 2px solid #64748B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 15.5px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .graph-col.locked .graph-label {
+      background: #DCFCE7 !important;
+      color: #14532D;
+    }
+    .graph-col.wrong .graph-label {
+      background: #FEE2E2 !important;
+      color: #991B1B;
+      animation: shake 0.34s ease;
+    }
+
+    /* 右ペイン：あ・い・う 質問3つ ＋ アクションバー */
+    #right-pane {
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr)) 52px;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .q-card {
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 13px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+    .q-card.locked {
+      background: #F0FDF4;
+      border-color: #86EFAC;
+    }
+    .q-card.wrong {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      animation: shake 0.34s ease;
+    }
+
+    .q-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 15.5px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .q-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #EA580C;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .q-card.locked .q-mark {
+      background: #16A34A;
+    }
+
+    .q-sub-tag {
+      font-size: 12px;
+      font-weight: 900;
+      color: #C2410C;
+      background: #FFEDD5;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .q-card.locked .q-sub-tag {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .choice-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .choice-btn {
+      height: 70px;
+      border-radius: 11px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      box-shadow: 0 2px 0 #CBD5E1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.08s, border-color 0.12s, background 0.12s;
+    }
+    .choice-btn:active { transform: translateY(2px); box-shadow: none; }
+    .choice-btn svg {
+      width: 30px;
+      height: 30px;
+    }
+    .choice-name {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .choice-btn.selected {
+      border-color: #EA580C;
+      background: #FFEDD5;
+      box-shadow: 0 2px 0 #EA580C;
+    }
+    .choice-btn.selected .choice-name {
+      color: #9A3412;
+    }
+    .q-card.locked .choice-btn {
+      cursor: default;
+      box-shadow: none;
+    }
+    .q-card.locked .choice-btn.selected {
+      border-color: #16A34A;
+      background: #DCFCE7;
+    }
+    .q-card.locked .choice-btn.selected .choice-name {
+      color: #14532D;
+    }
+
+    #action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    #status-pill {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #64748B;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      white-space: nowrap;
+    }
+    #status-pill.ok {
+      background: var(--ok-soft);
+      color: #15803D;
+    }
+    #status-pill.ng {
+      background: var(--ng-soft);
+      color: #B91C1C;
+    }
+
+    #btn-main {
+      flex: 1;
+      height: 50px;
+      border: none;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      color: #FFFFFF;
+      cursor: pointer;
+      transition: transform 0.06s;
+    }
+    #btn-main:active { transform: translateY(2px); }
+    #btn-main.mode-check {
+      background: #EA580C;
+      box-shadow: 0 3px 0 #C2410C;
+    }
+    #btn-main.mode-next {
+      background: #16A34A;
+      box-shadow: 0 3px 0 #15803D;
+    }
+    #btn-main:disabled {
+      background: #CBD5E1;
+      box-shadow: none;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+
+    /* クリア画面（問題画面との往復ボタン付き） */
+    #clear-overlay {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(255, 255, 255, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 30;
+    }
+    #clear-overlay.show { display: flex; }
+
+    .clear-title {
+      font-size: 38px;
+      font-weight: 900;
+      color: #EA580C;
+    }
+    .clear-score {
+      font-size: 22px;
+      font-weight: 900;
+      color: #334155;
+      background: #FFF7ED;
+      border: 2px solid #FDBA74;
+      padding: 8px 26px;
+      border-radius: 999px;
+    }
+    .clear-btns { display: flex; gap: 12px; }
+    .clear-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 24px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+    }
+    .clear-btn.review { background: #0284C7; box-shadow: 0 4px 0 #0369A1; }
+    .clear-btn.retry { background: #16A34A; box-shadow: 0 4px 0 #15803D; }
+    .clear-btn.finish { background: #475569; box-shadow: 0 4px 0 #334155; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="top-title">かずしらべ</span>
+        <span class="top-page">p.27</span>
+      </div>
+      <div class="top-right">
+        <span class="set-badge" id="set-badge">1 / 2</span>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <section id="left-pane">
+        <div id="scatter-card">
+          <div id="scatter-grid"></div>
+        </div>
+        <div id="graph-card">
+          <div id="graph-table"></div>
+        </div>
+      </section>
+
+      <section id="right-pane">
+        <div class="q-card" id="card-max">
+          <div class="q-head">
+            <span class="q-mark">あ</span>
+            <span>いちばん おおい ものは どれですか。</span>
+          </div>
+          <div class="choice-row" id="choices-max"></div>
+        </div>
+
+        <div class="q-card" id="card-min">
+          <div class="q-head">
+            <span class="q-mark">い</span>
+            <span>いちばん すくない ものは どれですか。</span>
+          </div>
+          <div class="choice-row" id="choices-min"></div>
+        </div>
+
+        <div class="q-card" id="card-same">
+          <div class="q-head">
+            <span class="q-mark">う</span>
+            <span>おなじ かずの ものは どれと どれですか。</span>
+            <span class="q-sub-tag" id="tag-same">2つ</span>
+          </div>
+          <div class="choice-row" id="choices-same"></div>
+        </div>
+
+        <div id="action-row">
+          <span id="status-pill">したから ぬろう</span>
+          <button id="btn-main" class="mode-check" type="button">まるつけ</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-title">🎉 ぜんぶ クリア！</div>
+      <div class="clear-score" id="clear-score-text"></div>
+      <div class="clear-btns">
+        <button class="clear-btn review" id="btn-review" type="button">もんだいを みる</button>
+        <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+        <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FRUITS_POOL = [
+      { id: 'apple',  name: 'りんご',     bg: '#FEE2E2' },
+      { id: 'mikan',  name: 'みかん',     bg: '#FFEDD5' },
+      { id: 'banana', name: 'ばなな',     bg: '#FEF9C3' },
+      { id: 'melon',  name: 'めろん',     bg: '#DCFCE7' },
+      { id: 'grape',  name: 'ぶどう',     bg: '#F3E8FF' },
+      { id: 'peach',  name: 'もも',       bg: '#FCE7F3' },
+      { id: 'berry',  name: 'いちご',     bg: '#FFE4E6' },
+      { id: 'cherry', name: 'さくらんぼ', bg: '#FFE4E6' }
+    ];
+
+    const MAX_STACK = 7;
+    const SCATTER_SLOTS = 24; // 3×8
+    const TOTAL_SETS = 2;
+
+    const state = {
+      setIdx: 0,
+      problem: null,
+      checkedCells: {},
+      userCounts: {},
+      lockedCols: {},
+      wrongCols: {},
+      qMax: null,
+      qMin: null,
+      qSame: [],
+      lockedQ: { max: false, min: false, same: false },
+      wrongQ: { max: false, min: false, same: false },
+      setCleared: false,
+      sessionSaved: false,
+      lastScore: 100,
+      lastElapsed: 1,
+      mistakes: 0
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function drawFruitIcon(id, colored = true) {
+      const stroke = colored ? '#1E293B' : '#94A3B8';
+      let inner = '';
+      if (id === 'apple') {
+        inner = `
+          <circle cx="0" cy="2" r="11.5" fill="${colored ? '#EF4444' : '#FFFFFF'}" stroke="${colored ? '#B91C1C' : stroke}" stroke-width="1.8"/>
+          <path d="M0,-9.5 Q1,-14.5 4,-14.5" fill="none" stroke="${colored ? '#78350F' : stroke}" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="4.5" cy="-11.5" rx="3.8" ry="2.1" transform="rotate(-18 4.5 -11.5)" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+        `;
+      } else if (id === 'mikan') {
+        inner = `
+          <ellipse cx="0" cy="2" rx="12" ry="10" fill="${colored ? '#FB923C' : '#FFFFFF'}" stroke="${colored ? '#C2410C' : stroke}" stroke-width="1.8"/>
+          <circle cx="0" cy="-8" r="2.5" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+          <circle cx="-4" cy="2" r="1" fill="${colored ? '#C2410C' : stroke}" opacity="0.65"/>
+          <circle cx="4" cy="3" r="1" fill="${colored ? '#C2410C' : stroke}" opacity="0.65"/>
+        `;
+      } else if (id === 'banana') {
+        inner = `
+          <path d="M-11,4 Q-2,13 11,-5 Q12,-8 9,-9 Q2,3 -10,0 Z" fill="${colored ? '#FACC15' : '#FFFFFF'}" stroke="${colored ? '#CA8A04' : stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <rect x="9" y="-11" width="3" height="3.5" rx="1" fill="${colored ? '#78350F' : stroke}"/>
+        `;
+      } else if (id === 'melon') {
+        inner = `
+          <circle cx="0" cy="2" r="11.5" fill="${colored ? '#86EFAC' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.8"/>
+          <path d="M-7,-5 L7,9 M7,-5 L-7,9 M0,-9 L0,13 M-10,2 L10,2" stroke="${colored ? '#16A34A' : stroke}" stroke-width="1.2" opacity="0.65"/>
+          <path d="M-5,-11.5 L5,-11.5 M0,-11.5 L0,-9.5" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.9" stroke-linecap="round"/>
+        `;
+      } else if (id === 'grape') {
+        inner = `
+          <path d="M0,-12 L0,-8" stroke="${colored ? '#78350F' : stroke}" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="-5" cy="-3" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="5" cy="-3" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="0" cy="-3" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="-3" cy="4" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="3" cy="4" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="0" cy="9.8" r="4.2" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+        `;
+      } else if (id === 'peach') {
+        inner = `
+          <circle cx="0" cy="2" r="11.5" fill="${colored ? '#F472B6' : '#FFFFFF'}" stroke="${colored ? '#DB2777' : stroke}" stroke-width="1.8"/>
+          <path d="M0,-9.5 Q4,0 0,12" fill="none" stroke="${colored ? '#DB2777' : stroke}" stroke-width="1.4" opacity="0.7"/>
+          <ellipse cx="4" cy="-11" rx="3.6" ry="2" transform="rotate(-18 4 -11)" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+        `;
+      } else if (id === 'berry') {
+        inner = `
+          <path d="M-9.5,-4 Q0,-10 9.5,-4 Q9.5,8 0,12.5 Q-9.5,8 -9.5,-4 Z" fill="${colored ? '#F43F5E' : '#FFFFFF'}" stroke="${colored ? '#BE123C' : stroke}" stroke-width="1.8"/>
+          <path d="M-6.5,-6 L0,-11 L6.5,-6 Z" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.4"/>
+          <circle cx="-3" cy="1" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+          <circle cx="3" cy="1" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+          <circle cx="0" cy="6" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+        `;
+      } else {
+        // cherry
+        inner = `
+          <path d="M-6,2 Q-2,-9 2,-12 M6,3 Q4,-7 2,-12" fill="none" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="-6" cy="6" r="6" fill="${colored ? '#EF4444' : '#FFFFFF'}" stroke="${colored ? '#B91C1C' : stroke}" stroke-width="1.6"/>
+          <circle cx="6" cy="7" r="6" fill="${colored ? '#EF4444' : '#FFFFFF'}" stroke="${colored ? '#B91C1C' : stroke}" stroke-width="1.6"/>
+        `;
+      }
+      return `<svg viewBox="-16 -17 32 33" aria-hidden="true">${inner}</svg>`;
+    }
+
+    // 旧027の優秀なランダム生成ロジック（最大1種・最小1種・同数ペア2種を必ず生成）
+    function generateProblemData() {
+      const targetFruits = shuffle(FRUITS_POOL).slice(0, 4);
+      const pairVal = Math.floor(Math.random() * 3) + 3; // 3..5
+      const minVal = Math.floor(Math.random() * (pairVal - 1)) + 1; // 1..(pairVal-1)
+      const maxVal = Math.floor(Math.random() * (MAX_STACK - pairVal)) + (pairVal + 1); // (pairVal+1)..7
+
+      const nums = shuffle([pairVal, pairVal, minVal, maxVal]);
+      const counts = {};
+      targetFruits.forEach((f, idx) => {
+        counts[f.id] = nums[idx];
+      });
+
+      const rawItems = [];
+      targetFruits.forEach(f => {
+        for (let k = 0; k < counts[f.id]; k++) rawItems.push(f.id);
+      });
+      // 24マスの中にランダム配置
+      const slotItems = Array(SCATTER_SLOTS).fill(null);
+      const indices = shuffle(Array.from({ length: SCATTER_SLOTS }, (_, i) => i));
+      rawItems.forEach((fid, i) => {
+        slotItems[indices[i]] = fid;
+      });
+
+      let ansMax = null;
+      let ansMin = null;
+      const ansSame = [];
+      targetFruits.forEach(f => {
+        const c = counts[f.id];
+        if (c === maxVal) ansMax = f.id;
+        if (c === minVal) ansMin = f.id;
+        if (c === pairVal) ansSame.push(f.id);
+      });
+
+      return {
+        fruits: targetFruits,
+        counts,
+        slotItems,
+        ansMax,
+        ansMin,
+        ansSame: ansSame.slice().sort()
+      };
+    }
+
+    function startSession() {
+      state.setIdx = 0;
+      state.mistakes = 0;
+      state.sessionSaved = false;
+      LearningApp.startTimer();
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadSet(0);
+    }
+
+    function loadSet(idx) {
+      state.setIdx = idx;
+      state.problem = generateProblemData();
+      state.checkedCells = {};
+      state.userCounts = {};
+      state.lockedCols = {};
+      state.wrongCols = {};
+      state.qMax = null;
+      state.qMin = null;
+      state.qSame = [];
+      state.lockedQ = { max: false, min: false, same: false };
+      state.wrongQ = { max: false, min: false, same: false };
+      state.setCleared = false;
+
+      document.getElementById('set-badge').textContent = `${idx + 1} / ${TOTAL_SETS}`;
+      setStatusPill('', 'したから ぬろう');
+      renderScatter();
+      renderGraph();
+      renderQuestions();
+      updateActionBtn();
+    }
+
+    function setStatusPill(type, text) {
+      const el = document.getElementById('status-pill');
+      el.className = type || '';
+      el.textContent = text;
+    }
+
+    function renderScatter() {
+      const grid = document.getElementById('scatter-grid');
+      grid.innerHTML = state.problem.slotItems.map((fid, idx) => {
+        if (!fid) return `<div class="scatter-cell empty"></div>`;
+        const ck = state.checkedCells[idx] ? ' checked' : '';
+        return `<div class="scatter-cell${ck}" data-slot="${idx}">${drawFruitIcon(fid, true)}</div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-slot]').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const si = Number(cell.dataset.slot);
+          state.checkedCells[si] = !state.checkedCells[si];
+          cell.classList.toggle('checked', state.checkedCells[si]);
+        });
+      });
+    }
+
+    function renderGraph() {
+      const table = document.getElementById('graph-table');
+      const p = state.problem;
+
+      table.innerHTML = p.fruits.map(f => {
+        const cur = state.userCounts[f.id] || 0;
+        const locked = Boolean(state.lockedCols[f.id]);
+        const wrong = Boolean(state.wrongCols[f.id]);
+        const colCls = ['graph-col'];
+        if (locked) colCls.push('locked');
+        if (wrong) colCls.push('wrong');
+
+        let cellsHtml = '';
+        for (let h = 1; h <= MAX_STACK; h++) {
+          const filled = h <= cur;
+          const cellBg = filled ? `style="background:${f.bg};"` : '';
+          cellsHtml += `<div class="graph-cell" data-fid="${f.id}" data-h="${h}" ${cellBg}>${drawFruitIcon(f.id, filled)}</div>`;
+        }
+
+        const mark = locked ? ' ✓' : (wrong ? ' ×' : '');
+        return `
+          <div class="${colCls.join(' ')}">
+            <div class="graph-stack">${cellsHtml}</div>
+            <div class="graph-label" style="background:${f.bg};">${f.name}${mark}</div>
+          </div>
+        `;
+      }).join('');
+
+      table.querySelectorAll('.graph-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          if (state.setCleared) return;
+          const fid = cell.dataset.fid;
+          const h = Number(cell.dataset.h);
+          if (state.lockedCols[fid]) return;
+          state.wrongCols[fid] = false;
+          const cur = state.userCounts[fid] || 0;
+          state.userCounts[fid] = (cur === h) ? (h - 1) : h;
+          setStatusPill('', 'したから ぬろう');
+          renderGraph();
+          updateActionBtn();
+        });
+      });
+    }
+
+    function renderQuestions() {
+      renderChoiceGroup('max', state.qMax ? [state.qMax] : [], false);
+      renderChoiceGroup('min', state.qMin ? [state.qMin] : [], false);
+      renderChoiceGroup('same', state.qSame, true);
+      document.getElementById('tag-same').textContent = state.lockedQ.same ? '✓' : '2つ';
+    }
+
+    function renderChoiceGroup(qKey, selectedIds, isMulti) {
+      const card = document.getElementById(`card-${qKey}`);
+      const row = document.getElementById(`choices-${qKey}`);
+      const locked = state.lockedQ[qKey];
+      const wrong = state.wrongQ[qKey];
+
+      card.className = 'q-card' + (locked ? ' locked' : '') + (wrong ? ' wrong' : '');
+
+      row.innerHTML = state.problem.fruits.map(f => {
+        const sel = selectedIds.includes(f.id) ? ' selected' : '';
+        return `
+          <button type="button" class="choice-btn${sel}" data-q="${qKey}" data-fid="${f.id}">
+            ${drawFruitIcon(f.id, true)}
+            <span class="choice-name">${f.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      row.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.setCleared || state.lockedQ[qKey]) return;
+          const fid = btn.dataset.fid;
+          state.wrongQ[qKey] = false;
+
+          if (!isMulti) {
+            if (qKey === 'max') {
+              state.qMax = (state.qMax === fid) ? null : fid;
+            } else {
+              state.qMin = (state.qMin === fid) ? null : fid;
+            }
+          } else {
+            const pos = state.qSame.indexOf(fid);
+            if (pos >= 0) {
+              state.qSame.splice(pos, 1);
+            } else if (state.qSame.length < 2) {
+              state.qSame.push(fid);
+            } else {
+              state.qSame.shift();
+              state.qSame.push(fid);
+            }
+          }
+          setStatusPill('', 'えらんで まるつけ');
+          renderQuestions();
+          updateActionBtn();
+        });
+      });
+    }
+
+    function isReadyToGrade() {
+      const p = state.problem;
+      const allColsPainted = p.fruits.every(f => state.lockedCols[f.id] || (state.userCounts[f.id] || 0) > 0);
+      const hasMax = state.lockedQ.max || Boolean(state.qMax);
+      const hasMin = state.lockedQ.min || Boolean(state.qMin);
+      const hasSame = state.lockedQ.same || state.qSame.length === 2;
+      return allColsPainted && hasMax && hasMin && hasSame;
+    }
+
+    function updateActionBtn() {
+      const btn = document.getElementById('btn-main');
+      if (state.setCleared) {
+        btn.className = 'mode-next';
+        btn.disabled = false;
+        btn.textContent = (state.setIdx < TOTAL_SETS - 1) ? 'つぎへ ▶' : 'けっかを みる 🎉';
+      } else {
+        btn.className = 'mode-check';
+        btn.disabled = !isReadyToGrade();
+        btn.textContent = 'まるつけ';
+      }
+    }
+
+    async function handleMainClick() {
+      if (state.setCleared) {
+        if (state.setIdx < TOTAL_SETS - 1) {
+          loadSet(state.setIdx + 1);
+        } else {
+          await showClearOverlay();
+        }
+        return;
+      }
+
+      if (!isReadyToGrade()) return;
+
+      const p = state.problem;
+      let allOk = true;
+
+      // 1. グラフ4列の判定
+      p.fruits.forEach(f => {
+        if (state.lockedCols[f.id]) return;
+        if ((state.userCounts[f.id] || 0) === p.counts[f.id]) {
+          state.lockedCols[f.id] = true;
+          state.wrongCols[f.id] = false;
+        } else {
+          allOk = false;
+          state.wrongCols[f.id] = true;
+        }
+      });
+
+      // 2. あ (いちばん おおい)
+      if (!state.lockedQ.max) {
+        if (state.qMax === p.ansMax) {
+          state.lockedQ.max = true;
+          state.wrongQ.max = false;
+        } else {
+          allOk = false;
+          state.wrongQ.max = true;
+        }
+      }
+
+      // 3. い (いちばん すくない)
+      if (!state.lockedQ.min) {
+        if (state.qMin === p.ansMin) {
+          state.lockedQ.min = true;
+          state.wrongQ.min = false;
+        } else {
+          allOk = false;
+          state.wrongQ.min = true;
+        }
+      }
+
+      // 4. う (おなじ かず 2つ)
+      if (!state.lockedQ.same) {
+        const sortedUser = state.qSame.slice().sort();
+        if (sortedUser.length === 2 && sortedUser[0] === p.ansSame[0] && sortedUser[1] === p.ansSame[1]) {
+          state.lockedQ.same = true;
+          state.wrongQ.same = false;
+        } else {
+          allOk = false;
+          state.wrongQ.same = true;
+        }
+      }
+
+      renderGraph();
+      renderQuestions();
+
+      if (allOk) {
+        state.setCleared = true;
+        setStatusPill('ok', '⭕ ぜんぶ せいかい！');
+        updateActionBtn();
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 50, spread: 60, origin: { y: 0.68 } });
+        }
+        if (state.setIdx === TOTAL_SETS - 1 && !state.sessionSaved) {
+          await saveFinalStats();
+        }
+      } else {
+        state.mistakes++;
+        setStatusPill('ng', 'あかい ところを なおそう');
+        updateActionBtn();
+      }
+    }
+
+    async function saveFinalStats() {
+      state.sessionSaved = true;
+      const elapsed = LearningApp.getElapsedSeconds();
+      const score = Math.max(60, 100 - state.mistakes * 10);
+      state.lastScore = score;
+      state.lastElapsed = elapsed;
+
+      try {
+        const prev = await LearningApp.getStats();
+        const prevClears = (prev && Number(prev.clearCount)) || 0;
+        const prevBest = (prev && Number(prev.bestScore)) || 0;
+        await LearningApp.saveStats({
+          score,
+          bestScore: Math.max(prevBest, score),
+          clearCount: prevClears + 1,
+          elapsedSeconds: elapsed
+        });
+      } catch (_) {}
+
+      LearningApp.reportScore(score);
+      LearningApp.reportClear({ score, elapsedSeconds: elapsed });
+    }
+
+    async function showClearOverlay() {
+      if (!state.sessionSaved) {
+        await saveFinalStats();
+      }
+      document.getElementById('clear-score-text').textContent = `${state.lastScore}てん ／ ${state.lastElapsed}びょう`;
+      document.getElementById('clear-overlay').classList.add('show');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
+      }
+    }
+
+    document.getElementById('btn-main').addEventListener('click', handleMainClick);
+    document.getElementById('btn-reset').addEventListener('click', startSession);
+    document.getElementById('btn-review').addEventListener('click', () => {
+      document.getElementById('clear-overlay').classList.remove('show');
+    });
+    document.getElementById('btn-retry').addEventListener('click', startSession);
+    document.getElementById('btn-finish').addEventListener('click', () => LearningApp.finishPlay());
+
+    document.addEventListener('keydown', e => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key === 'Enter') {
+        const btn = document.getElementById('btn-main');
+        if (!btn.disabled) {
+          e.preventDefault();
+          handleMainClick();
+        }
+      }
+    });
+
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'DEV_RERANDOM' || d.action === 'rerandom' || d.type === 'DEV_NEXT_PATTERN' || d.action === 'nextPattern') {
+        loadSet(state.setIdx);
+      } else if (d.type === 'DEV_NEXT_Q' || d.action === 'nextQuestion') {
+        loadSet((state.setIdx + 1) % TOTAL_SETS);
+      }
+    });
+
+    startSession();
+  </script>
+</body>
+</html>

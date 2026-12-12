@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>おかねの 出しかた 5もん</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "おかねの 出しかた 5もん",
+      description: "10円だま・5円だま・1円だまを つかって、ちょうど ねだんぶんの おかねを 出そう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "大きい　かず",
+      subUnit: "かいもの（p.107）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p107"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #D97706; --primary-dark: #B45309; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FFFBEB; color: var(--ink); font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif; user-select: none; }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #B45309, #D97706); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    #progress-label { font-size: 13px; font-weight: 900; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 999px; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; background: #F8FAFC; }
+    #left-pane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    #diagram-card { flex: 1 1 auto; min-height: 0; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden; }
+    #diagram-card svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+    #answer-bar { flex: 0 0 64px; background: #FFFBEB; border: 2px solid #FDE68A; border-radius: 14px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; font-size: 20px; font-weight: 900; }
+    #result-badge { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 5px 13px; border-radius: 999px; font-size: 15.5px; font-weight: 900; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; white-space: nowrap; }
+    #result-badge.show { opacity: 1; }
+    #result-badge.ok { background: var(--ok-soft); border: 2px solid #4ADE80; color: #15803D; }
+    #result-badge.ng { background: var(--ng-soft); border: 2px solid #F87171; color: #B91C1C; }
+    #right-panel { width: 240px; flex: 0 0 240px; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .coin-add-btn { flex: 1 1 0; border-radius: 14px; border: 2.5px solid #CBD5E1; font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 #CBD5E1; }
+    .coin-add-btn.c50 { border-color: #64748B; background: #E2E8F0; color: #0F172A; }
+    .coin-add-btn.c10 { border-color: #B45309; background: #FEF3C7; color: #78350F; }
+    .coin-add-btn.c5 { border-color: #CA8A04; background: #FEF9C3; color: #713F12; }
+    .coin-add-btn.c1 { border-color: #94A3B8; background: #F8FAFC; color: #334155; }
+    .coin-sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: 0 0 44px; }
+    .coin-sub-btn { border-radius: 11px; border: 2px solid #CBD5E1; background: #F1F5F9; color: #334155; font-family: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; }
+    .coin-add-btn:disabled, .coin-sub-btn:disabled { opacity: 0.45; cursor: default; }
+    #btn-main { flex: 0 0 54px; border: none; border-radius: 13px; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+    #btn-main.mode-check { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    #btn-main.mode-check:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+    #btn-main.mode-next { background: #16A34A; color: #FFFFFF; box-shadow: 0 3px 0 #15803D; }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #FCD34D; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">おかねの 出しかた 5もん</span>
+        <span class="ref-pill">p.107</span>
+      </div>
+      <div class="top-right">
+        <span id="progress-label">1 / 5 もん</span>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+    <div id="main-body">
+      <section id="left-pane">
+        <div id="diagram-card"></div>
+        <div id="answer-bar"></div>
+      </section>
+      <aside id="right-panel">
+        <button type="button" class="coin-add-btn c50" data-coin="50">＋ 50円だま</button>
+        <button type="button" class="coin-add-btn c10" data-coin="10">＋ 10円だま</button>
+        <button type="button" class="coin-add-btn c5" data-coin="5">＋ 5円だま</button>
+        <button type="button" class="coin-add-btn c1" data-coin="1">＋ 1円だま</button>
+        <div class="coin-sub-row">
+          <button type="button" class="coin-sub-btn" id="coin-pop">1まい もどす</button>
+          <button type="button" class="coin-sub-btn" id="coin-clr">ぜんぶ もどす</button>
+        </div>
+        <button id="btn-main" class="mode-check" type="button">はらう</button>
+      </aside>
+    </div>
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 おかいもの クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const POOL = [
+      { item: 'ガム', price: 28 },
+      { item: 'あめ', price: 36 },
+      { item: 'グミ', price: 52 },
+      { item: 'けしごむ', price: 47 },
+      { item: 'えんぴつ', price: 63 },
+      { item: 'のおと', price: 78 },
+      { item: 'じょうぎ', price: 85 },
+      { item: 'のり', price: 94 }
+    ];
+    const TOTAL = 5;
+    const state = { items: [], idx: 0, coins: [], done: false, firstOk: 0, curFirst: true, resKind: '', resText: '' };
+
+    function shuffle(a) {
+      const r = a.slice();
+      for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+      return r;
+    }
+
+    function initGame() {
+      LearningApp.startTimer();
+      state.items = shuffle(POOL).slice(0, TOTAL);
+      state.idx = 0;
+      state.firstOk = 0;
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadProblem(0);
+    }
+
+    function loadProblem(i) {
+      state.idx = i;
+      state.coins = [];
+      state.done = false;
+      state.curFirst = true;
+      state.resKind = '';
+      state.resText = '';
+      render();
+    }
+
+    function drawCoin(cx, cy, val) {
+      if (val === 50) return `<g transform="translate(${cx},${cy})"><circle r="22" fill="#CBD5E1" stroke="#475569" stroke-width="2.6"/><circle r="5.5" fill="#FFFFFF" stroke="#475569" stroke-width="1.8"/><text y="16" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">50</text></g>`;
+      if (val === 10) return `<g transform="translate(${cx},${cy})"><circle r="21" fill="#D97706" stroke="#92400E" stroke-width="2.6"/><text y="7" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFBEB">10</text></g>`;
+      if (val === 5) return `<g transform="translate(${cx},${cy})"><circle r="20" fill="#FACC15" stroke="#A16207" stroke-width="2.6"/><circle r="5" fill="#FFFBEB" stroke="#A16207" stroke-width="1.8"/><text y="15" text-anchor="middle" font-size="11" font-weight="900" fill="#713F12">5</text></g>`;
+      return `<g transform="translate(${cx},${cy})"><circle r="18" fill="#E2E8F0" stroke="#64748B" stroke-width="2.4"/><text y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#1E293B">1</text></g>`;
+    }
+
+    function render() {
+      const q = state.items[state.idx];
+      const sum = state.coins.reduce((a, b) => a + b, 0);
+      document.getElementById('progress-label').textContent = `${state.idx + 1} / ${TOTAL} もん`;
+
+      let coinsSvg = '';
+      state.coins.forEach((v, i) => {
+        const r = Math.floor(i / 8), c = i % 8;
+        coinsSvg += drawCoin(290 + c * 52, 108 + r * 54, v);
+      });
+
+      document.getElementById('diagram-card').innerHTML = `
+        <svg viewBox="0 0 780 320" aria-label="おかねの とれい">
+          <rect x="18" y="16" width="744" height="288" rx="22" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2.6"/>
+          <rect x="42" y="48" width="184" height="224" rx="18" fill="#FFFFFF" stroke="#F59E0B" stroke-width="3"/>
+          <text x="134" y="114" text-anchor="middle" font-size="28" font-weight="900" fill="#0F172A">${q.item}</text>
+          <rect x="64" y="154" width="140" height="66" rx="15" fill="#FEF3C7" stroke="#D97706" stroke-width="2.6"/>
+          <text x="134" y="199" text-anchor="middle" font-size="36" font-weight="900" fill="#B45309">${q.price}円</text>
+
+          <rect x="248" y="48" width="490" height="224" rx="18" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.6"/>
+          <text x="270" y="74" font-size="16" font-weight="900" fill="#64748B">出した おかね</text>
+          ${coinsSvg}
+        </svg>
+      `;
+
+      document.getElementById('answer-bar').innerHTML = `
+        <span>いま <strong>${sum}円</strong>（もくひょう ${q.price}円）</span>
+        <span id="result-badge" class="${state.resKind ? `show ${state.resKind}` : ''}">${state.resText}</span>
+      `;
+
+      const btn = document.getElementById('btn-main');
+      if (state.done) {
+        btn.className = 'mode-next'; btn.disabled = false;
+        btn.textContent = state.idx === TOTAL - 1 ? 'けっかを みる 🎉' : 'つぎへ ▶';
+      } else {
+        btn.className = 'mode-check'; btn.disabled = state.coins.length === 0;
+        btn.textContent = 'はらう';
+      }
+      document.querySelectorAll('.coin-add-btn, .coin-sub-btn').forEach(k => { k.disabled = state.done; });
+    }
+
+    function check() {
+      const q = state.items[state.idx];
+      const sum = state.coins.reduce((a, b) => a + b, 0);
+      if (sum === q.price) {
+        state.done = true;
+        if (state.curFirst) state.firstOk++;
+        state.resKind = 'ok'; state.resText = '〇 ちょうど！';
+        if (typeof confetti === 'function') confetti({ particleCount: 28, spread: 50, origin: { y: 0.72 } });
+      } else {
+        state.curFirst = false;
+        state.resKind = 'ng'; state.resText = sum > q.price ? 'おおすぎ！' : 'たりないよ！';
+      }
+      render();
+    }
+
+    function goNext() {
+      if (state.idx < TOTAL - 1) loadProblem(state.idx + 1);
+      else {
+        const elapsed = LearningApp.getElapsedSeconds();
+        document.getElementById('clear-score-text').textContent = `1かいで せいかい：${state.firstOk} / ${TOTAL}もん`;
+        document.getElementById('clear-overlay').classList.add('show');
+        try {
+          LearningApp.reportScore(state.firstOk, TOTAL, { elapsedSeconds: elapsed });
+          LearningApp.reportClear({ score: state.firstOk, total: TOTAL, elapsedSeconds: elapsed });
+        } catch (_) {}
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    document.querySelectorAll('.coin-add-btn').forEach(b => b.addEventListener('click', () => {
+      if (state.done || state.coins.length >= 24) return;
+      state.coins.push(Number(b.dataset.coin));
+      state.resKind = ''; state.resText = '';
+      render();
+    }));
+    document.getElementById('coin-pop').addEventListener('click', () => { if (!state.done && state.coins.length) { state.coins.pop(); state.resKind = ''; state.resText = ''; render(); } });
+    document.getElementById('coin-clr').addEventListener('click', () => { if (!state.done) { state.coins = []; state.resKind = ''; state.resText = ''; render(); } });
+    document.getElementById('btn-main').addEventListener('click', () => state.done ? goNext() : check());
+    document.getElementById('btn-reset').addEventListener('click', initGame);
+    document.getElementById('btn-retry').addEventListener('click', initGame);
+    document.getElementById('btn-finish').addEventListener('click', () => { try { LearningApp.finishPlay(); } catch (_) {} document.getElementById('clear-overlay').classList.remove('show'); });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key === 'Enter') { e.preventDefault(); const btn = document.getElementById('btn-main'); if (!btn.disabled) btn.click(); }
+    });
+
+    initGame();
+  </script>
+</body>
+</html>

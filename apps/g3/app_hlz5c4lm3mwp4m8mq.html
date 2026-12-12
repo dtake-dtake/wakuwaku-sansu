@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>そろばんの しくみと 数の 表し方</title>
+  <meta name="description" content="そろばんの 5だまと 1だまの しくみを まなび、玉を読んで数を答えたり、玉をタップして数を表したりする 6問アプリです。（下p.98）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "そろばんの しくみと 数の 表し方",
+    description: "そろばんの 5だまと 1だまの しくみを まなび、玉を読んで数を答えたり、玉をタップして数を表したりする 6問アプリです。（下p.98）",
+    grade: "小3",
+    subject: "算数",
+    unit: "●そろばん",
+    subUnit: "そろばんのしくみと数の表し方",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林下p98"
+  };
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve("テスト児童"); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #F0FDF4;
+      --c-panel: #FFFFFF;
+      --c-primary: #0F766E;
+      --c-primary-dark: #115E59;
+      --c-primary-light: #CCFBF1;
+      --c-primary-border: #5EEAD4;
+      --c-accent: #D97706;
+      --c-accent-light: #FEF3C7;
+      --c-correct: #16A34A;
+      --c-wrong: #DC2626;
+      --c-text: #0F172A;
+      --c-muted: #475569;
+      --font-main: "M PLUS Rounded 1c", sans-serif;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: var(--c-bg);
+      color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 14px;
+      display: grid;
+      grid-template-rows: 42px 1fr;
+      gap: 6px;
+      position: relative;
+    }
+
+    /* オーバーレイ（スタート／リザルト） */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(240, 253, 244, 0.96);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-primary-border);
+      border-radius: 24px;
+      padding: 20px 30px;
+      max-width: 720px; width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block;
+      background: var(--c-primary-light);
+      color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.85rem;
+      padding: 4px 14px; border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .overlay-title {
+      font-size: 1.55rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      margin: 4px 0 8px;
+    }
+    .overlay-desc {
+      font-size: 0.95rem; font-weight: 700;
+      color: #334155; line-height: 1.55;
+      margin: 0 0 12px;
+    }
+    .point-box {
+      background: #FFFBEB;
+      border: 2px dashed #FCD34D;
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: left;
+      margin-bottom: 14px;
+      font-size: 0.9rem; font-weight: 700;
+      color: #1E293B; line-height: 1.65;
+    }
+    .stats-row {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-pill {
+      background: #FFFBEB; border: 2px solid #FDE68A;
+      border-radius: 12px; padding: 6px 14px;
+      font-size: 0.85rem; font-weight: 800; color: #92400E;
+    }
+    .stat-pill b { font-size: 1.15rem; color: #D97706; margin-left: 4px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #14B8A6, #0F766E);
+      color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 36px;
+      font-family: var(--font-main);
+      font-size: 1.15rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #115E59;
+      transition: transform 0.08s;
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #115E59; }
+    .btn-secondary {
+      background: #64748B; color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 26px;
+      font-family: var(--font-main);
+      font-size: 1.05rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #334155;
+    }
+    .btn-secondary:active { transform: translateY(3px); box-shadow: 0 1px 0 #334155; }
+
+    /* ヘッダー */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 14px;
+      padding: 0 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      gap: 8px;
+    }
+    .top-left {
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0;
+    }
+    .top-title {
+      font-size: 1.0rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      white-space: nowrap;
+    }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-size: 0.74rem; font-weight: 800;
+      padding: 2px 9px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .progress-dots { display: flex; gap: 5px; align-items: center; }
+    .p-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #E2E8F0; border: 2px solid #CBD5E1;
+      transition: all 0.2s; cursor: default;
+    }
+    .p-dot.dev-warp { cursor: pointer; }
+    .p-dot.active { background: var(--c-primary); border-color: var(--c-primary-dark); transform: scale(1.18); }
+    .p-dot.done { background: var(--c-correct); border-color: #15803D; }
+
+    .btn-free-toggle {
+      background: #FEF3C7; color: #92400E;
+      border: 1.5px solid #F59E0B; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main);
+      font-size: 0.76rem; font-weight: 900; cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-free-toggle:hover { background: #FDE68A; }
+    .btn-free-toggle.active {
+      background: #D97706; color: #FFFFFF; border-color: #B45309;
+    }
+
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main);
+      font-size: 0.75rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini-reset:hover { background: #E2E8F0; }
+
+    /* localhost開発バー */
+    .dev-bar { display: none; gap: 4px; align-items: center; }
+    .dev-bar.show { display: flex; }
+    .dev-btn {
+      background: #1E293B; color: #F8FAFC;
+      border: 1px solid #475569; border-radius: 999px;
+      padding: 2px 8px; font-family: var(--font-main);
+      font-size: 0.7rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: #334155; }
+
+    /* メイン2カラム */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* 左カラム：そろばんステージ */
+    .visual-card {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex; flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .stage-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+    .stage-badges { display: flex; align-items: center; gap: 7px; }
+    .q-num-badge {
+      background: var(--c-primary); color: #FFFFFF;
+      font-size: 0.82rem; font-weight: 900;
+      padding: 3px 11px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .q-type-tag {
+      background: #FFFBEB; color: #B45309;
+      border: 1.5px solid #FCD34D;
+      font-size: 0.78rem; font-weight: 800;
+      padding: 2px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lock-pill {
+      font-size: 0.75rem; font-weight: 800;
+      color: #475569; background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      padding: 2px 9px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lock-pill.interactive {
+      color: #0F766E; background: #CCFBF1; border-color: #5EEAD4;
+    }
+
+    .svg-wrap {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: #FFFDF7;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 6px;
+      min-height: 0;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .svg-wrap.solved-glow {
+      border-color: var(--c-correct);
+      background: #F0FDF4;
+    }
+    .svg-wrap svg {
+      width: 100%; height: 100%;
+      max-height: 300px;
+      display: block;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* そろばんSVG玉のインタラクション */
+    .soroban-bead-grp {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .soroban-bead-grp.clickable { cursor: pointer; }
+    .soroban-bead-grp.clickable:hover .bead-body {
+      filter: brightness(1.09);
+    }
+    .soroban-bead-grp.bead-inactive .bead-body {
+      opacity: 0.88;
+    }
+    .soroban-bead-grp.bead-active .bead-outline {
+      stroke: #78350F;
+      stroke-width: 2.2;
+    }
+
+    .stage-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: nowrap;
+    }
+    .parts-legend {
+      display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+    }
+    .legend-chip {
+      background: #F8FAFC; border: 1.5px solid #E2E8F0;
+      border-radius: 8px; padding: 3px 7px;
+      font-size: 0.72rem; font-weight: 800; color: #334155;
+      white-space: nowrap;
+    }
+    .legend-chip b { color: var(--c-primary-dark); }
+    .btn-clear-beads {
+      background: #FEF3C7; color: #92400E;
+      border: 2px solid #F59E0B; border-radius: 10px;
+      padding: 5px 12px; font-family: var(--font-main);
+      font-size: 0.8rem; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+      box-shadow: 0 2px 0 #D97706;
+    }
+    .btn-clear-beads:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .btn-clear-beads:disabled {
+      opacity: 0.42; cursor: default; box-shadow: none;
+      background: #F1F5F9; border-color: #CBD5E1; color: #64748B;
+    }
+
+    /* 右カラム（左カードと揃えた1枚の白カード構成） */
+    .control-col {
+      display: flex; flex-direction: column;
+      min-height: 0;
+    }
+    .quiz-right-card {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      display: flex; flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+    .prompt-card {
+      background: transparent;
+      border: none;
+      padding: 0;
+      display: flex; flex-direction: column;
+      gap: 10px;
+      box-shadow: none;
+    }
+    .prompt-text {
+      font-size: 1.06rem; font-weight: 900;
+      color: #0F172A; line-height: 1.45;
+      text-align: center;
+    }
+    .target-num-box {
+      background: #FFFBEB;
+      border: 2.5px solid #F59E0B;
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .target-num-label {
+      font-size: 0.84rem; font-weight: 800; color: #92400E;
+      display: block; margin-bottom: 4px;
+    }
+    .target-num-val {
+      font-size: 2.6rem; font-weight: 900;
+      color: #B45309; letter-spacing: 3px;
+      line-height: 1.1;
+    }
+    .read-input-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px;
+    }
+    .num-slot {
+      width: 210px; height: 54px;
+      border: 3px solid var(--c-primary);
+      border-radius: 14px;
+      background: #F0FDFA;
+      font-family: var(--font-main);
+      font-size: 1.9rem; font-weight: 900;
+      color: #0F172A;
+      text-align: center;
+      outline: none;
+      letter-spacing: 2px;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+    }
+    .num-slot.correct {
+      border-color: var(--c-correct);
+      background: #DCFCE7; color: #166534;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+    }
+    .num-slot.wrong {
+      border-color: var(--c-wrong);
+      background: #FEE2E2; color: #991B1B;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+    }
+
+    .place-guide-box {
+      background: #F8FAFC;
+      border: 2px dashed #CBD5E1;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.86rem; font-weight: 800;
+      color: #334155; line-height: 1.55;
+      text-align: center;
+    }
+
+    .bead-rule-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .rule-pill {
+      background: #FFFBEB;
+      border: 1.5px solid #FDE68A;
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 0.82rem; font-weight: 800;
+      color: #92400E;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .rule-pill b { color: #B45309; }
+
+    /* じゆうに さわる パネル */
+    .freeplay-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 2.5px solid #F59E0B;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .freeplay-panel.show { display: flex; }
+    .free-readout-box {
+      background: #FFFBEB;
+      border: 2.5px solid #FCD34D;
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+    .free-readout-label { font-size: 0.82rem; font-weight: 800; color: #92400E; }
+    .free-readout-num {
+      font-size: 2.3rem; font-weight: 900;
+      color: #B45309; letter-spacing: 2px; line-height: 1.15;
+    }
+    .free-places-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .fp-cell {
+      background: #F8FAFC; border: 1.5px solid #CBD5E1;
+      border-radius: 10px; padding: 5px 2px; text-align: center;
+    }
+    .fp-cell span { display: block; font-size: 0.72rem; font-weight: 800; color: #64748B; }
+    .fp-cell b { font-size: 1.15rem; font-weight: 900; color: #0F172A; }
+    .free-samples {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    }
+    .sample-chip {
+      background: #EFF6FF; color: #1D4ED8;
+      border: 1.5px solid #93C5FD; border-radius: 999px;
+      padding: 4px 11px; font-family: var(--font-main);
+      font-size: 0.8rem; font-weight: 900; cursor: pointer;
+    }
+    .sample-chip:hover { background: #DBEAFE; }
+
+    /* フィードバック */
+    .feedback-box {
+      min-height: 52px;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.88rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; line-height: 1.45;
+      background: #F8FAFC; border: 2px solid #E2E8F0; color: #475569;
+    }
+    .feedback-box.ok {
+      background: #DCFCE7; border-color: #4ADE80; color: #166534;
+    }
+    .feedback-box.ng {
+      background: #FEF2F2; border-color: #FCA5A5; color: #991B1B;
+    }
+
+    /* コンパクト2段テンキー＋まるつけ */
+    .keypad-panel {
+      background: transparent;
+      border: none;
+      border-top: 2px dashed #E2E8F0;
+      border-radius: 0;
+      padding: 10px 0 0 0;
+      display: flex; flex-direction: column;
+      gap: 7px;
+    }
+    .num-bar-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) 1.45fr;
+      gap: 6px;
+    }
+    .num-bar-row.hidden-row { display: none; }
+    .k-btn {
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 1.24rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn { background: #F1F5F9; font-size: 0.84rem; color: #334155; }
+
+    .btn-check-main {
+      width: 100%; height: 48px;
+      border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #14B8A6, #0F766E);
+      color: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.1rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #115E59;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 #115E59; }
+    .btn-check-main.next-mode {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      box-shadow: 0 3px 0 #15803D;
+    }
+
+    @media (max-height: 550px) {
+      .quiz-right-card { padding: 10px 14px; gap: 7px; }
+      .k-btn { height: 38px; font-size: 1.15rem; }
+      .btn-check-main { height: 43px; }
+      .num-slot { height: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小3 算数・下 p.98</span>
+      <h1 class="overlay-title">そろばんの しくみと 数の 表し方</h1>
+      <p class="overlay-desc">
+        そろばんの <strong>5だま</strong> と <strong>1だま</strong> の しくみを つかもう！<br />
+        玉を 読んで 数を 答えたり、玉を タップして 数を 作ったり する 6問に ちょうせんしよう。
+      </p>
+      <div class="point-box">
+        💡 <strong>がくしゅうのポイント</strong><br />
+        ① 上の <strong>5だま</strong> は 1つで <strong>5</strong>、下の <strong>1だま</strong> は 1つで <strong>1</strong> を 表します。<br />
+        ② 真ん中の <strong>はり</strong> に ついている 玉だけを 読みます。<br />
+        ③ 黒い点（● <strong>ていいてん</strong>）のある ところが <strong>一のくらい</strong> だよ！
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">🏆 さいこうてん <b id="start-best">0</b>てん</div>
+        <div class="stat-pill">✨ クリア回数 <b id="start-clears">0</b>回</div>
+      </div>
+      <button type="button" id="btn-start" class="btn-primary">🚀 スタート！ [Enter]</button>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">🎉 全問せいかい！クリア！ 🎉</span>
+      <div id="res-stars" style="font-size: 2.2rem; color: #F59E0B; letter-spacing: 5px; margin: 4px 0;">★★★★★</div>
+      <div style="font-size: 2rem; font-weight: 900; color: var(--c-primary-dark); margin: 2px 0;">
+        <span id="res-score">100</span><span style="font-size: 1.1rem;">てん</span>
+      </div>
+      <div id="res-detail" style="font-size: 0.92rem; font-weight: 800; color: #475569; margin-bottom: 14px;">
+        タイム: 0秒 / まちがい: 0回
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">🏆 さいこうてん <b id="res-best">100</b>てん</div>
+        <div class="stat-pill">✨ クリア回数 <b id="res-clears">1</b>回</div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <button type="button" id="btn-retry" class="btn-primary">🔄 もういちど！ [Enter]</button>
+        <button type="button" id="btn-finish" class="btn-secondary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-title">そろばんの しくみと 数の 表し方</span>
+        <span class="badge-page">下 p.98</span>
+        <div id="dev-bar" class="dev-bar">
+          <button type="button" id="dev-q-btn" class="dev-btn">📂 問題 1/6 ▶</button>
+          <button type="button" id="dev-v-btn" class="dev-btn">🎲 数字 1/4 ▶</button>
+        </div>
+      </div>
+      <div class="top-right">
+        <div id="progress-dots" class="progress-dots"></div>
+        <button type="button" id="btn-freeplay" class="btn-free-toggle">🎹 じゆうに さわる</button>
+        <button type="button" id="btn-reset" class="btn-mini-reset">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左：インタラクティブ SVG そろばん -->
+      <section class="visual-card">
+        <div class="stage-head">
+          <div class="stage-badges">
+            <span id="q-num-badge" class="q-num-badge">もんだい 1 / 6</span>
+            <span id="q-type-tag" class="q-type-tag">玉を 読む</span>
+          </div>
+          <span id="lock-pill" class="lock-pill">👀 玉を 読んでね</span>
+        </div>
+
+        <div id="svg-wrap" class="svg-wrap">
+          <svg id="soroban-svg" viewBox="0 0 560 286" aria-label="そろばん"></svg>
+        </div>
+
+        <div class="stage-bottom">
+          <div class="parts-legend">
+            <span class="legend-chip">上：<b>5だま</b></span>
+            <span class="legend-chip">下：<b>1だま</b></span>
+            <span class="legend-chip">真ん中：<b>はり</b></span>
+            <span class="legend-chip">●：<b>一のくらい</b></span>
+          </div>
+          <button type="button" id="btn-clear-beads" class="btn-clear-beads">🧹 0にもどす</button>
+        </div>
+      </section>
+
+      <!-- 右：問題操作エリア -->
+      <section class="control-col">
+        <!-- 通常クイズパネル（1枚の白カード） -->
+        <div id="quiz-right" class="quiz-right-card">
+          <div class="prompt-card">
+            <div id="prompt-text" class="prompt-text">そろばんが 表している 数を 答えよう！</div>
+
+            <!-- 読み取り用入力 -->
+            <div id="read-area" class="read-input-row">
+              <input type="text" inputmode="none" readonly id="slot-ans" class="num-slot" placeholder="?" maxlength="5" />
+            </div>
+
+            <!-- 玉おき用ターゲット -->
+            <div id="place-area" style="display: none;">
+              <div class="target-num-box">
+                <span class="target-num-label">そろばんで 作る 数</span>
+                <span id="target-num-val" class="target-num-val">46</span>
+              </div>
+              <div class="place-guide-box" style="margin-top: 8px;">
+                上の <b>5だま</b> や 下の <b>1だま</b> を タップして 動かそう！<br />
+                （● <b>ていいてん</b> が 一のくらい だよ）
+              </div>
+            </div>
+          </div>
+
+          <div id="bead-rule-strip" class="bead-rule-strip">
+            <div class="rule-pill">上：<b>5だま</b>（1つで 5）</div>
+            <div class="rule-pill">下：<b>1だま</b>（1つで 1）</div>
+          </div>
+
+          <div id="feedback-box" class="feedback-box">
+            玉を 読んで 数を 入力したら、「まるつけ」をおそう！
+          </div>
+
+          <div class="keypad-panel">
+            <div id="kp-row-1" class="num-bar-row">
+              <button type="button" class="k-btn" data-k="1">1</button>
+              <button type="button" class="k-btn" data-k="2">2</button>
+              <button type="button" class="k-btn" data-k="3">3</button>
+              <button type="button" class="k-btn" data-k="4">4</button>
+              <button type="button" class="k-btn" data-k="5">5</button>
+              <button type="button" class="k-btn fn" data-k="BS">⌫ 消す</button>
+            </div>
+            <div id="kp-row-2" class="num-bar-row">
+              <button type="button" class="k-btn" data-k="6">6</button>
+              <button type="button" class="k-btn" data-k="7">7</button>
+              <button type="button" class="k-btn" data-k="8">8</button>
+              <button type="button" class="k-btn" data-k="9">9</button>
+              <button type="button" class="k-btn" data-k="0">0</button>
+              <button type="button" class="k-btn fn" data-k="CLR">クリア</button>
+            </div>
+            <button type="button" id="btn-check" class="btn-check-main">💮 まるつけ（Enter）</button>
+          </div>
+        </div>
+
+        <!-- じゆうに さわる モードパネル -->
+        <div id="freeplay-panel" class="freeplay-panel">
+          <div class="free-readout-box">
+            <span class="free-readout-label">いま そろばんが 表している 数</span>
+            <div id="free-total" class="free-readout-num">0</div>
+          </div>
+          <div class="free-places-grid">
+            <div class="fp-cell"><span>一万</span><b id="fp-0">0</b></div>
+            <div class="fp-cell"><span>千</span><b id="fp-1">0</b></div>
+            <div class="fp-cell"><span>百</span><b id="fp-2">0</b></div>
+            <div class="fp-cell"><span>十</span><b id="fp-3">0</b></div>
+            <div class="fp-cell"><span>一●</span><b id="fp-4">0</b></div>
+          </div>
+          <div style="font-size: 0.8rem; font-weight: 800; color: #475569; text-align: center;">
+            すきな 玉を タップして 数の かわり方を たしかめよう！<br />
+            下を おすと その数を お手本で 出せるよ：
+          </div>
+          <div class="free-samples">
+            <button type="button" class="sample-chip" data-sample="7">7</button>
+            <button type="button" class="sample-chip" data-sample="46">46</button>
+            <button type="button" class="sample-chip" data-sample="308">308</button>
+            <button type="button" class="sample-chip" data-sample="2510">2510</button>
+            <button type="button" class="sample-chip" data-sample="0">0にもどす</button>
+          </div>
+          <button type="button" id="btn-back-quiz" class="btn-check-main" style="margin-top: auto;">
+            ▶ もんだいに もどる
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_3nen_20_100_stats';
+    const PLACE_WEIGHTS = [10000, 1000, 100, 10, 1];
+    const PLACE_LABELS = ['一万', '千', '百', '十', '一'];
+
+    const QUESTION_BANK = [
+      { id: 'q1_read1', mode: 'read', tag: '玉を 読む（1けた）', variants: [6, 7, 8, 9] },
+      { id: 'q2_read23', mode: 'read', tag: '玉を 読む（2〜3けた）', variants: [38, 54, 207, 609] },
+      { id: 'q3_read4', mode: 'read', tag: '玉を 読む（4けた）', variants: [1530, 2084, 4705, 3620] },
+      { id: 'q4_place2', mode: 'place', tag: '玉を おく（2けた）', variants: [27, 46, 83, 69] },
+      { id: 'q5_place3', mode: 'place', tag: '玉を おく（3けた）', variants: [308, 540, 706, 450] },
+      { id: 'q6_place4', mode: 'place', tag: '玉を おく（4けた）', variants: [1604, 2530, 3078, 4805] }
+    ];
+
+    // Web Audio API でパチッという木玉の音・チャイムを合成
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playBeadClick() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // 木玉の短い打撃音
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1050, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = kind === 'ok' ? [523.25, 659.25, 783.99] : [220, 175];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = kind === 'ok' ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+          g.gain.setValueAtTime(0.08, now + idx * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    // 5けたそろばん状態ユーティリティ
+    function valueToCols(val) {
+      return PLACE_WEIGHTS.map(w => {
+        const d = Math.floor(val / w) % 10;
+        return { top: d >= 5 ? 1 : 0, bot: d % 5 };
+      });
+    }
+
+    function colsToValue(cols) {
+      return cols.reduce((sum, c, idx) => sum + (c.top * 5 + c.bot) * PLACE_WEIGHTS[idx], 0);
+    }
+
+    // SVG 座標定数（viewBox 560x286）
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const COL_XS = [78.4, 179.2, 280.0, 380.8, 481.6];
+    const TOP_Y_INACTIVE = 52.8;
+    const TOP_Y_ACTIVE = 88.2;
+    const BOT_YS_ACTIVE = [137.8, 168.6, 199.4, 230.2];
+    const BOT_YS_INACTIVE = [165.8, 196.6, 227.4, 258.2];
+
+    const state = {
+      qIdx: 0,
+      variantIdxs: QUESTION_BANK.map(q => Math.floor(Math.random() * q.variants.length)),
+      solvedQuestions: Array(QUESTION_BANK.length).fill(false),
+      mistakes: 0,
+      startAt: 0,
+      clearedAt: 0,
+      questionSolved: false,
+      solvedAt: 0,
+      slotWrong: false,
+      slotOverwrite: false,
+      freePlay: false,
+      // クイズ用の玉とじゆうモード用の玉を分離保持
+      cols: valueToCols(0),
+      freeCols: valueToCols(0)
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elDots = document.getElementById('progress-dots');
+    const elQBadge = document.getElementById('q-num-badge');
+    const elQTag = document.getElementById('q-type-tag');
+    const elLockPill = document.getElementById('lock-pill');
+    const elSvgWrap = document.getElementById('svg-wrap');
+    const elSvg = document.getElementById('soroban-svg');
+    const elBtnClearBeads = document.getElementById('btn-clear-beads');
+    const elBtnFreeplay = document.getElementById('btn-freeplay');
+    const elQuizRight = document.getElementById('quiz-right');
+    const elFreePanel = document.getElementById('freeplay-panel');
+    const elPromptText = document.getElementById('prompt-text');
+    const elReadArea = document.getElementById('read-area');
+    const elPlaceArea = document.getElementById('place-area');
+    const elSlotAns = document.getElementById('slot-ans');
+    const elTargetNum = document.getElementById('target-num-val');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elKpRow1 = document.getElementById('kp-row-1');
+    const elKpRow2 = document.getElementById('kp-row-2');
+
+    // SVG内の玉要素参照
+    const beadNodes = { top: [], bot: [[], [], [], [], []] };
+
+    function getActiveCols() {
+      return state.freePlay ? state.freeCols : state.cols;
+    }
+
+    function isSorobanInteractive() {
+      if (state.freePlay) return true;
+      const q = QUESTION_BANK[state.qIdx];
+      return q.mode === 'place' && !state.questionSolved;
+    }
+
+    function buildSorobanSvg() {
+      elSvg.innerHTML = '';
+      const defs = document.createElementNS(SVG_NS, 'defs');
+      defs.innerHTML = `
+        <linearGradient id="beadActiveGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FCD34D" />
+          <stop offset="48%" stop-color="#F59E0B" />
+          <stop offset="52%" stop-color="#D97706" />
+          <stop offset="100%" stop-color="#92400E" />
+        </linearGradient>
+        <linearGradient id="beadRestGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E6C29F" />
+          <stop offset="48%" stop-color="#C99463" />
+          <stop offset="52%" stop-color="#B07A49" />
+          <stop offset="100%" stop-color="#875831" />
+        </linearGradient>
+        <linearGradient id="rodGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#C7A67B" />
+          <stop offset="50%" stop-color="#EBD4B3" />
+          <stop offset="100%" stop-color="#A88357" />
+        </linearGradient>
+      `;
+      elSvg.appendChild(defs);
+
+      // 位ラベル（一万, 千, 百, 十, 一）
+      COL_XS.forEach((cx, col) => {
+        const isOne = (col === 4);
+        const bg = document.createElementNS(SVG_NS, 'rect');
+        bg.setAttribute('x', cx - 29);
+        bg.setAttribute('y', 1);
+        bg.setAttribute('width', 58);
+        bg.setAttribute('height', 22);
+        bg.setAttribute('rx', 11);
+        bg.setAttribute('fill', isOne ? '#FEF3C7' : '#E2E8F0');
+        if (isOne) {
+          bg.setAttribute('stroke', '#F59E0B');
+          bg.setAttribute('stroke-width', '1.8');
+        }
+        elSvg.appendChild(bg);
+
+        const lbl = document.createElementNS(SVG_NS, 'text');
+        lbl.setAttribute('x', cx);
+        lbl.setAttribute('y', 17);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-family', 'M PLUS Rounded 1c, sans-serif');
+        lbl.setAttribute('font-size', '14');
+        lbl.setAttribute('font-weight', '900');
+        lbl.setAttribute('fill', isOne ? '#B45309' : '#334155');
+        lbl.textContent = PLACE_LABELS[col];
+        elSvg.appendChild(lbl);
+      });
+
+      // 木わく・内板
+      const outer = document.createElementNS(SVG_NS, 'rect');
+      outer.setAttribute('x', 16); outer.setAttribute('y', 27);
+      outer.setAttribute('width', 528); outer.setAttribute('height', 257);
+      outer.setAttribute('rx', 12); outer.setAttribute('fill', '#5C3A21');
+      elSvg.appendChild(outer);
+
+      const bevel = document.createElementNS(SVG_NS, 'rect');
+      bevel.setAttribute('x', 22); bevel.setAttribute('y', 32);
+      bevel.setAttribute('width', 516); bevel.setAttribute('height', 247);
+      bevel.setAttribute('rx', 8); bevel.setAttribute('fill', 'none');
+      bevel.setAttribute('stroke', '#7C5132'); bevel.setAttribute('stroke-width', '2');
+      elSvg.appendChild(bevel);
+
+      const inner = document.createElementNS(SVG_NS, 'rect');
+      inner.setAttribute('x', 28); inner.setAttribute('y', 37);
+      inner.setAttribute('width', 504); inner.setAttribute('height', 237);
+      inner.setAttribute('rx', 4); inner.setAttribute('fill', '#F8EFE2');
+      elSvg.appendChild(inner);
+
+      // 5本の竹ひご
+      COL_XS.forEach(cx => {
+        const rod = document.createElementNS(SVG_NS, 'rect');
+        rod.setAttribute('x', cx - 3.5);
+        rod.setAttribute('y', 37);
+        rod.setAttribute('width', 7);
+        rod.setAttribute('height', 237);
+        rod.setAttribute('fill', 'url(#rodGrad)');
+        elSvg.appendChild(rod);
+      });
+
+      // はり（真ん中の横ぼう）＋定位点（●：一のくらい・一万のくらい）
+      const beam = document.createElementNS(SVG_NS, 'rect');
+      beam.setAttribute('x', 24); beam.setAttribute('y', 104);
+      beam.setAttribute('width', 512); beam.setAttribute('height', 18);
+      beam.setAttribute('fill', '#4E301B');
+      elSvg.appendChild(beam);
+
+      const beamLine = document.createElementNS(SVG_NS, 'line');
+      beamLine.setAttribute('x1', 26); beamLine.setAttribute('y1', 106);
+      beamLine.setAttribute('x2', 534); beamLine.setAttribute('y2', 106);
+      beamLine.setAttribute('stroke', '#8B5E3C'); beamLine.setAttribute('stroke-width', '1.5');
+      elSvg.appendChild(beamLine);
+
+      [0, 4].forEach(col => {
+        const dot = document.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', COL_XS[col]);
+        dot.setAttribute('cy', 113);
+        dot.setAttribute('r', col === 4 ? 4.8 : 3.8);
+        dot.setAttribute('fill', '#FFFFFF');
+        elSvg.appendChild(dot);
+      });
+
+      // そろばん玉生成ヘルパー（幅72 × 高さ30 そろばん型）
+      function createBeadGroup(col, deck, idx) {
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'soroban-bead-grp');
+
+        const hit = document.createElementNS(SVG_NS, 'rect');
+        hit.setAttribute('x', -44); hit.setAttribute('y', -16);
+        hit.setAttribute('width', 88); hit.setAttribute('height', 32);
+        hit.setAttribute('fill', 'transparent');
+        g.appendChild(hit);
+
+        const body = document.createElementNS(SVG_NS, 'polygon');
+        body.setAttribute('points', '-12,-15 12,-15 36,-1 36,1 12,15 -12,15 -36,1 -36,-1');
+        body.setAttribute('class', 'bead-body bead-outline');
+        body.setAttribute('stroke', '#5C3A21');
+        body.setAttribute('stroke-width', '1.6');
+        body.setAttribute('stroke-linejoin', 'round');
+        g.appendChild(body);
+
+        const ridge = document.createElementNS(SVG_NS, 'line');
+        ridge.setAttribute('x1', -34); ridge.setAttribute('y1', 0);
+        ridge.setAttribute('x2', 34); ridge.setAttribute('y2', 0);
+        ridge.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+        ridge.setAttribute('stroke-width', '1.4');
+        g.appendChild(ridge);
+
+        const shine = document.createElementNS(SVG_NS, 'polygon');
+        shine.setAttribute('points', '-10,-12 10,-12 24,-3 -24,-3');
+        shine.setAttribute('fill', 'rgba(255,255,255,0.22)');
+        g.appendChild(shine);
+
+        g.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault();
+          handleBeadTap(col, deck, idx);
+        });
+
+        elSvg.appendChild(g);
+        return { g, body };
+      }
+
+      for (let col = 0; col < 5; col++) {
+        beadNodes.top[col] = createBeadGroup(col, 'top', 0);
+        for (let b = 0; b < 4; b++) {
+          beadNodes.bot[col][b] = createBeadGroup(col, 'bot', b);
+        }
+      }
+    }
+
+    function renderSoroban() {
+      const cols = getActiveCols();
+      const canTap = isSorobanInteractive();
+      const totalVal = colsToValue(cols);
+
+      for (let col = 0; col < 5; col++) {
+        const cx = COL_XS[col];
+        const { top, bot } = cols[col];
+
+        // 上玉（5だま）
+        const tNode = beadNodes.top[col];
+        const ty = top === 1 ? TOP_Y_ACTIVE : TOP_Y_INACTIVE;
+        tNode.g.style.transform = `translate(${cx}px, ${ty}px)`;
+        tNode.g.classList.toggle('clickable', canTap);
+        tNode.g.classList.toggle('bead-active', top === 1);
+        tNode.g.classList.toggle('bead-inactive', top === 0);
+        tNode.body.setAttribute('fill', top === 1 ? 'url(#beadActiveGrad)' : 'url(#beadRestGrad)');
+
+        // 下玉（1だま × 4）
+        for (let b = 0; b < 4; b++) {
+          const bNode = beadNodes.bot[col][b];
+          const isAct = (b < bot);
+          const by = isAct ? BOT_YS_ACTIVE[b] : BOT_YS_INACTIVE[b];
+          bNode.g.style.transform = `translate(${cx}px, ${by}px)`;
+          bNode.g.classList.toggle('clickable', canTap);
+          bNode.g.classList.toggle('bead-active', isAct);
+          bNode.g.classList.toggle('bead-inactive', !isAct);
+          bNode.body.setAttribute('fill', isAct ? 'url(#beadActiveGrad)' : 'url(#beadRestGrad)');
+        }
+      }
+
+      if (state.freePlay) {
+        document.getElementById('free-total').textContent = String(totalVal);
+        for (let col = 0; col < 5; col++) {
+          const d = cols[col].top * 5 + cols[col].bot;
+          document.getElementById(`fp-${col}`).textContent = String(d);
+        }
+      }
+    }
+
+    function handleBeadTap(col, deck, idx) {
+      if (!isSorobanInteractive()) return;
+      const cols = getActiveCols();
+      if (deck === 'top') {
+        cols[col].top = cols[col].top === 1 ? 0 : 1;
+      } else {
+        // そろタッチ式：上がっていない玉をおすとそこまで全部上がる／上がっている玉をおすとそこまで下がる
+        if (idx < cols[col].bot) {
+          cols[col].bot = idx;
+        } else {
+          cols[col].bot = idx + 1;
+        }
+      }
+      playBeadClick();
+      renderSoroban();
+    }
+
+    function loadStats() {
+      let local = { best: 0, clears: 0 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (e) {}
+      if (typeof LearningApp !== 'undefined' && LearningApp.getStats) {
+        LearningApp.getStats().then(s => {
+          const best = Math.max(local.best || 0, s ? (s.highScore || 0) : 0);
+          const clears = Math.max(local.clears || 0, s ? (s.clearCount || 0) : 0);
+          document.getElementById('start-best').textContent = best;
+          document.getElementById('start-clears').textContent = clears;
+        }).catch(() => {});
+      }
+      document.getElementById('start-best').textContent = local.best || 0;
+      document.getElementById('start-clears').textContent = local.clears || 0;
+    }
+
+    function saveStats(score) {
+      let local = { best: 0, clears: 0 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (e) {}
+      local.best = Math.max(local.best || 0, score);
+      local.clears = (local.clears || 0) + 1;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(local)); } catch (e) {}
+      document.getElementById('res-best').textContent = local.best;
+      document.getElementById('res-clears').textContent = local.clears;
+    }
+
+    function renderDots() {
+      elDots.innerHTML = '';
+      QUESTION_BANK.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'p-dot' + (IS_DEV ? ' dev-warp' : '') +
+          (i === state.qIdx ? ' active' : '') +
+          (state.solvedQuestions[i] ? ' done' : '');
+        if (IS_DEV) {
+          d.addEventListener('click', () => {
+            if (state.freePlay) toggleFreePlay(false);
+            state.qIdx = i;
+            loadQuestion();
+          });
+        }
+        elDots.appendChild(d);
+      });
+    }
+
+    function getCurrentTarget() {
+      const q = QUESTION_BANK[state.qIdx];
+      return q.variants[state.variantIdxs[state.qIdx]];
+    }
+
+    function loadQuestion() {
+      const q = QUESTION_BANK[state.qIdx];
+      const target = getCurrentTarget();
+      state.questionSolved = false;
+      state.solvedAt = 0;
+      state.slotWrong = false;
+      state.slotOverwrite = false;
+
+      elSvgWrap.classList.remove('solved-glow');
+      elQBadge.textContent = `もんだい ${state.qIdx + 1} / ${QUESTION_BANK.length}`;
+      elQTag.textContent = q.tag;
+      elSlotAns.value = '';
+      elSlotAns.classList.remove('correct', 'wrong');
+
+      if (q.mode === 'read') {
+        state.cols = valueToCols(target);
+        elLockPill.textContent = '👀 玉を 読んでね';
+        elLockPill.classList.remove('interactive');
+        elBtnClearBeads.disabled = true;
+        elPromptText.textContent = 'そろばんが 表している 数を 答えよう！';
+        elReadArea.style.display = 'flex';
+        elPlaceArea.style.display = 'none';
+        elKpRow1.classList.remove('hidden-row');
+        elKpRow2.classList.remove('hidden-row');
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = '「はり」に ついている 玉の 数を 読んで 入力しよう！';
+      } else {
+        state.cols = valueToCols(0);
+        elLockPill.textContent = '👆 玉を タップ！';
+        elLockPill.classList.add('interactive');
+        elBtnClearBeads.disabled = false;
+        elPromptText.textContent = '下の 数を そろばんの 玉で 表そう！';
+        elTargetNum.textContent = String(target);
+        elReadArea.style.display = 'none';
+        elPlaceArea.style.display = 'block';
+        elKpRow1.classList.add('hidden-row');
+        elKpRow2.classList.add('hidden-row');
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = `玉を タップして「${target}」を 作ったら、「まるつけ」をおそう！`;
+      }
+
+      elBtnCheck.className = 'btn-check-main';
+      elBtnCheck.textContent = '💮 まるつけ（Enter）';
+      renderDots();
+      renderSoroban();
+      updateDevBar();
+    }
+
+    function toggleFreePlay(forceState) {
+      const next = (typeof forceState === 'boolean') ? forceState : !state.freePlay;
+      state.freePlay = next;
+      elBtnFreeplay.classList.toggle('active', next);
+      elQuizRight.style.display = next ? 'none' : 'flex';
+      elFreePanel.classList.toggle('show', next);
+
+      if (next) {
+        elQBadge.textContent = 'じゆうモード';
+        elQTag.textContent = '玉を さわって たしかめよう';
+        elLockPill.textContent = '👆 じゆうに タップ！';
+        elLockPill.classList.add('interactive');
+        elBtnClearBeads.disabled = false;
+        elSvgWrap.classList.remove('solved-glow');
+        renderSoroban();
+      } else {
+        // もとのもんだいの表示に復帰（問題状態・途中入力もそのまま保持）
+        const q = QUESTION_BANK[state.qIdx];
+        elQBadge.textContent = `もんだい ${state.qIdx + 1} / ${QUESTION_BANK.length}`;
+        elQTag.textContent = q.tag;
+        if (q.mode === 'read') {
+          elLockPill.textContent = '👀 玉を 読んでね';
+          elLockPill.classList.remove('interactive');
+          elBtnClearBeads.disabled = true;
+        } else {
+          elLockPill.textContent = '👆 玉を タップ！';
+          elLockPill.classList.add('interactive');
+          elBtnClearBeads.disabled = state.questionSolved;
+        }
+        elSvgWrap.classList.toggle('solved-glow', state.questionSolved);
+        renderSoroban();
+      }
+    }
+
+    function getReadHint(typed, target) {
+      if (isNaN(typed)) return '下の 数字ボタンで 数を 入力してから「まるつけ」をおそう！';
+      const diffs = [5, 50, 500, 5000];
+      if (diffs.includes(Math.abs(typed - target))) {
+        return '上の「5だま」は 1つで 5 を 表しているよ！ 5だまと 1だまを 合わせて 数えよう！';
+      }
+      if (typed * 10 === target || target * 10 === typed) {
+        return '●（ていいてん）が 一のくらい だよ！ くらい（一・十・百・千）を もういちど 見直そう！';
+      }
+      return '「はり（真ん中のぼう）」に ついている 玉だけを くらいの じゅんに 読んでみよう！';
+    }
+
+    function getPlaceHint(curVal, target) {
+      if (curVal === 0) {
+        return 'まだ 玉が 動いていないよ！ 上の「5だま」や 下の「1だま」を タップして 数を 作ろう！';
+      }
+      if (curVal * 10 === target || target * 10 === curVal) {
+        return '●（ていいてん）が 一のくらい だよ！ 玉を おく くらい（場所）を 左や 右で 見直そう！';
+      }
+      for (let col = 0; col < 5; col++) {
+        const w = PLACE_WEIGHTS[col];
+        const td = Math.floor(target / w) % 10;
+        const cd = Math.floor(curVal / w) % 10;
+        if (td !== cd) {
+          if (Math.abs(td - cd) === 5) {
+            return `「${PLACE_LABELS[col]}」の くらいの 上の「5だま」（1つで5）を たしかめよう！`;
+          }
+          return `「${PLACE_LABELS[col]}」の くらいの 玉を もういちど 見直してみよう！`;
+        }
+      }
+      return '「はり」に ついている 玉の 数を たしかめて、もういちど 「まるつけ」をおそう！';
+    }
+
+    function checkAnswer() {
+      if (state.freePlay) return;
+      if (state.questionSolved) {
+        if (Date.now() - state.solvedAt < 380) return;
+        if (state.qIdx < QUESTION_BANK.length - 1) {
+          state.qIdx++;
+          loadQuestion();
+        } else {
+          showResult();
+        }
+        return;
+      }
+
+      const q = QUESTION_BANK[state.qIdx];
+      const target = getCurrentTarget();
+
+      if (q.mode === 'read') {
+        const raw = elSlotAns.value.trim();
+        const typed = raw === '' ? NaN : parseInt(raw, 10);
+        if (typed === target) {
+          state.questionSolved = true;
+          state.solvedAt = Date.now();
+          state.solvedQuestions[state.qIdx] = true;
+          elSlotAns.classList.remove('wrong');
+          elSlotAns.classList.add('correct');
+          elSvgWrap.classList.add('solved-glow');
+          elFeedback.className = 'feedback-box ok';
+          elFeedback.textContent = `🎉 せいかい！ そろばんは「${target}」を 表していたね！`;
+          elBtnCheck.className = 'btn-check-main next-mode';
+          elBtnCheck.textContent = (state.qIdx < QUESTION_BANK.length - 1)
+            ? '▶ つぎのもんだいへ（Enter）'
+            : '🏆 けっかを見る（Enter）';
+          playSound('ok');
+          renderDots();
+        } else {
+          state.mistakes++;
+          elSlotAns.classList.add('wrong');
+          state.slotWrong = true;
+          state.slotOverwrite = true;
+          elFeedback.className = 'feedback-box ng';
+          elFeedback.textContent = getReadHint(typed, target);
+          playSound('ng');
+        }
+      } else {
+        const curVal = colsToValue(state.cols);
+        if (curVal === target) {
+          state.questionSolved = true;
+          state.solvedAt = Date.now();
+          state.solvedQuestions[state.qIdx] = true;
+          elBtnClearBeads.disabled = true;
+          elSvgWrap.classList.add('solved-glow');
+          elFeedback.className = 'feedback-box ok';
+          elFeedback.textContent = `🎉 せいかい！ 玉を つかって「${target}」が きれいに 作れたね！`;
+          elBtnCheck.className = 'btn-check-main next-mode';
+          elBtnCheck.textContent = (state.qIdx < QUESTION_BANK.length - 1)
+            ? '▶ つぎのもんだいへ（Enter）'
+            : '🏆 けっかを見る（Enter）';
+          playSound('ok');
+          renderDots();
+          renderSoroban();
+        } else {
+          state.mistakes++;
+          elFeedback.className = 'feedback-box ng';
+          elFeedback.textContent = getPlaceHint(curVal, target);
+          playSound('ng');
+        }
+      }
+    }
+
+    function showResult() {
+      state.clearedAt = Date.now();
+      const elapsed = (typeof LearningApp !== 'undefined' && LearningApp.getElapsedSeconds)
+        ? LearningApp.getElapsedSeconds()
+        : Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      let stars = '★★★★★';
+      if (score < 100) stars = '★★★★☆';
+      if (score < 85) stars = '★★★☆☆';
+      if (score < 70) stars = '★★☆☆☆';
+
+      document.getElementById('res-stars').textContent = stars;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}秒 / まちがい: ${state.mistakes}回`;
+
+      saveStats(score);
+      if (typeof LearningApp !== 'undefined') {
+        if (LearningApp.reportScore) LearningApp.reportScore(score);
+        if (LearningApp.reportClear) {
+          LearningApp.reportClear(score, { isPerfect: state.mistakes === 0, missCount: state.mistakes });
+        }
+      }
+      elResult.classList.remove('hidden');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    function startGame() {
+      state.qIdx = 0;
+      state.variantIdxs = QUESTION_BANK.map(q => Math.floor(Math.random() * q.variants.length));
+      state.solvedQuestions = Array(QUESTION_BANK.length).fill(false);
+      state.mistakes = 0;
+      state.freePlay = false;
+      state.startAt = Date.now();
+      elBtnFreeplay.classList.remove('active');
+      elQuizRight.style.display = 'flex';
+      elFreePanel.classList.remove('show');
+      elStart.classList.add('hidden');
+      elResult.classList.add('hidden');
+      if (typeof LearningApp !== 'undefined' && LearningApp.startTimer) {
+        LearningApp.startTimer();
+      }
+      loadQuestion();
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      document.getElementById('dev-bar').classList.add('show');
+      const q = QUESTION_BANK[state.qIdx];
+      document.getElementById('dev-q-btn').textContent = `📂 問題 ${state.qIdx + 1}/${QUESTION_BANK.length} ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 数字 ${state.variantIdxs[state.qIdx] + 1}/${q.variants.length} ▶`;
+    }
+
+    function inputDigit(d) {
+      if (state.freePlay || state.questionSolved) return;
+      if (QUESTION_BANK[state.qIdx].mode !== 'read') return;
+      if (state.slotOverwrite) {
+        elSlotAns.value = '';
+        state.slotOverwrite = false;
+        state.slotWrong = false;
+        elSlotAns.classList.remove('wrong');
+      }
+      if (elSlotAns.value.length >= 5) return;
+      elSlotAns.value += d;
+    }
+
+    function inputBackspace() {
+      if (state.freePlay || state.questionSolved) return;
+      if (QUESTION_BANK[state.qIdx].mode !== 'read') return;
+      state.slotOverwrite = false;
+      state.slotWrong = false;
+      elSlotAns.classList.remove('wrong');
+      elSlotAns.value = elSlotAns.value.slice(0, -1);
+    }
+
+    function inputClearAll() {
+      if (state.freePlay || state.questionSolved) return;
+      if (QUESTION_BANK[state.qIdx].mode !== 'read') return;
+      state.slotOverwrite = false;
+      state.slotWrong = false;
+      elSlotAns.classList.remove('wrong');
+      elSlotAns.value = '';
+    }
+
+    // 初期化・イベント
+    buildSorobanSvg();
+
+    // 2本指同時タップ・長押しによる右クリックメニュー／ピンチ拡大を防止
+    elSvgWrap.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    elSvgWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-reset').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      if (typeof LearningApp !== 'undefined' && LearningApp.finishPlay) {
+        LearningApp.finishPlay();
+      }
+    });
+    elBtnCheck.addEventListener('click', checkAnswer);
+    elBtnFreeplay.addEventListener('click', () => toggleFreePlay());
+    document.getElementById('btn-back-quiz').addEventListener('click', () => toggleFreePlay(false));
+
+    elBtnClearBeads.addEventListener('click', () => {
+      if (!isSorobanInteractive()) return;
+      if (state.freePlay) state.freeCols = valueToCols(0);
+      else state.cols = valueToCols(0);
+      playBeadClick();
+      renderSoroban();
+    });
+
+    document.querySelectorAll('[data-sample]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = parseInt(btn.dataset.sample, 10) || 0;
+        state.freeCols = valueToCols(val);
+        playBeadClick();
+        renderSoroban();
+      });
+    });
+
+    document.querySelectorAll('.k-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const k = btn.dataset.k;
+        if (k === 'BS') inputBackspace();
+        else if (k === 'CLR') inputClearAll();
+        else inputDigit(k);
+      });
+    });
+
+    if (IS_DEV) {
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        if (state.freePlay) toggleFreePlay(false);
+        state.qIdx = (state.qIdx + 1) % QUESTION_BANK.length;
+        loadQuestion();
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        if (state.freePlay) toggleFreePlay(false);
+        const q = QUESTION_BANK[state.qIdx];
+        state.variantIdxs[state.qIdx] = (state.variantIdxs[state.qIdx] + 1) % q.variants.length;
+        loadQuestion();
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!elStart.classList.contains('hidden')) {
+        if (e.key === 'Enter') { e.preventDefault(); startGame(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.key === 'Enter' && Date.now() - state.clearedAt > 400) {
+          e.preventDefault();
+          startGame();
+        }
+        return;
+      }
+      if (state.freePlay) return;
+
+      const normKey = e.key.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      if (/^[0-9]$/.test(normKey)) {
+        e.preventDefault();
+        inputDigit(normKey);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        inputBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkAnswer();
+      }
+    });
+
+    loadStats();
+    if (new URLSearchParams(location.search).get('autostart') === '1') {
+      startGame();
+    }
+  })();
+  </script>
+</body>
+</html>

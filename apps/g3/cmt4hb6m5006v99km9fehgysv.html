@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>九九を使って</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --c-bg-main: #f3e5f5; --c-white: #ffffff; --c-result-area-bg: #e1bee7;
+      --c-problem-row-bg: #fce4ec; --c-history-bg: #ce93d8; --c-primary: #8e24aa;
+      --c-primary-dark: #4a148c; --c-primary-light: #d1c4e9; --c-button-bg: #ab47bc;
+      --c-button-hover: #9c27b0; --c-text-main: #333; --c-text-on-button: #ffffff;
+      --c-feedback-correct: #388e3c; --c-feedback-wrong: #d32f2f; font-size: 16px;
+    }
+    body {
+      font-family: 'Helvetica Neue', 'Arial', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', sans-serif;
+      background-color: var(--c-bg-main); color: var(--c-text-main); margin: 0;
+      padding: 15px; line-height: 1.6;
+      /* 全体を中央揃え */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1, h2 { text-align: center; color: var(--c-primary-dark); margin: 10px 0; }
+    h1 { font-size: 1.8rem; }
+    
+    h2 { 
+      font-size: 1.5rem; 
+      background: var(--c-primary-light); 
+      padding: 8px 20px; 
+      border-radius: 25px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 2px solid var(--c-primary);
+      margin: 10px auto;
+    }
+    .page-circle {
+      display: inline-flex; justify-content: center; align-items: center;
+      width: 2.2rem; height: 2.2rem; border-radius: 50%;
+      background-color: #fff; color: var(--c-primary);
+      font-weight: 800; font-size: 1.1rem; line-height: 1; flex-shrink: 0;
+    }
+    
+    button {
+      font-size: 1.2rem; padding: 12px 24px; border: none; border-radius: 8px;
+      background-color: var(--c-button-bg); color: var(--c-text-on-button);
+      cursor: pointer; transition: background-color 0.2s;
+    }
+    button:hover { background-color: var(--c-button-hover); }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    input[type="number"] {
+      font-size: 1.8rem; width: 70px; text-align: center;
+      border: 2px solid var(--c-primary-light); border-radius: 8px;
+      padding: 5px; margin: 0 5px;
+    }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    #problems-wrapper { max-width: 800px; width: 100%; margin: 20px auto; }
+    .problem {
+      background: var(--c-problem-row-bg); border-radius: 10px; padding: 15px;
+      margin-bottom: 15px; font-size: 2rem; display: flex; align-items: center;
+      flex-wrap: wrap; justify-content: flex-start;
+    }
+    .problem-number { margin-right: 10px; font-weight: bold; }
+    .problem-equation { display: flex; align-items: center; white-space: nowrap; }
+    .result-icon { font-size: 2.5rem; margin-left: 15px; font-weight: bold; }
+    .correct { color: var(--c-feedback-correct); }
+    .wrong { color: var(--c-feedback-wrong); }
+    .button-area, #start-area { text-align: center; margin: 40px 0; width: 100%; }
+    #result-area {
+      max-width: 600px; width: 90%; margin: 20px auto; padding: 15px;
+      background: var(--c-result-area-bg); border-radius: 10px; text-align: center;
+    }
+    #result { font-size: 1.8rem; font-weight: bold; margin-bottom: 20px; }
+    .status-stars { font-size: 2.5rem; color: #ffd700; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+    #history-list { list-style: none; padding: 0; background: var(--c-history-bg); border-radius: 8px; margin-top:10px;}
+    #history-list li { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.3); }
+    #history-list li:last-child { border-bottom: none; }
+  </style>
+
+<!-- === プラットフォームSDK連携 === -->
+<script src="../../sdk.js"></script>
+<script>
+const APP_SETTINGS = {
+  title: '九九を使って',
+  description: '九九を使っての練習問題だよ！パーフェクトをめざそう！',
+  grade: '小3',
+  subject: '算数',
+  unit: 'あまりのあるわり算',
+  tags: 'しくみ理解,ランダム問題'
+};
+</script>
+</head>
+<body>
+
+  <h1 id="main-title"></h1>
+  <h2 id="sub-title">
+    <span id="page-circle" class="page-circle"></span>
+    <span id="sub-title-text"></span>
+  </h2>
+  
+  <div id="start-area">
+    <button id="start-btn">スタート！</button>
+  </div>
+  
+  <div id="problems-section" style="display:none; width: 100%; flex-direction: column; align-items: center;">
+    <div id="problems-wrapper"></div>
+    <div class="button-area">
+      <button id="check-answers">まるつけ</button>
+      <button onclick="if(typeof LearningApp!=='undefined')LearningApp.finishPlay()" style="font-size:1.1rem;padding:10px 25px;border:none;border-radius:25px;background:#78909C;color:#fff;cursor:pointer;margin:5px;">おわる</button>
+            <button id="retry">もういちど</button>
+    </div>
+  </div>
+
+  <div id="result-area">
+    <div id="result"></div>
+    <div id="overallStatusArea">ステータス：<span id="overallStars" class="status-stars">―</span></div>
+    <div id="highScoreArea">ハイスコア：<span id="highScoreValue">0</span> てん <button id="reset-highscore">リセット</button></div>
+    <div id="dailyCountArea">今日のクリア：<span id="dailyCountValue">0</span> かい</div>
+    <div id="monthlyCountArea">今月のクリア：<span id="monthlyCountValue">0</span> かい</div>
+    <div id="clearCountArea">合計クリア：<span id="clearCountValue">0</span> かい</div>
+    <div id="history-area">りれき（１０件）<br><ul id="history-list"></ul></div>
+    </div>
+
+  <script>
+    (function () {
+      const config = {
+        appId: "107-4_kukuwo_tukatte",
+        mainTitle: "９　あまりのあるわり算",
+        title: "九九を使って",
+        page: 107,
+        baseScore: 100,
+        targetTimePerQuestion: 20,
+        starThresholds: {
+          star1: 100, star2: 120, star3: 140, star4: 160, star5: 180
+        },
+        problemGenerator() {
+          const part1Probs = new Set();
+          const part2Probs = new Set();
+          while (part1Probs.size < 2) {
+            const b = Math.floor(Math.random() * 8) + 2;
+            const a = Math.floor(Math.random() * 8) + 2;
+            if (a > b && a % b !== 0) part1Probs.add(JSON.stringify({ a, b }));
+          }
+          while (part2Probs.size < 3) {
+            const b = Math.floor(Math.random() * 8) + 2;
+            const q = Math.floor(Math.random() * 9) + 1;
+            const r = Math.floor(Math.random() * (b - 1)) + 1;
+            const a = b * q + r;
+            if (a >= 10) part2Probs.add(JSON.stringify({ a, b }));
+          }
+          const finalProblemsRaw = [...part1Probs, ...part2Probs].map(JSON.parse);
+          for (let i = finalProblemsRaw.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [finalProblemsRaw[i], finalProblemsRaw[j]] = [finalProblemsRaw[j], finalProblemsRaw[i]];
+          }
+          return finalProblemsRaw.map(p => ({
+            displayText: `${p.a} ÷ ${p.b} = <input type="number" id="ans-__INDEX__-1" class="sub-blank"> あまり <input type="number" id="ans-__INDEX__-2" class="sub-blank">`,
+            answers: [Math.floor(p.a / p.b), p.a % p.b]
+          }));
+        }
+      };
+
+      let problems = [];
+      let startTime = 0;
+      let highScore = 0;
+      let totalClearCount = 0, monthlyCount = 0, dailyCount = 0;
+      let overallStatusStars = '―';
+      let incorrectIndices = [];
+      const ls = localStorage;
+
+      const KEY_HS = `${config.appId}:hs`;
+      const KEY_HISTORY = `${config.appId}:history`;
+      const KEY_CLEAR = `${config.appId}:clearCount`;
+      const KEY_MONTHLY_PREFIX = `${config.appId}:monthlyClear-`;
+      const KEY_DAILY_PREFIX = `${config.appId}:dailyClear-`;
+      const KEY_OVERALL_STATUS = `${config.appId}:status`;
+
+      function loadData() {
+        highScore = +ls.getItem(KEY_HS) || 0;
+        const todayKey = KEY_DAILY_PREFIX + new Date().toISOString().slice(0, 10);
+        const monthKey = KEY_MONTHLY_PREFIX + new Date().toISOString().slice(0, 7);
+        totalClearCount = +ls.getItem(KEY_CLEAR) || 0;
+        monthlyCount = +ls.getItem(monthKey) || 0;
+        dailyCount = +ls.getItem(todayKey) || 0;
+        overallStatusStars = ls.getItem(KEY_OVERALL_STATUS) || '―';
+      }
+
+      function saveData() {
+        ls.setItem(KEY_HS, String(highScore));
+        const todayKey = KEY_DAILY_PREFIX + new Date().toISOString().slice(0, 10);
+        const monthKey = KEY_MONTHLY_PREFIX + new Date().toISOString().slice(0, 7);
+        ls.setItem(KEY_CLEAR, String(totalClearCount));
+        ls.setItem(monthKey, String(monthlyCount));
+        ls.setItem(todayKey, String(dailyCount));
+        ls.setItem(KEY_OVERALL_STATUS, overallStatusStars);
+      }
+      
+      function saveHistoryEntry(score) {
+        const history = JSON.parse(ls.getItem(KEY_HISTORY) || '[]');
+        history.unshift({ datetime: new Date().toLocaleString(), score });
+        if (history.length > 10) history.pop();
+        ls.setItem(KEY_HISTORY, JSON.stringify(history));
+      }
+      
+      function updateDisplay() {
+        document.querySelector('#highScoreValue').textContent = highScore;
+        document.querySelector('#clearCountValue').textContent = totalClearCount;
+        document.querySelector('#monthlyCountValue').textContent = monthlyCount;
+        document.querySelector('#dailyCountValue').textContent = dailyCount;
+        document.querySelector('#overallStars').innerHTML = overallStatusStars;
+        const history = JSON.parse(ls.getItem(KEY_HISTORY) || '[]');
+        document.querySelector('#history-list').innerHTML =
+          history.map(h => `<li>${h.datetime}：${h.score}てん</li>`).join('');
+      }
+      
+      function attachInputEvents(el) {
+        if (!el) return;
+        el.addEventListener('focus', () => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const [_, probIdxStr, subIdxStr] = el.id.split('-');
+            const probIdx = parseInt(probIdxStr, 10);
+            const subIdx = parseInt(subIdxStr, 10);
+            if (subIdx === 1) {
+              document.querySelector(`#ans-${probIdx}-2`).focus();
+              return;
+            }
+            if (incorrectIndices.length > 0) {
+              const currentIndexInErrorList = incorrectIndices.indexOf(probIdx);
+              if (currentIndexInErrorList < incorrectIndices.length - 1) {
+                const nextIncorrectProbIdx = incorrectIndices[currentIndexInErrorList + 1];
+                document.querySelector(`#ans-${nextIncorrectProbIdx}-1`).focus();
+              } else {
+                document.querySelector('#check-answers').focus();
+              }
+            } else {
+              const nextProbIdx = probIdx + 1;
+              if (nextProbIdx < problems.length) {
+                document.querySelector(`#ans-${nextProbIdx}-1`).focus();
+              } else {
+                document.querySelector('#check-answers').focus();
+              }
+            }
+          }
+        });
+      }
+      
+      function displayProblems() {
+        const wrap = document.querySelector('#problems-wrapper');
+        wrap.innerHTML = '';
+        problems.forEach((p, i) => {
+          const row = document.createElement('div');
+          row.className = 'problem';
+          row.innerHTML = `
+            <div class="problem-number">${i + 1}.</div>
+            <div class="problem-equation">${p.displayText.replace(/__INDEX__/g, i)}</div>
+            <span id="icon-${i}" class="result-icon"></span>
+          `;
+          wrap.appendChild(row);
+          attachInputEvents(document.querySelector(`#ans-${i}-1`));
+          attachInputEvents(document.querySelector(`#ans-${i}-2`));
+        });
+      }
+
+      function checkAnswers() {
+        document.querySelector('#check-answers').disabled = true;
+        const newIncorrectIndices = [];
+        problems.forEach((p, i) => {
+          const icon = document.querySelector(`#icon-${i}`);
+          const ans1El = document.querySelector(`#ans-${i}-1`);
+          const ans2El = document.querySelector(`#ans-${i}-2`);
+          const isCorrect = (+ans1El.value === p.answers[0] && +ans2El.value === p.answers[1]);
+          if (isCorrect) {
+            icon.textContent = '○';
+            icon.className = 'result-icon correct';
+            ans1El.disabled = true;
+            ans2El.disabled = true;
+          } else {
+            icon.textContent = '×';
+            icon.className = 'result-icon wrong';
+            newIncorrectIndices.push(i);
+            ans1El.disabled = false; ans1El.value = '';
+            ans2El.disabled = false; ans2El.value = '';
+          }
+        });
+        incorrectIndices = newIncorrectIndices;
+
+        if (incorrectIndices.length === 0) {
+          const elapsed = (Date.now() - startTime) / 1000;
+          const baseScore = config.baseScore || 100;
+          const targetTime = problems.length * config.targetTimePerQuestion;
+          let bonus = 0;
+          if (elapsed < targetTime) {
+            bonus = Math.floor(100 * (targetTime - elapsed) / targetTime);
+          }
+          const score = baseScore + bonus;
+
+          totalClearCount++; monthlyCount++; dailyCount++;
+          
+          const s = config.starThresholds;
+          let starsHtml = '―';
+          if (s) {
+            if (score >= s.star5) starsHtml = '★★★★★';
+            else if (score >= s.star4) starsHtml = '★★★★☆';
+            else if (score >= s.star3) starsHtml = '★★★☆☆';
+            else if (score >= s.star2) starsHtml = '★★☆☆☆';
+            else if (score >= s.star1) starsHtml = '★☆☆☆☆';
+          }
+          overallStatusStars = starsHtml;
+
+          let msg = '🎉 全問正解！おめでとう！ 🎉';
+          if (typeof LearningApp !== "undefined") LearningApp.reportClear(score, { isPerfect: score >= 100 });
+           if (score > highScore) {
+            msg = '🏆 ハイスコア達成！すごい！ 🏆';
+            highScore = score;
+            if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 180, origin: { y: 0.6 } });
+          }
+          
+          document.querySelector('#result').innerHTML = `${msg}<br>スコア: <strong>${score}点</strong> (タイム: ${elapsed.toFixed(1)} 秒)`;
+          saveData();
+          saveHistoryEntry(score);
+          updateDisplay();
+          document.querySelector('#retry').focus();
+        } else {
+          document.querySelector('#result').textContent = 'おしい！まちがいを直そう！';
+          document.querySelector('#check-answers').disabled = false;
+          document.querySelector(`#ans-${incorrectIndices[0]}-1`).focus();
+        }
+      }
+      
+      function retry() {
+        startTime = Date.now();
+            if (typeof LearningApp !== "undefined") LearningApp.startTimer();
+        document.querySelector('#check-answers').disabled = false;
+        document.querySelector('#result').textContent = '';
+        incorrectIndices = [];
+        problems = config.problemGenerator();
+        displayProblems();
+        const firstInput = document.querySelector('#ans-0-1');
+        if (firstInput) firstInput.focus();
+      }
+      
+      document.addEventListener('DOMContentLoaded', () => {
+        const startArea = document.querySelector('#start-area');
+        const startBtn = document.querySelector('#start-btn');
+        document.getElementById('main-title').textContent = config.mainTitle;
+        document.getElementById('page-circle').textContent = config.page;
+        document.getElementById('sub-title-text').textContent = config.title;
+        
+        loadData();
+        updateDisplay();
+        // プラットフォームの成績をローカル変数に反映
+        if (typeof LearningApp !== "undefined") {
+          LearningApp.getStats().then(function(stats) {
+            if (stats) {
+              if (stats.highScore > highScore) highScore = stats.highScore;
+              if (stats.clearCount > totalClearCount) totalClearCount = stats.clearCount;
+              if (typeof updateDisplay === "function") updateDisplay();
+            }
+          }).catch(function(){});
+        }
+        startBtn.onclick = () => {
+          startArea.style.display = 'none';
+          document.querySelector('#problems-section').style.display = 'flex'; // スタート時にflexにする
+          retry();
+        };
+        document.querySelector('#check-answers').onclick = checkAnswers;
+        document.querySelector('#retry').onclick = retry;
+        document.querySelector('#reset-highscore').onclick = () => {
+          if (confirm('ハイスコアとステータスをリセットしますか？\n（クリア回数はリセットされません）')) {
+            highScore = 0;
+            overallStatusStars = '―';
+            saveData();
+            updateDisplay();
+          }
+        };
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && startArea.style.display !== 'none') {
+                startBtn.click();
+            }
+        });
+      });
+    })();
+  </script>
+
+</body>
+</html>

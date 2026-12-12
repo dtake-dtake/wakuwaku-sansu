@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>何番目（図を かいて 考えよう）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "何番目（図を かいて 考えよう）",
+      description: "○や ●の 図を ぬったり 見くらべたり して、1れつに ならんだ 人や ものの 数と じゅん番を もとめよう。",
+      grade: "小2",
+      subject: "算数",
+      unit: "●何番目",
+      subUnit: "何番目",
+      tags: "文章題・活用,ランダム問題",
+      textbookRefs: "啓林下p62-63"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #F0F9FF;
+      --bg-shell: #FFFFFF;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --primary: #0369A1;
+      --primary-dark: #0C4A6E;
+      --primary-soft: #E0F2FE;
+      --accent: #0284C7;
+      --accent-soft: #E0F2FE;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: var(--bg-shell);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(12, 74, 110, 0.14);
+      border: 2px solid #BAE6FD;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(90deg, #0C4A6E 0%, #0369A1 60%, #0284C7 100%);
+      color: #FFFFFF;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    #title-text { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #F0F9FF;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.32); }
+
+    .q-num-badge {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .dot.active { background: #FDE047; border-color: #FFFFFF; transform: scale(1.22); }
+    .dot.done { background: #22C55E; border-color: #FFFFFF; }
+    .dot.dev-jump { cursor: pointer; }
+
+    #btn-reset {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.3); }
+
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 224px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #work-area {
+      padding: 8px 12px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #F8FCFF;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .story-card {
+      background: #FFFFFF;
+      border: 2px solid #7DD3FC;
+      border-left: 6px solid var(--primary);
+      border-radius: 13px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+
+    .story-text {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.44;
+      color: var(--ink);
+    }
+
+    .q-inline-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 900;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    #diagram-box {
+      flex: 1;
+      min-height: 0;
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 13px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #diagram-box svg { width: 100%; height: 100%; display: block; }
+
+    #answer-card {
+      flex: 0 0 auto;
+      background: #FFFFFF;
+      border: 2px solid #94A3B8;
+      border-radius: 13px;
+      padding: 9px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+    #answer-card.done-card { border-color: var(--ok); background: #F0FDF4; }
+
+    .part-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+    .part-left { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+    .reset-mark-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.8px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #475569;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .reset-mark-btn:hover { border-color: var(--primary); color: var(--primary); background: #F0F9FF; }
+    .part-label {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .eq-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    #app-shell .num-slot {
+      width: 68px;
+      height: 38px !important;
+      border: 2.5px solid #94A3B8;
+      border-radius: 10px;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+    #app-shell .num-slot.focused { border-color: var(--primary); background: #EFF6FF; box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.22); }
+    #app-shell .num-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #15803D; cursor: default; box-shadow: none; }
+    #app-shell .num-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .choice-group { display: inline-flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+    #app-shell .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px !important;
+      padding: 0 16px !important;
+      border-radius: 10px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    #app-shell .choice-pill:hover:not(.selected):not(.correct):not(:disabled) { border-color: var(--primary); background: #F0F9FF; }
+    #app-shell .choice-pill:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
+    #app-shell .choice-pill.selected { border-color: var(--primary); background: var(--primary); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(3, 105, 161, 0.22); }
+    #app-shell .choice-pill.correct,
+    #app-shell .choice-pill.selected.correct { border-color: var(--ok); background: var(--ok-soft); color: #15803D; box-shadow: none; cursor: default; }
+    #app-shell .choice-pill.wrong,
+    #app-shell .choice-pill.selected.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+    .choice-check { display: none; font-size: 13px; font-weight: 900; }
+    .choice-pill.selected .choice-check,
+    .choice-pill.correct .choice-check { display: inline; }
+
+    #feedback-bar {
+      min-height: 34px;
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #E2E8F0;
+      color: #334155;
+      flex-shrink: 0;
+    }
+    #feedback-bar.ok { background: var(--ok-soft); color: #15803D; border: 1.5px solid #86EFAC; }
+    #feedback-bar.ng { background: var(--ng-soft); color: #B91C1C; border: 1.5px solid #FCA5A5; }
+    #feedback-bar.info { background: #E0F2FE; color: #0C4A6E; border: 1.5px solid #7DD3FC; }
+
+    #right-col {
+      background: #0C4A6E;
+      color: #FFFFFF;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      min-height: 0;
+    }
+
+    .keypad-title { font-size: 12px; font-weight: 800; color: #BAE6FD; text-align: center; }
+    #keypad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+    #app-shell .key-btn {
+      height: 48px !important;
+      border: none;
+      border-radius: 11px;
+      background: #075985;
+      color: #F0F9FF;
+      font-family: inherit;
+      font-size: 23px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #042438;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+    .key-btn:hover { background: #0369A1; }
+    .key-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #042438; }
+    #app-shell .key-btn.bs, #app-shell .key-btn.clear { background: #475569; font-size: 13.5px; padding: 0 2px; white-space: nowrap; }
+
+    .action-stack { display: flex; flex-direction: column; gap: 7px; }
+    #btn-check, #btn-next {
+      height: 54px;
+      border: none;
+      border-radius: 13px;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #btn-check {
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      box-shadow: 0 4px 0 #78350F;
+    }
+    #btn-check:hover { filter: brightness(1.06); }
+    #btn-check:active { transform: translateY(2px); box-shadow: 0 2px 0 #78350F; }
+
+    #btn-next {
+      background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+      box-shadow: 0 4px 0 #14532D;
+      display: none;
+    }
+    #btn-next:hover { filter: brightness(1.06); }
+
+    .hint-mini { background: rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 6px 8px; font-size: 11px; font-weight: 700; color: #E0F2FE; line-height: 1.35; text-align: center; }
+
+    #overlay-screen {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(240, 249, 255, 0.96);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    #overlay-screen.hidden { display: none; }
+
+    .overlay-card {
+      width: 680px;
+      max-width: 96%;
+      background: #FFFFFF;
+      border: 3px solid var(--primary);
+      border-radius: 22px;
+      padding: 20px 26px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(12, 74, 110, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+    }
+    .overlay-pill { background: var(--primary-soft); color: var(--primary-dark); font-size: 13px; font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+    .overlay-title { font-size: 24px; font-weight: 900; color: var(--ink); line-height: 1.3; }
+    .overlay-desc { font-size: 15px; font-weight: 700; color: var(--ink-muted); line-height: 1.5; }
+    .stats-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .stat-chip { background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 6px 14px; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+
+    .btn-primary-lg {
+      margin-top: 2px;
+      padding: 11px 34px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #0284C7 0%, #0369A1 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0C4A6E;
+    }
+    .btn-primary-lg:hover { filter: brightness(1.06); }
+    .btn-row { display: flex; gap: 12px; justify-content: center; }
+    .btn-secondary-lg {
+      margin-top: 2px;
+      padding: 11px 24px;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-lg:hover { background: #F0F9FF; }
+
+    .circle-tap { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">何番目（図を かいて 考えよう）</span>
+        <span class="badge-page">下 p.62〜63</span>
+      </div>
+      <div class="top-right">
+        <div class="dev-bar" id="dev-bar">
+          <button class="dev-btn" id="dev-q-btn" type="button">📂 1/5 ▶</button>
+          <button class="dev-btn" id="dev-v-btn" type="button">🎲 1/4 ▶</button>
+        </div>
+        <span class="q-num-badge" id="q-pill">もんだい 1 / 5</span>
+        <div id="progress-dots"></div>
+        <button id="btn-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <main id="work-area">
+        <section class="story-card">
+          <div class="story-text" id="q-story"></div>
+        </section>
+
+        <section id="diagram-box"></section>
+
+        <section id="answer-card"></section>
+
+        <div id="feedback-bar" class="info">
+          <span id="feedback-text">○の 図を よく 見て、「○番目」と「○人」の ちがいを 考えよう！</span>
+          <span id="step-indicator"></span>
+        </div>
+      </main>
+
+      <aside id="right-col">
+        <div>
+          <div class="keypad-title">数字ボタン</div>
+          <div id="keypad-grid">
+            <button class="key-btn" data-key="7" type="button">7</button>
+            <button class="key-btn" data-key="8" type="button">8</button>
+            <button class="key-btn" data-key="9" type="button">9</button>
+            <button class="key-btn" data-key="4" type="button">4</button>
+            <button class="key-btn" data-key="5" type="button">5</button>
+            <button class="key-btn" data-key="6" type="button">6</button>
+            <button class="key-btn" data-key="1" type="button">1</button>
+            <button class="key-btn" data-key="2" type="button">2</button>
+            <button class="key-btn" data-key="3" type="button">3</button>
+            <button class="key-btn clear" data-action="clear" type="button">けす</button>
+            <button class="key-btn" data-key="0" type="button">0</button>
+            <button class="key-btn bs" data-action="bs" type="button">1字けす</button>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-check" type="button">💮 まるつけ</button>
+          <button id="btn-next" type="button">つぎの もんだいへ ▶</button>
+          <div class="hint-mini" id="hint-mini">
+            ○を タップすると 色を ぬって たしかめられるよ
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="overlay-screen"></div>
+  </div>
+
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+    // 左→右（x1 < x2）で offset < 0 なら上向き弧、offset > 0 なら下向き弧
+    function drawDimArc(x1, y1, x2, y2, offset, label, color = '#0C4A6E') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const mx = (x1 + x2) / 2 + nx * offset * 2;
+      const my = (y1 + y2) / 2 + ny * offset * 2;
+      const tGap = Math.min(0.28, Math.max(28, label.length * 6.6) / Math.max(60, len));
+      const evalQuad = (t) => {
+        const mt = 1 - t;
+        return {
+          x: mt * mt * x1 + 2 * mt * t * mx + t * t * x2,
+          y: mt * mt * y1 + 2 * mt * t * my + t * t * y2
+        };
+      };
+      const t1 = 0.5 - tGap;
+      const t2 = 0.5 + tGap;
+      const p1 = evalQuad(t1);
+      const p2 = evalQuad(t2);
+      const mid = evalQuad(0.5);
+      const c1x = (1 - t1) * x1 + t1 * mx, c1y = (1 - t1) * y1 + t1 * my;
+      const c2x = (1 - t2) * mx + t2 * x2, c2y = (1 - t2) * my + t2 * y2;
+      return `
+        <path d="M ${x1.toFixed(1)},${y1.toFixed(1)} Q ${c1x.toFixed(1)},${c1y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <path d="M ${p2.x.toFixed(1)},${p2.y.toFixed(1)} Q ${c2x.toFixed(1)},${c2y.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="${mid.x.toFixed(1)}" y="${(mid.y + 4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="${color}" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">${label}</text>
+      `;
+    }
+
+    function drawKidHeadSvg(cx, cy, col, label) {
+      return `
+        <circle cx="${cx}" cy="${cy - 4}" r="13" fill="#FDE68A" stroke="${col}" stroke-width="2.4"/>
+        <circle cx="${cx - 4}" cy="${cy - 6}" r="1.6" fill="#0F172A"/>
+        <circle cx="${cx + 4}" cy="${cy - 6}" r="1.6" fill="#0F172A"/>
+        <path d="M ${cx - 4},${cy - 0.5} Q ${cx},${cy + 2.5} ${cx + 4},${cy - 0.5}" fill="none" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>
+        <rect x="${cx - 34}" y="${cy + 12}" width="68" height="18" rx="999" fill="${col}"/>
+        <text x="${cx}" y="${cy + 25}" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">${label}</text>
+      `;
+    }
+
+    function drawStarOrnamentSvg(cx, cy, fillCol, strokeCol) {
+      return `
+        <polygon points="${cx},${cy - 15} ${cx + 4.5},${cy - 5} ${cx + 15},${cy - 4} ${cx + 7},${cy + 3} ${cx + 9.5},${cy + 13} ${cx},${cy + 7.5} ${cx - 9.5},${cy + 13} ${cx - 7},${cy + 3} ${cx - 15},${cy - 4} ${cx - 4.5},${cy - 5}"
+          fill="${fillCol}" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round"/>
+      `;
+    }
+
+    const Q_VARIANTS = {
+      q1: [
+        { story: '子どもが 1れつに 12人 ならんで います。たろうさんの 前に 4人 います。たろうさんの うしろには 何人 いますか。', who: 'たろうさん', N: 12, A: 4, ans: 7, ansChoice: 'sub1', choices: [{ val: 'sub0', label: '12 − 4' }, { val: 'sub1', label: '12 − 4 − 1' }] },
+        { story: '子どもが 1れつに 13人 ならんで います。はなこさんの 前に 5人 います。はなこさんの うしろには 何人 いますか。', who: 'はなこさん', N: 13, A: 5, ans: 7, ansChoice: 'sub1', choices: [{ val: 'sub1', label: '13 − 5 − 1' }, { val: 'sub0', label: '13 − 5' }] },
+        { story: '子どもが 1れつに 10人 ならんで います。たろうさんの 前に 3人 います。たろうさんの うしろには 何人 いますか。', who: 'たろうさん', N: 10, A: 3, ans: 6, ansChoice: 'sub1', choices: [{ val: 'sub0', label: '10 − 3' }, { val: 'sub1', label: '10 − 3 − 1' }] },
+        { story: '子どもが 1れつに 14人 ならんで います。はなこさんの 前に 6人 います。はなこさんの うしろには 何人 いますか。', who: 'はなこさん', N: 14, A: 6, ans: 7, ansChoice: 'sub1', choices: [{ val: 'sub1', label: '14 − 6 − 1' }, { val: 'sub0', label: '14 − 6' }] }
+      ],
+      q2: [
+        { story: 'はちうえが 1れつに 11こ ならんで います。赤い 花の はちうえは 右から 4番目です。左から 何番目 ですか。', N: 11, K: 4, ans: 8, ansChoice: 'plus1', choices: [{ val: 'no1', label: '11 − 4' }, { val: 'plus1', label: '11 − 4 ＋ 1' }] },
+        { story: '絵が 1れつに 9まい はって あります。たろうさんの 絵は 右から 3番目です。左から 何番目 ですか。', N: 9, K: 3, ans: 7, ansChoice: 'plus1', choices: [{ val: 'plus1', label: '9 − 3 ＋ 1' }, { val: 'no1', label: '9 − 3' }] },
+        { story: '工作が 1れつに 12こ ならんで います。はなこさんの 工作は 右から 5番目です。左から 何番目 ですか。', N: 12, K: 5, ans: 8, ansChoice: 'plus1', choices: [{ val: 'no1', label: '12 − 5' }, { val: 'plus1', label: '12 − 5 ＋ 1' }] },
+        { story: '本が 1れつに 10さつ ならんで います。算数の 本は 右から 4番目です。左から 何番目 ですか。', N: 10, K: 4, ans: 7, ansChoice: 'plus1', choices: [{ val: 'plus1', label: '10 − 4 ＋ 1' }, { val: 'no1', label: '10 − 4' }] }
+      ],
+      q3: [
+        { story: 'たろうさんの 前に 4人、うしろに 6人 ならんで います。ぜんぶで 何人 ならんで いますか。', who: 'たろうさん', A: 4, B: 6, ans: 11, ansChoice: 'add1', choices: [{ val: 'no1', label: '4 ＋ 6' }, { val: 'add1', label: '4 ＋ 1 ＋ 6' }] },
+        { story: 'はなこさんの 前に 5人、うしろに 7人 ならんで います。ぜんぶで 何人 ならんで いますか。', who: 'はなこさん', A: 5, B: 7, ans: 13, ansChoice: 'add1', choices: [{ val: 'add1', label: '5 ＋ 1 ＋ 7' }, { val: 'no1', label: '5 ＋ 7' }] },
+        { story: 'たろうさんの 前に 3人、うしろに 8人 ならんで います。ぜんぶで 何人 ならんで いますか。', who: 'たろうさん', A: 3, B: 8, ans: 12, ansChoice: 'add1', choices: [{ val: 'no1', label: '3 ＋ 8' }, { val: 'add1', label: '3 ＋ 1 ＋ 8' }] },
+        { story: 'はなこさんの 前に 6人、うしろに 5人 ならんで います。ぜんぶで 何人 ならんで いますか。', who: 'はなこさん', A: 6, B: 5, ans: 12, ansChoice: 'add1', choices: [{ val: 'add1', label: '6 ＋ 1 ＋ 5' }, { val: 'no1', label: '6 ＋ 5' }] }
+      ],
+      q4: [
+        { story: '1れつに ならんで います。はなこさんは 前から 6番目で、はなこさんの うしろに 5人 います。ぜんぶで 何人 いますか。', who: 'はなこさん', P: 6, B: 5, ans: 11, ansChoice: 'direct', choices: [{ val: 'extra1', label: '6 ＋ 1 ＋ 5' }, { val: 'direct', label: '6 ＋ 5' }] },
+        { story: '1れつに ならんで います。たろうさんは 前から 5番目で、たろうさんの うしろに 7人 います。ぜんぶで 何人 いますか。', who: 'たろうさん', P: 5, B: 7, ans: 12, ansChoice: 'direct', choices: [{ val: 'direct', label: '5 ＋ 7' }, { val: 'extra1', label: '5 ＋ 1 ＋ 7' }] },
+        { story: '1れつに ならんで います。はなこさんは 前から 8番目で、はなこさんの うしろに 4人 います。ぜんぶで 何人 いますか。', who: 'はなこさん', P: 8, B: 4, ans: 12, ansChoice: 'direct', choices: [{ val: 'extra1', label: '8 ＋ 1 ＋ 4' }, { val: 'direct', label: '8 ＋ 4' }] },
+        { story: '1れつに ならんで います。たろうさんは 前から 4番目で、たろうさんの うしろに 9人 います。ぜんぶで 何人 いますか。', who: 'たろうさん', P: 4, B: 9, ans: 13, ansChoice: 'direct', choices: [{ val: 'direct', label: '4 ＋ 9' }, { val: 'extra1', label: '4 ＋ 1 ＋ 9' }] }
+      ],
+      q5: [
+        { story: '星の かざりが 1れつに ならんで います。金色の 星は 左から 4番目で、右から 5番目です。ぜんぶで 何こ ありますか。', L: 4, R: 5, ans: 8, unit: 'こ', ansChoice: 'minus1', choices: [{ val: 'raw', label: '4 ＋ 5' }, { val: 'minus1', label: '4 ＋ 5 − 1' }] },
+        { story: '色紙の かざりが 1れつに ならんで います。赤い かざりは 左から 6番目で、右から 4番目です。ぜんぶで 何こ ありますか。', L: 6, R: 4, ans: 9, unit: 'こ', ansChoice: 'minus1', choices: [{ val: 'minus1', label: '6 ＋ 4 − 1' }, { val: 'raw', label: '6 ＋ 4' }] },
+        { story: '花が 1れつに ならんで います。赤い 花は 左から 5番目で、右から 7番目です。ぜんぶで 何本 ありますか。', L: 5, R: 7, ans: 11, unit: '本', ansChoice: 'minus1', choices: [{ val: 'raw', label: '5 ＋ 7' }, { val: 'minus1', label: '5 ＋ 7 − 1' }] },
+        { story: '小ばたが 1れつに ならんで います。黄色い 小ばたは 左から 7番目で、右から 6番目です。ぜんぶで 何本 ありますか。', L: 7, R: 6, ans: 12, unit: '本', ansChoice: 'minus1', choices: [{ val: 'minus1', label: '7 ＋ 6 − 1' }, { val: 'raw', label: '7 ＋ 6' }] }
+      ]
+    };
+
+    const state = {
+      qIdx: 0,
+      variantIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakes: 0,
+      startTime: Date.now(),
+      bestStats: null,
+      slotValue: '',
+      lockedSlot: false,
+      wrongSlot: false,
+      overwriteSlot: false,
+      selectedChoice: null,
+      lockedChoice: false,
+      wrongChoice: false,
+      focusArea: 'choice',
+      markedCircles: []
+    };
+
+    function pickRandomVariants() {
+      for (let i = 0; i < 5; i++) {
+        const arr = Q_VARIANTS['q' + (i + 1)];
+        state.variantIdx[i] = Math.floor(Math.random() * arr.length);
+      }
+    }
+
+    function getCurrentVariant() {
+      return Q_VARIANTS['q' + (state.qIdx + 1)][state.variantIdx[state.qIdx]];
+    }
+
+    function clearQuestionInputs() {
+      state.slotValue = '';
+      state.lockedSlot = false;
+      state.wrongSlot = false;
+      state.overwriteSlot = false;
+      state.focusArea = 'slot';
+      state.markedCircles = [];
+    }
+
+    function setFeedback(kind, msg) {
+      const bar = document.getElementById('feedback-bar');
+      bar.className = kind;
+      document.getElementById('feedback-text').textContent = msg;
+      document.getElementById('step-indicator').textContent = state.completed[state.qIdx] ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function renderProgressDots() {
+      const box = document.getElementById('progress-dots');
+      box.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (state.completed[i] ? ' done' : (i === state.qIdx ? ' active' : '')) + (isLocalhost ? ' dev-jump' : '');
+        if (isLocalhost) {
+          d.title = `${i + 1}もん目へ`;
+          d.addEventListener('click', () => jumpToQuestion(i));
+        }
+        box.appendChild(d);
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.qIdx = idx;
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      renderQuestion();
+      setFeedback('info', `${idx + 1}もん目を ひらいたよ。`);
+    }
+
+    function renderDiagram() {
+      const q = getCurrentVariant();
+      const box = document.getElementById('diagram-box');
+      const done = state.completed[state.qIdx];
+
+      const isFrontBack = state.qIdx === 0 || state.qIdx === 2 || state.qIdx === 3;
+      const leftDir = isFrontBack ? '← 前' : '← 左';
+      const rightDir = isFrontBack ? 'うしろ →' : '右 →';
+
+      if (state.qIdx === 0 || state.qIdx === 1) {
+        const N = q.N;
+        const step = Math.min(39, Math.floor(544 / N));
+        const totalSpan = (N - 1) * step;
+        const sx = Math.round(320 - totalSpan / 2);
+        const cy = 74;
+        const targetIdx = state.qIdx === 0 ? q.A : (N - q.K);
+        let circles = '';
+
+        for (let i = 0; i < N; i++) {
+          const cx = sx + i * step;
+          const m = done ? (i === targetIdx ? 2 : (state.qIdx === 0 && i > q.A ? 1 : (state.qIdx === 1 && i <= targetIdx ? 1 : 0))) : (state.markedCircles[i] || 0);
+          let fill = '#FFFFFF', stroke = '#0369A1';
+          if (m === 1) { fill = '#BAE6FD'; stroke = '#0284C7'; }
+          else if (m === 2) { fill = '#FDE047'; stroke = '#D97706'; }
+          circles += `
+            <g class="circle-tap" data-cidx="${i}">
+              <circle cx="${cx}" cy="${cy}" r="13.5" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+              ${m === 2 ? `<circle cx="${cx}" cy="${cy}" r="5" fill="#B45309"/>` : ''}
+            </g>
+          `;
+        }
+
+        const topInfo = state.qIdx === 0
+          ? `ぜんぶで ${N}人（○を タップして 色を ぬって かぞえよう）`
+          : `ぜんぶで ${N}（○を タップして 右から・左から かぞえよう）`;
+
+        const ansReveal = done ? (state.qIdx === 0
+          ? drawDimArc(sx + (q.A + 1) * step - 8, cy + 16, sx + (N - 1) * step + 8, cy + 16, 12, `うしろ ${q.ans}人`, '#15803D')
+          : drawDimArc(sx - 8, cy + 16, sx + (N - q.K) * step + 8, cy + 16, 12, `左から ${q.ans}番目`, '#15803D')) : '';
+
+        box.innerHTML = `
+          <svg viewBox="0 0 640 144" aria-label="○の ず">
+            <rect x="6" y="4" width="628" height="136" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+            <text x="26" y="30" font-size="13.5" font-weight="900" fill="#0369A1">${leftDir}</text>
+            <text x="320" y="30" text-anchor="middle" font-size="12.5" font-weight="800" fill="#475569">${topInfo}</text>
+            <text x="614" y="30" text-anchor="end" font-size="13.5" font-weight="900" fill="#0369A1">${rightDir}</text>
+            ${circles}
+            ${ansReveal}
+          </svg>
+        `;
+        if (!done) {
+          box.querySelectorAll('.circle-tap').forEach(g => {
+            g.addEventListener('click', () => {
+              const idx = Number(g.dataset.cidx);
+              state.markedCircles[idx] = ((state.markedCircles[idx] || 0) + 1) % 3;
+              renderDiagram();
+            });
+          });
+        }
+        return;
+      }
+
+      // Q3, Q4, Q5: Before solving, provide 15 tappable guide circles so kids draw & count the row themselves!
+      if (!done) {
+        const totalSlots = 15;
+        const step = 36;
+        const sx = Math.round(320 - ((totalSlots - 1) * step) / 2);
+        const cy = 76;
+        let circles = '';
+        let drawnCount = 0;
+        for (let i = 0; i < totalSlots; i++) {
+          const cx = sx + i * step;
+          const m = state.markedCircles[i] || 0;
+          if (m > 0) drawnCount++;
+          let fill = '#FFFFFF', stroke = '#94A3B8', dash = ' stroke-dasharray="4,3"';
+          if (m === 1) { fill = '#BAE6FD'; stroke = '#0284C7'; dash = ''; }
+          else if (m === 2) { fill = '#FDE047'; stroke = '#D97706'; dash = ''; }
+          circles += `
+            <g class="circle-tap" data-cidx="${i}">
+              <circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2.3"${dash}/>
+              ${m === 2 ? `<circle cx="${cx}" cy="${cy}" r="4.8" fill="#B45309"/>` : ''}
+            </g>
+          `;
+        }
+        const countBadge = drawnCount > 0 ? `（ぬった ○：${drawnCount}こ）` : '（1回：○ ／ 2回：●）';
+        box.innerHTML = `
+          <svg viewBox="0 0 640 144" aria-label="○を かいて 考える ず">
+            <rect x="6" y="4" width="628" height="136" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+            <text x="26" y="30" font-size="13.5" font-weight="900" fill="#0369A1">${leftDir}</text>
+            <text x="320" y="30" text-anchor="middle" font-size="11.8" font-weight="800" fill="#475569">○を タップして 図を かいて かぞえよう！${countBadge}</text>
+            <text x="614" y="30" text-anchor="end" font-size="13.5" font-weight="900" fill="#0369A1">${rightDir}</text>
+            ${circles}
+          </svg>
+        `;
+        box.querySelectorAll('.circle-tap').forEach(g => {
+          g.addEventListener('click', () => {
+            const idx = Number(g.dataset.cidx);
+            state.markedCircles[idx] = ((state.markedCircles[idx] || 0) + 1) % 3;
+            renderDiagram();
+          });
+        });
+        return;
+      }
+
+      // Done state for Q3, Q4, Q5: reveal the exact completed circle row & arcs!
+      const N = q.ans;
+      const step = Math.min(39, Math.floor(544 / N));
+      const sx = Math.round(320 - ((N - 1) * step) / 2);
+      const cy = 72;
+      const keyIdx = state.qIdx === 2 ? q.A : (state.qIdx === 3 ? q.P - 1 : q.L - 1);
+      let circles = '';
+      for (let i = 0; i < N; i++) {
+        const cx = sx + i * step;
+        const isKey = i === keyIdx;
+        circles += `
+          <circle cx="${cx}" cy="${cy}" r="13" fill="${isKey ? '#FDE047' : '#DCFCE7'}" stroke="${isKey ? '#D97706' : '#16A34A'}" stroke-width="2.4"/>
+          ${isKey ? `<circle cx="${cx}" cy="${cy}" r="4.8" fill="#B45309"/>` : ''}
+        `;
+      }
+      let topArcs = '';
+      if (state.qIdx === 2) {
+        topArcs = `
+          ${drawDimArc(sx - 8, cy - 16, sx + (q.A - 1) * step + 8, cy - 16, -10, `前 ${q.A}人`, '#0284C7')}
+          ${drawDimArc(sx + (q.A + 1) * step - 8, cy - 16, sx + (N - 1) * step + 8, cy - 16, -10, `うしろ ${q.B}人`, '#D97706')}
+        `;
+      } else if (state.qIdx === 3) {
+        topArcs = `
+          ${drawDimArc(sx - 8, cy - 16, sx + (q.P - 1) * step + 8, cy - 16, -10, `前から ${q.P}番目`, '#0284C7')}
+          ${drawDimArc(sx + q.P * step - 8, cy - 16, sx + (N - 1) * step + 8, cy - 16, -10, `うしろ ${q.B}人`, '#D97706')}
+        `;
+      } else {
+        topArcs = `
+          ${drawDimArc(sx - 8, cy - 15, sx + (q.L - 1) * step + 8, cy - 15, -11, `左から ${q.L}番目`, '#0284C7')}
+          ${drawDimArc(sx + (q.L - 1) * step - 8, cy - 12, sx + (N - 1) * step + 8, cy - 12, -8, `右から ${q.R}番目`, '#D97706')}
+        `;
+      }
+      const totalUnit = state.qIdx === 4 ? q.unit : '人';
+      box.innerHTML = `
+        <svg viewBox="0 0 640 144" aria-label="できあがった ○の ず">
+          <rect x="6" y="4" width="628" height="136" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+          <text x="26" y="26" font-size="13" font-weight="900" fill="#0369A1">${leftDir}</text>
+          <text x="614" y="26" text-anchor="end" font-size="13" font-weight="900" fill="#0369A1">${rightDir}</text>
+          ${topArcs}
+          ${circles}
+          ${drawDimArc(sx - 8, cy + 16, sx + (N - 1) * step + 8, cy + 16, 12, `ぜんぶで ${q.ans}${totalUnit}`, '#15803D')}
+        </svg>
+      `;
+    }
+
+    function renderAnswerCard() {
+      const q = getCurrentVariant();
+      const card = document.getElementById('answer-card');
+      const done = state.completed[state.qIdx];
+      card.className = done ? 'done-card' : '';
+
+      const slotCls = state.lockedSlot ? 'locked' : (state.wrongSlot ? 'wrong' : 'focused');
+      let prefix = 'ぜんぶで', unit = '人';
+      if (state.qIdx === 0) { prefix = 'うしろには'; unit = '人 いる'; }
+      else if (state.qIdx === 1) { prefix = '左から'; unit = '番目'; }
+      else if (state.qIdx === 2 || state.qIdx === 3) { prefix = 'ぜんぶで'; unit = '人 ならんで いる'; }
+      else { prefix = 'ぜんぶで'; unit = `${q.unit} ある`; }
+
+      card.innerHTML = `
+        <div class="part-row">
+          <div class="part-left">
+            <span class="part-label">答え</span>
+            <div class="eq-inline">
+              <span>${prefix}</span>
+              <input type="text" readonly inputmode="none" class="num-slot ${slotCls}" id="main-slot" value="${state.slotValue}" placeholder="？" aria-label="答え">
+              <span>${unit}</span>
+            </div>
+          </div>
+          ${!done ? `<button type="button" class="reset-mark-btn" id="btn-clear-marks">○の 色を もどす</button>` : ''}
+        </div>
+      `;
+
+      const clearMarksBtn = document.getElementById('btn-clear-marks');
+      if (clearMarksBtn) {
+        clearMarksBtn.addEventListener('click', () => {
+          state.markedCircles = [];
+          renderDiagram();
+        });
+      }
+      updateCheckBtnText();
+    }
+
+    function updateCheckBtnText() {
+      const btn = document.getElementById('btn-check');
+      if (!btn) return;
+      btn.textContent = '💮 まるつけ';
+    }
+
+    function handleEnterKey() {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) {
+        goNext();
+        return;
+      }
+      checkAnswer();
+    }
+
+    function updateDevButtons() {
+      if (!isLocalhost) return;
+      const key = 'q' + (state.qIdx + 1);
+      document.getElementById('dev-q-btn').textContent = `📂 ${state.qIdx + 1}/5 ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 ${state.variantIdx[state.qIdx] + 1}/${Q_VARIANTS[key].length} ▶`;
+    }
+
+    function renderQuestion() {
+      const q = getCurrentVariant();
+      document.getElementById('q-pill').textContent = `もんだい ${state.qIdx + 1} / 5`;
+      document.getElementById('q-story').innerHTML = `<span class="q-inline-num">${state.qIdx + 1}</span>${q.story}`;
+      updateDevButtons();
+
+      document.getElementById('hint-mini').textContent = '○を タップすると 色を ぬって かぞえられるよ';
+
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerCard();
+
+      const done = state.completed[state.qIdx];
+      document.getElementById('btn-check').style.display = done ? 'none' : 'flex';
+      document.getElementById('btn-next').style.display = done ? 'flex' : 'none';
+      document.getElementById('btn-next').textContent = state.qIdx === 4 ? 'けっかを 見る！' : 'つぎの もんだいへ ▶';
+      document.getElementById('step-indicator').textContent = done ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function pressDigit(d) {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx] || state.lockedSlot) return;
+      let cur = state.overwriteSlot ? '' : state.slotValue;
+      state.overwriteSlot = false;
+      state.focusArea = 'slot';
+      if (cur.length >= 2) return;
+      cur = cur === '0' ? d : cur + d;
+      state.slotValue = cur;
+      state.wrongSlot = false;
+      renderAnswerCard();
+    }
+
+    function pressBackspace() {
+      if (state.completed[state.qIdx] || state.lockedSlot) return;
+      state.overwriteSlot = false;
+      state.focusArea = 'slot';
+      state.slotValue = state.slotValue.slice(0, -1);
+      state.wrongSlot = false;
+      renderAnswerCard();
+    }
+
+    function pressClearSlot() {
+      if (state.completed[state.qIdx] || state.lockedSlot) return;
+      state.overwriteSlot = false;
+      state.slotValue = '';
+      state.wrongSlot = false;
+      renderAnswerCard();
+    }
+
+    function checkAnswer() {
+      if (state.completed[state.qIdx]) return;
+      const q = getCurrentVariant();
+
+      if (!state.lockedSlot && state.slotValue.trim() === '') {
+        setFeedback('ng', '□ に 数字を 入れてから「まるつけ」をおそう！');
+        return;
+      }
+
+      const v = Number(state.slotValue);
+      if (isNaN(v) || v !== q.ans) {
+        state.mistakes++;
+        state.wrongSlot = true;
+        state.overwriteSlot = true;
+        renderAnswerCard();
+        let hint = '○を タップして 色を ぬりながら もう一ど かぞえて みよう！';
+        if (state.qIdx === 0) hint = `○の 図で、前の ${q.A}人と ${q.who}（1人）に 色を ぬって、うしろの ○を かぞえよう！`;
+        else if (state.qIdx === 1) hint = `○の 図で、右から ${q.K}番目に 色を ぬって、左から 何番目か かぞえよう！`;
+        else if (state.qIdx === 2) hint = `○を タップして「前の ${q.A}人」「${q.who} 1人」「うしろの ${q.B}人」を ぬって かぞえよう！`;
+        else if (state.qIdx === 3) hint = `「前から ${q.P}番目」までの ○（${q.P}こ）と、「うしろの ${q.B}人」を ぬって かぞえよう！`;
+        else if (state.qIdx === 4) hint = `左から ${q.L}番目に ●を つけて、その 右に あと いくつ ○が ならぶか ぬって かぞえよう！`;
+        setFeedback('ng', hint);
+        return;
+      }
+
+      state.lockedSlot = true;
+      state.wrongSlot = false;
+      state.completed[state.qIdx] = true;
+      renderQuestion();
+      setFeedback('ok', '大せいかい！ ○の 図を つかって 正しく かぞえられたね！');
+      confetti({ particleCount: 45, spread: 60, origin: { y: 0.72 } });
+    }
+
+    function goNext() {
+      if (state.qIdx < 4) {
+        state.qIdx++;
+        clearQuestionInputs();
+        renderQuestion();
+        setFeedback('info', '○の 図を よく 見て、「○番目」と「○人」の ちがいを 考えよう！');
+      } else {
+        showClearScreen();
+      }
+    }
+
+    function showStartScreen() {
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      const high = state.bestStats ? (state.bestStats.highScore ?? state.bestStats.bestScore) : null;
+      const bestLine = high != null && high > 0
+        ? `<div class="stat-chip">きろく：さいこう ${high}点</div>`
+        : `<div class="stat-chip">もんだい：ぜんぶで 5もん</div>`;
+
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">小2 算数・何番目</span>
+          <h1 class="overlay-title">何番目（図を かいて 考えよう）</h1>
+          <p class="overlay-desc">
+            「○番目」と「前に ○人」の ちがいに 気をつけて、<br>
+            1を たしたり 1を ひいたり する わけを 図で たしかめよう！
+          </p>
+          <div class="stats-row">
+            ${bestLine}
+            <div class="stat-chip">図を かいて 考える</div>
+          </div>
+          <button class="btn-primary-lg" id="btn-start" type="button">はじめる！</button>
+        </div>
+      `;
+      document.getElementById('btn-start').addEventListener('click', startNewGame);
+    }
+
+    function startNewGame() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      pickRandomVariants();
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakes = 0;
+      state.startTime = Date.now();
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      try {
+        if (window.LearningApp && typeof LearningApp.startTimer === 'function') {
+          LearningApp.startTimer();
+        }
+      } catch (_) {}
+      renderQuestion();
+      setFeedback('info', '○の 図を よく 見て、「○番目」と「○人」の ちがいを 考えよう！');
+    }
+
+    function showClearScreen() {
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startTime) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      const isPerfect = state.mistakes === 0;
+      try {
+        if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+          LearningApp.reportClear(score, { duration: elapsed, isPerfect, missCount: state.mistakes });
+        }
+      } catch (_) {}
+      confetti({ particleCount: 95, spread: 80, origin: { y: 0.6 } });
+
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">${isPerfect ? 'パーフェクト！' : 'ぜんぶ クリア！'}</span>
+          <h1 class="overlay-title">じゅん番と 人数 マスター！</h1>
+          <p class="overlay-desc">
+            図を つかって 「1」を たす ときと ひく ときの ちがいを ばっちり 見ぬけたね！
+          </p>
+          <div class="stats-row">
+            <div class="stat-chip">スコア：${score}点</div>
+            <div class="stat-chip">タイム：${elapsed}びょう</div>
+            <div class="stat-chip">まちがい：${state.mistakes}回</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary-lg" id="btn-retry" type="button">もう 1回 あそぶ</button>
+            <button class="btn-primary-lg" id="btn-finish" type="button">🚪 おわる</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-retry').addEventListener('click', startNewGame);
+      document.getElementById('btn-finish').addEventListener('click', () => {
+        try {
+          if (window.LearningApp && typeof LearningApp.finishPlay === 'function') {
+            LearningApp.finishPlay();
+          }
+        } catch (_) {}
+      });
+    }
+
+    function initDevBar() {
+      if (!isLocalhost) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        jumpToQuestion((state.qIdx + 1) % 5);
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const arr = Q_VARIANTS['q' + (state.qIdx + 1)];
+        state.variantIdx[state.qIdx] = (state.variantIdx[state.qIdx] + 1) % arr.length;
+        state.completed[state.qIdx] = false;
+        clearQuestionInputs();
+        document.getElementById('overlay-screen').classList.add('hidden');
+        renderQuestion();
+        setFeedback('info', 'ちがう パターンに かえたよ！');
+      });
+      updateDevButtons();
+    }
+
+    function bindGlobalControls() {
+      document.querySelectorAll('.key-btn[data-key]').forEach(btn => {
+        btn.addEventListener('click', () => pressDigit(btn.dataset.key));
+      });
+      document.querySelector('.key-btn[data-action="bs"]').addEventListener('click', pressBackspace);
+      document.querySelector('.key-btn[data-action="clear"]').addEventListener('click', pressClearSlot);
+      document.getElementById('btn-check').addEventListener('click', handleEnterKey);
+      document.getElementById('btn-next').addEventListener('click', goNext);
+      document.getElementById('btn-reset').addEventListener('click', startNewGame);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.isComposing) return;
+        if (!document.getElementById('overlay-screen').classList.contains('hidden')) {
+          if (!e.repeat && (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter')) {
+            const startBtn = document.getElementById('btn-start');
+            if (startBtn) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              startBtn.click();
+            }
+          }
+          return;
+        }
+        const digitFromCode = e.code && (e.code.startsWith('Digit') ? e.code.slice(5) : (e.code.startsWith('Numpad') ? e.code.slice(6) : null));
+        if (digitFromCode && /^[0-9]$/.test(digitFromCode)) {
+          e.preventDefault();
+          pressDigit(digitFromCode);
+          return;
+        }
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          pressDigit(e.key);
+          return;
+        }
+        if (e.key === 'Backspace' || e.code === 'Backspace') {
+          e.preventDefault();
+          pressBackspace();
+          return;
+        }
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          handleEnterKey();
+          return;
+        }
+      });
+    }
+
+    (function init() {
+      pickRandomVariants();
+      initDevBar();
+      bindGlobalControls();
+      renderProgressDots();
+      const loadStats = window.LearningApp && typeof LearningApp.getStats === 'function'
+        ? Promise.resolve(LearningApp.getStats())
+        : Promise.resolve(null);
+      loadStats.then(stats => {
+        state.bestStats = stats;
+        showStartScreen();
+      }).catch(() => {
+        showStartScreen();
+      });
+    })();
+  </script>
+</body>
+</html>

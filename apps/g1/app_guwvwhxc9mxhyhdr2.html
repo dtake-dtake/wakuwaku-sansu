@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ひきざんカード 30もん（くりさがり）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "ひきざんカード 30もん（くりさがり）",
+      description: "くりさがりの ある ひきざんカードを 30もん てんぽよく とこう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "ひきざん（2）",
+      subUnit: "ひきざんの かあど（p.82）",
+      tags: "計算ドリル,ランダム問題",
+      textbookRefs: "啓林p82"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #4F46E5; --primary-dark: #4338CA; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #EEF2FF; color: var(--ink); font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif; user-select: none; }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #4338CA, #4F46E5); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    #progress-label { font-size: 13.5px; font-weight: 900; background: rgba(255,255,255,0.22); padding: 3px 12px; border-radius: 999px; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 14px; padding: 14px 16px; background: #F8FAFC; }
+    #card-stage { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+    .prog-track { width: min(620px, 90%); height: 12px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+    #prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6366F1, #4F46E5); border-radius: 999px; transition: width 0.2s ease; }
+    #flash-card {
+      width: min(640px, 94%); height: 220px; background: #FFFFFF;
+      border: 4px solid #A5B4FC; border-radius: 26px;
+      box-shadow: 0 10px 26px rgba(67,56,202,0.12);
+      display: flex; align-items: center; justify-content: center; gap: 18px;
+      position: relative;
+    }
+    #flash-card.ok { border-color: var(--ok); background: var(--ok-soft); }
+    #flash-card.ng { border-color: var(--ng); background: var(--ng-soft); }
+    #card-expr { font-size: 68px; font-weight: 900; color: var(--ink); letter-spacing: 0.03em; white-space: nowrap; }
+    .ans-slot {
+      width: 128px; height: 88px; border-radius: 18px; border: 4px solid var(--primary);
+      background: #EEF2FF; color: var(--ink); font-family: inherit; font-size: 56px; font-weight: 900;
+      text-align: center; outline: none;
+    }
+    #flash-card.ok .ans-slot { border-color: var(--ok); background: #FFFFFF; color: #14532D; }
+    #flash-card.ng .ans-slot { border-color: var(--ng); background: #FFFFFF; color: #991B1B; }
+    #judge-pill {
+      position: absolute; bottom: 14px; right: 20px;
+      padding: 4px 14px; border-radius: 999px; font-size: 16px; font-weight: 900;
+      opacity: 0; pointer-events: none; transition: opacity 0.14s ease;
+    }
+    #judge-pill.show { opacity: 1; }
+    #judge-pill.ok { background: #DCFCE7; border: 2px solid #4ADE80; color: #15803D; }
+    #judge-pill.ng { background: #FEE2E2; border: 2px solid #F87171; color: #B91C1C; }
+    #right-panel { width: 244px; flex: 0 0 244px; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    #tenkey-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 7px; min-height: 0; }
+    .num-key { border-radius: 12px; border: 2px solid #CBD5E1; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 #CBD5E1; }
+    .num-key:hover:not(:disabled) { background: #EEF2FF; border-color: #818CF8; }
+    .num-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .num-key.sub-key { font-size: 14.5px; background: #F1F5F9; color: #334155; }
+    #btn-main { flex: 0 0 56px; border: none; border-radius: 13px; font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    #btn-main:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #A5B4FC; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">ひきざんカード 30もん（くりさがり）</span>
+        <span class="ref-pill">p.82</span>
+      </div>
+      <div class="top-right">
+        <span id="progress-label">1 / 30 もん</span>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+    <div id="main-body">
+      <section id="card-stage">
+        <div class="prog-track"><div id="prog-fill"></div></div>
+        <div id="flash-card">
+          <span id="card-expr">13 － 9 ＝</span>
+          <input type="text" readonly inputmode="none" id="ans-input" class="ans-slot" value="" aria-label="こたえ">
+          <span id="judge-pill"></span>
+        </div>
+      </section>
+      <aside id="right-panel">
+        <div id="tenkey-grid">
+          <button type="button" class="num-key" data-digit="7">7</button>
+          <button type="button" class="num-key" data-digit="8">8</button>
+          <button type="button" class="num-key" data-digit="9">9</button>
+          <button type="button" class="num-key" data-digit="4">4</button>
+          <button type="button" class="num-key" data-digit="5">5</button>
+          <button type="button" class="num-key" data-digit="6">6</button>
+          <button type="button" class="num-key" data-digit="1">1</button>
+          <button type="button" class="num-key" data-digit="2">2</button>
+          <button type="button" class="num-key" data-digit="3">3</button>
+          <button type="button" class="num-key" data-digit="0">0</button>
+          <button type="button" class="num-key sub-key" data-action="bs">けす</button>
+          <button type="button" class="num-key sub-key" data-action="clear">クリア</button>
+        </div>
+        <button id="btn-main" type="button">こたえあわせ</button>
+      </aside>
+    </div>
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 30もん クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const TOTAL = 30;
+    const state = { cards: [], idx: 0, val: '', judge: '', mistakes: 0, firstOk: 0, curFirst: true, busy: false };
+
+    function shuffle(a) {
+      const r = a.slice();
+      for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+      return r;
+    }
+
+    function initDeck() {
+      LearningApp.startTimer();
+      const all = [];
+      for (let a = 11; a <= 18; a++) {
+        for (let b = 2; b <= 9; b++) {
+          if (a - b >= 2 && a - b <= 9) {
+            all.push({ a, b, ans: a - b });
+          }
+        }
+      }
+      state.cards = shuffle(all).slice(0, TOTAL);
+      state.idx = 0;
+      state.val = '';
+      state.judge = '';
+      state.mistakes = 0;
+      state.firstOk = 0;
+      state.curFirst = true;
+      state.busy = false;
+      document.getElementById('clear-overlay').classList.remove('show');
+      render();
+    }
+
+    function render() {
+      const c = state.cards[state.idx];
+      document.getElementById('progress-label').textContent = `${state.idx + 1} / ${TOTAL} もん`;
+      document.getElementById('prog-fill').style.width = `${(state.idx / TOTAL) * 100}%`;
+      document.getElementById('card-expr').textContent = `${c.a} － ${c.b} ＝`;
+      document.getElementById('ans-input').value = state.val;
+
+      const fc = document.getElementById('flash-card');
+      fc.className = state.judge;
+      const jp = document.getElementById('judge-pill');
+      jp.className = state.judge ? `show ${state.judge}` : '';
+      jp.textContent = state.judge === 'ok' ? '〇 せいかい！' : (state.judge === 'ng' ? 'もういちど！' : '');
+
+      document.getElementById('btn-main').disabled = state.busy || state.val === '';
+    }
+
+    function inputDigit(d) {
+      if (state.busy) return;
+      if (state.judge === 'ng') { state.val = ''; state.judge = ''; }
+      if (state.val.length >= 2) return;
+      state.val += d;
+      render();
+    }
+
+    function submit() {
+      if (state.busy || state.val === '') return;
+      const c = state.cards[state.idx];
+      if (Number(state.val) === c.ans) {
+        state.busy = true;
+        state.judge = 'ok';
+        if (state.curFirst) state.firstOk++;
+        render();
+        setTimeout(() => {
+          state.busy = false;
+          if (state.idx < TOTAL - 1) {
+            state.idx++;
+            state.val = '';
+            state.judge = '';
+            state.curFirst = true;
+            render();
+          } else {
+            document.getElementById('prog-fill').style.width = '100%';
+            const elapsed = LearningApp.getElapsedSeconds();
+            document.getElementById('clear-score-text').textContent = `タイム：${elapsed}びょう（1かいで せいかい：${state.firstOk} / ${TOTAL}もん）`;
+            document.getElementById('clear-overlay').classList.add('show');
+            try {
+              LearningApp.reportScore(state.firstOk, TOTAL, { elapsedSeconds: elapsed, mistakes: state.mistakes });
+              LearningApp.reportClear({ score: state.firstOk, total: TOTAL, elapsedSeconds: elapsed });
+            } catch (_) {}
+            if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+          }
+        }, 320);
+      } else {
+        state.mistakes++;
+        state.curFirst = false;
+        state.judge = 'ng';
+        render();
+      }
+    }
+
+    document.querySelectorAll('.num-key[data-digit]').forEach(b => b.addEventListener('click', () => inputDigit(b.dataset.digit)));
+    document.querySelector('.num-key[data-action="bs"]').addEventListener('click', () => { if (!state.busy) { state.val = state.val.slice(0, -1); state.judge = ''; render(); } });
+    document.querySelector('.num-key[data-action="clear"]').addEventListener('click', () => { if (!state.busy) { state.val = ''; state.judge = ''; render(); } });
+    document.getElementById('btn-main').addEventListener('click', submit);
+    document.getElementById('btn-reset').addEventListener('click', initDeck);
+    document.getElementById('btn-retry').addEventListener('click', initDeck);
+    document.getElementById('btn-finish').addEventListener('click', () => { try { LearningApp.finishPlay(); } catch (_) {} document.getElementById('clear-overlay').classList.remove('show'); });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); if (!state.busy) { state.val = state.val.slice(0, -1); state.judge = ''; render(); } }
+      else if (e.key === 'Escape') { e.preventDefault(); if (!state.busy) { state.val = ''; state.judge = ''; render(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    });
+
+    initDeck();
+  </script>
+</body>
+</html>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>１０のまとまりで けいさんしよう</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: M PLUS Rounded 1c -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- canvas-confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- プラットフォーム必須スクリプト -->
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "１０のまとまりで けいさんしよう",
+    description: "１０のまとまりを つかって、たし算とひき算を しよう！ぜんぶで１０もん！",
+    grade: "小2",
+    subject: "算数",
+    unit: "100をこえる数",
+tags: "しくみ理解,ランダム問題"
+  };
+
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      getStats: () => Promise.resolve({highScore:0, clearCount:0, todayClears:0}),
+      startTimer: () => {},
+      reportClear: (s, opt) => { console.log("reportClear", s, opt); },
+      finishPlay: (s) => { console.log("finishPlay", s); },
+      getElapsedSeconds: () => 0
+    };
+    const key = 'stats_' + APP_SETTINGS.title;
+    const saved = JSON.parse(localStorage.getItem(key) || '{"highScore":0,"clearCount":0,"todayClears":0}');
+    window.LearningApp.getStats = () => Promise.resolve(saved);
+    window.LearningApp.reportClear = (score) => {
+      saved.clearCount++; saved.todayClears++;
+      if (score > saved.highScore) saved.highScore = score;
+      localStorage.setItem(key, JSON.stringify(saved));
+    };
+  }
+  </script>
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    
+    .neo-box {
+      border: 3px solid #0f172a;
+      box-shadow: 4px 4px 0px #0f172a;
+    }
+    
+    .neo-btn {
+      border: 3px solid #0f172a;
+      box-shadow: 4px 4px 0px #0f172a;
+      transition: all 0.05s ease-in-out;
+    }
+    
+    .neo-btn:active, .neo-btn.active-key {
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px #0f172a;
+    }
+
+    .digit-slot {
+      border: 3px solid #0f172a;
+      box-shadow: 3px 3px 0px #0f172a;
+      transition: all 0.15s ease;
+    }
+
+    .digit-slot.focused {
+      border-color: #e11d48;
+      background-color: #fef08a; /* レモンイエロー */
+      box-shadow: 4px 4px 0px #e11d48;
+      transform: scale(1.05);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+
+  <script>
+  let currentScreen = 'screen-start';
+  let questions = [];
+  let currentQIndex = 0;
+  let score = 0;
+  let userAnswers = [];
+
+  let activeSlotIndex = 0;
+  let slotValues = ["", "", ""];
+
+  // たし算プール
+  const POOL_ADD = [
+    { a: 230, b: 50,  ans: 280, op: '+' },
+    { a: 140, b: 30,  ans: 170, op: '+' },
+    { a: 350, b: 40,  ans: 390, op: '+' },
+    { a: 420, b: 60,  ans: 480, op: '+' },
+    { a: 560, b: 30,  ans: 590, op: '+' },
+    { a: 270, b: 80,  ans: 350, op: '+' },
+    { a: 380, b: 40,  ans: 420, op: '+' },
+    { a: 150, b: 70,  ans: 220, op: '+' },
+    { a: 640, b: 20,  ans: 660, op: '+' },
+    { a: 310, b: 90,  ans: 400, op: '+' }
+  ];
+
+  // ひき算プール
+  const POOL_SUB = [
+    { a: 370, b: 40,  ans: 330, op: '-' },
+    { a: 580, b: 50,  ans: 530, op: '-' },
+    { a: 290, b: 60,  ans: 230, op: '-' },
+    { a: 750, b: 30,  ans: 720, op: '-' },
+    { a: 860, b: 70,  ans: 790, op: '-' },
+    { a: 430, b: 80,  ans: 350, op: '-' },
+    { a: 520, b: 60,  ans: 460, op: '-' },
+    { a: 300, b: 50,  ans: 250, op: '-' },
+    { a: 610, b: 40,  ans: 570, op: '-' },
+    { a: 480, b: 90,  ans: 390, op: '-' }
+  ];
+
+  function shuffle(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function initApp() {
+    LearningApp.getStats().then(stats => {
+      document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+      document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+      document.getElementById('stat-today').textContent = stats.todayClears || 0;
+    });
+
+    window.addEventListener('keydown', handleKeyDown);
+    showScreen('screen-start');
+  }
+  document.addEventListener('DOMContentLoaded', initApp);
+
+  function showScreen(screenId) {
+    currentScreen = screenId;
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-game').classList.add('hidden');
+    document.getElementById('screen-result').classList.add('hidden');
+
+    document.getElementById(screenId).classList.remove('hidden');
+
+    if (screenId === 'screen-start') {
+      LearningApp.getStats().then(stats => {
+        document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+        document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+        document.getElementById('stat-today').textContent = stats.todayClears || 0;
+      });
+    }
+  }
+
+  function startGame() {
+    const selAdd = shuffle(POOL_ADD).slice(0, 5);
+    const selSub = shuffle(POOL_SUB).slice(0, 5);
+    
+    questions = shuffle([...selAdd, ...selSub]);
+
+    currentQIndex = 0;
+    score = 0;
+    userAnswers = [];
+    LearningApp.startTimer();
+    showScreen('screen-game');
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    const q = questions[currentQIndex];
+
+    document.getElementById('progress-text').textContent = `もんだい ${currentQIndex + 1}/10`;
+    const progressPercent = (currentQIndex / 10) * 100;
+    document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+    slotValues = ["", "", ""];
+    activeSlotIndex = 0;
+
+    renderQuestionDisplay(q);
+  }
+
+  function renderQuestionDisplay(q) {
+    const displayArea = document.getElementById('question-display-container');
+    
+    const opSymbol = q.op === '+' ? '＋' : '－';
+    const aTens = Math.floor(q.a / 10);
+    const bTens = Math.floor(q.b / 10);
+
+    displayArea.innerHTML = `
+      <div class="flex flex-col items-center justify-center gap-2">
+        <!-- 主計算式 -->
+        <div class="flex items-center justify-center flex-wrap gap-2 sm:gap-3 text-2xl sm:text-4xl font-black text-slate-800">
+          <span>${q.a} ${opSymbol} ${q.b} ＝</span>
+          <div class="flex items-center gap-1.5 mx-1">
+            <div id="slot-0" onclick="switchSlot(0)" class="digit-slot w-11 h-14 sm:w-14 sm:h-18 bg-white rounded-2xl flex items-center justify-center text-2xl sm:text-4xl font-black text-slate-900 cursor-pointer">
+              <span id="slot-val-0"></span>
+            </div>
+            <div id="slot-1" onclick="switchSlot(1)" class="digit-slot w-11 h-14 sm:w-14 sm:h-18 bg-white rounded-2xl flex items-center justify-center text-2xl sm:text-4xl font-black text-slate-900 cursor-pointer">
+              <span id="slot-val-1"></span>
+            </div>
+            <div id="slot-2" onclick="switchSlot(2)" class="digit-slot w-11 h-14 sm:w-14 sm:h-18 bg-white rounded-2xl flex items-center justify-center text-2xl sm:text-4xl font-black text-slate-900 cursor-pointer">
+              <span id="slot-val-2"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 補助ヒント（10のまとまり） -->
+        <div class="text-sm sm:text-lg font-extrabold text-slate-600 bg-rose-50 px-4 py-1.5 rounded-full neo-box mt-1 border-rose-300">
+          💡 10のまとまり： ${aTens}こ ${opSymbol} ${bTens}こ ＝ <span class="text-rose-600 font-black">？こ</span>
+        </div>
+      </div>
+    `;
+
+    renderSlots();
+  }
+
+  function renderSlots() {
+    for (let i = 0; i < 3; i++) {
+      const slotEl = document.getElementById(`slot-${i}`);
+      const valEl = document.getElementById(`slot-val-${i}`);
+
+      if (slotEl && valEl) {
+        valEl.textContent = slotValues[i];
+
+        if (i === activeSlotIndex) {
+          slotEl.classList.add('focused');
+        } else {
+          slotEl.classList.remove('focused');
+        }
+      }
+    }
+  }
+
+  function switchSlot(index) {
+    if (index < 0 || index > 2) return;
+    activeSlotIndex = index;
+    renderSlots();
+  }
+
+  function inputNum(numStr) {
+    slotValues[activeSlotIndex] = numStr;
+    
+    if (activeSlotIndex < 2) {
+      activeSlotIndex++;
+    }
+    renderSlots();
+  }
+
+  function deleteNum() {
+    if (slotValues[activeSlotIndex] !== "") {
+      slotValues[activeSlotIndex] = "";
+    } else if (activeSlotIndex > 0) {
+      activeSlotIndex--;
+      slotValues[activeSlotIndex] = "";
+    }
+    renderSlots();
+  }
+
+  function checkAnswer() {
+    if (slotValues.some(v => v === "")) return;
+
+    const q = questions[currentQIndex];
+    const userVal = parseInt(slotValues.join(''), 10);
+    const isCorrect = (userVal === q.ans);
+
+    if (isCorrect) score += 10;
+
+    userAnswers.push({
+      q: q,
+      userVal: userVal,
+      userStr: slotValues.join(''),
+      isCorrect: isCorrect
+    });
+
+    showFeedback(isCorrect, q);
+  }
+
+  function showFeedback(isCorrect, q) {
+    const overlay = document.getElementById('feedback-overlay');
+    const content = document.getElementById('feedback-content');
+    overlay.classList.remove('hidden');
+
+    const opSymbol = q.op === '+' ? '＋' : '－';
+    const aTens = Math.floor(q.a / 10);
+    const bTens = Math.floor(q.b / 10);
+    const ansTens = Math.floor(q.ans / 10);
+
+    let displayTime = 1200; // 正解時は1.2秒でテンポよく
+
+    if (isCorrect) {
+      content.innerHTML = `
+        <div class="text-7xl md:text-8xl text-emerald-500 animate-pop font-black drop-shadow-lg">⭕️</div>
+        <div class="text-xl md:text-2xl font-black text-slate-800 mt-2 bg-white/95 px-6 py-3 rounded-2xl neo-box text-center">
+          <p class="text-emerald-600 text-sm font-extrabold mb-0.5">だいせいかい！</p>
+          <p class="text-2xl md:text-3xl text-rose-600 font-black mb-1">${q.a} ${opSymbol} ${q.b} ＝ ${q.ans}</p>
+          <p class="text-xs sm:text-sm font-extrabold text-slate-600 bg-rose-50 px-3 py-1 rounded-lg">
+            ${aTens}こ ${opSymbol} ${bTens}こ ＝ <span class="text-emerald-600 font-black text-base">${ansTens}こ</span> → ${q.ans}！
+          </p>
+        </div>
+      `;
+      try {
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      } catch(e){}
+    } else {
+      displayTime = 3500; // 不正解時は3.5秒確保してじっくり読めるようにする
+
+      content.innerHTML = `
+        <div class="text-7xl md:text-8xl text-rose-500 animate-pop font-black drop-shadow-lg">❌</div>
+        <div class="text-base md:text-lg font-extrabold text-slate-800 mt-2 bg-white px-6 py-4 rounded-2xl neo-box text-center max-w-[480px]">
+          <p class="text-rose-500 mb-0.5 font-black">ざんねん！</p>
+          <p class="text-2xl md:text-3xl font-black text-rose-600 mb-2">${q.a} ${opSymbol} ${q.b} ＝ ${q.ans} だよ！</p>
+          <p class="text-xs sm:text-sm text-amber-900 font-extrabold bg-amber-100 p-3 rounded-xl border-2 border-amber-400 text-left leading-relaxed">
+            💡 <span class="font-black">10のまとまりで かんがえると：</span><br>
+            <span class="text-base font-black text-amber-800 block text-center mt-1">${aTens}こ ${opSymbol} ${bTens}こ ＝ ${ansTens}こ → ${q.ans}！</span>
+          </p>
+        </div>
+      `;
+    }
+
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      currentQIndex++;
+      if (currentQIndex < 10) {
+        loadQuestion();
+      } else {
+        finishGame();
+      }
+    }, displayTime);
+  }
+
+  function finishGame() {
+    showScreen('screen-result');
+    const finalScore = score;
+    document.getElementById('result-score').textContent = finalScore;
+
+    const isPassed = finalScore >= 80;
+    const isPerfect = finalScore === 100;
+
+    const msgBox = document.getElementById('result-message');
+    if (isPassed) {
+      msgBox.className = "text-xl md:text-2xl font-black text-rose-950 mb-3 bg-rose-300 p-3 rounded-2xl neo-box text-center";
+      msgBox.textContent = "🎉 ごうかく！すごいね！";
+      try {
+        confetti({ particleCount: 100, spread: 100, origin: { y: 0.5 } });
+      } catch(e){}
+
+      if (isPerfect) {
+        LearningApp.reportClear(finalScore, { isPerfect: true });
+      } else {
+        LearningApp.reportClear(finalScore);
+      }
+    } else {
+      msgBox.className = "text-lg md:text-xl font-extrabold text-sky-950 mb-3 bg-sky-100 p-3 rounded-2xl neo-box text-center";
+      msgBox.textContent = "もうすこし！もういちど やってみよう！";
+    }
+
+    LearningApp.finishPlay(finalScore);
+
+    const mistakesList = document.getElementById('mistakes-list');
+    mistakesList.innerHTML = '';
+    const wrongs = userAnswers.filter(a => !a.isCorrect);
+
+    if (wrongs.length === 0) {
+      mistakesList.innerHTML = '<p class="text-center font-bold text-emerald-600 text-base">ぜんぶ せいかい！パーフェクト！✨</p>';
+    } else {
+      wrongs.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'bg-rose-50 p-2.5 rounded-xl neo-box flex justify-between items-center text-sm font-bold';
+        const opSymbol = item.q.op === '+' ? '＋' : '－';
+
+        div.innerHTML = `
+          <span class="text-slate-800 text-base font-black">${item.q.a} ${opSymbol} ${item.q.b}</span>
+          <span class="text-rose-600">せいかい: <span class="text-rose-700 font-black text-lg">${item.q.ans}</span></span>
+        `;
+        mistakesList.appendChild(div);
+      });
+    }
+  }
+
+  function handleKeyDown(e) {
+    if (currentScreen === 'screen-start') {
+      if (e.key === 'Enter') startGame();
+    } else if (currentScreen === 'screen-game') {
+      if (!document.getElementById('feedback-overlay').classList.contains('hidden')) return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        inputNum(e.key);
+      } else if (e.key === 'Backspace') {
+        deleteNum();
+      } else if (e.key === 'Enter') {
+        checkAnswer();
+      } else if (e.key === 'ArrowRight' || e.key === 'Tab') {
+        e.preventDefault();
+        switchSlot((activeSlotIndex + 1) % 3);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        switchSlot((activeSlotIndex + 2) % 3);
+      }
+    } else if (currentScreen === 'screen-result') {
+      if (e.key === 'Enter') showScreen('screen-start');
+    }
+  }
+  </script>
+</head>
+<body class="h-[100svh] overflow-hidden bg-rose-50 text-slate-800 flex items-center justify-center p-2">
+
+  <!-- GIGA端末対応：幅広かつ1画面収まり設計 max-w-[760px] -->
+  <div class="w-full max-w-[760px] h-full flex flex-col justify-between relative py-1">
+
+    <!-- ================= スタート画面 ================= -->
+    <div id="screen-start" class="flex flex-col items-center justify-between h-full py-3 px-4">
+      
+      <div class="text-center mt-2">
+        <span class="bg-rose-200 text-rose-950 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full neo-box inline-block mb-1">小2 算数</span>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 tracking-wide leading-tight">
+          １０のまとまりで<br><span class="text-rose-600">けいさんしよう</span>
+        </h1>
+        <p class="text-sm sm:text-base font-extrabold text-slate-600 mt-2">10がいくつあるか かんがえて けいさんしよう！</p>
+      </div>
+
+      <div class="w-full max-w-[500px] bg-white p-4 sm:p-5 rounded-3xl neo-box space-y-3 my-auto">
+        <h2 class="text-base font-extrabold text-slate-400 text-center border-b-2 border-slate-100 pb-1">きろく</h2>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-amber-50 p-2 sm:p-3 rounded-2xl border-2 border-slate-900">
+            <div class="text-[10px] sm:text-xs font-bold text-slate-500">さいこうてん</div>
+            <div class="text-xl sm:text-2xl font-black text-amber-500 mt-0.5"><span id="stat-highscore">0</span><span class="text-[10px] font-bold text-slate-700 ml-0.5">てん</span></div>
+          </div>
+          <div class="bg-emerald-50 p-2 sm:p-3 rounded-2xl border-2 border-slate-900">
+            <div class="text-[10px] sm:text-xs font-bold text-slate-500">クリアかいすう</div>
+            <div class="text-xl sm:text-2xl font-black text-emerald-500 mt-0.5"><span id="stat-clears">0</span><span class="text-[10px] font-bold text-slate-700 ml-0.5">かい</span></div>
+          </div>
+          <div class="bg-sky-50 p-2 sm:p-3 rounded-2xl border-2 border-slate-900">
+            <div class="text-[10px] sm:text-xs font-bold text-slate-500">きょうのクリア</div>
+            <div class="text-xl sm:text-2xl font-black text-sky-500 mt-0.5"><span id="stat-today">0</span><span class="text-[10px] font-bold text-slate-700 ml-0.5">かい</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-[500px]">
+        <button onclick="startGame()" class="w-full neo-btn bg-rose-300 hover:bg-rose-200 text-slate-900 font-black text-2xl sm:text-3xl py-4 rounded-2xl text-center cursor-pointer tracking-wider">
+          スタート！
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ================= ゲーム画面 ================= -->
+    <div id="screen-game" class="hidden flex flex-col justify-between h-full py-1 px-2">
+      
+      <!-- 上部：進捗バー -->
+      <div class="w-full bg-white rounded-2xl p-2 neo-box">
+        <div class="flex justify-between items-center mb-0.5">
+          <span id="progress-text" class="text-xs sm:text-sm font-extrabold text-slate-700">もんだい 1/10</span>
+          <span class="text-[10px] font-bold text-slate-400">ぜんぶで 10もん</span>
+        </div>
+        <div class="w-full bg-slate-100 h-2.5 sm:h-3 rounded-full overflow-hidden border-2 border-slate-900">
+          <div id="progress-bar" class="bg-rose-500 h-full w-0 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <!-- 中央：問題表示エリア -->
+      <div class="my-auto w-full bg-white rounded-3xl neo-box p-3 sm:p-5 flex items-center justify-center relative min-h-[150px] sm:min-h-[180px]">
+        <div id="question-display-container" class="w-full text-center">
+          <!-- 動的挿入 -->
+        </div>
+      </div>
+
+      <!-- 下部：テンキーパッド -->
+      <div class="w-full bg-rose-100 p-2 sm:p-3 rounded-3xl neo-box">
+        <div class="grid grid-cols-3 gap-2 max-w-[420px] mx-auto">
+          <button onclick="inputNum('7')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">7</button>
+          <button onclick="inputNum('8')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">8</button>
+          <button onclick="inputNum('9')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">9</button>
+
+          <button onclick="inputNum('4')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">4</button>
+          <button onclick="inputNum('5')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">5</button>
+          <button onclick="inputNum('6')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">6</button>
+
+          <button onclick="inputNum('1')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">1</button>
+          <button onclick="inputNum('2')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">2</button>
+          <button onclick="inputNum('3')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">3</button>
+
+          <button onclick="deleteNum()" class="neo-btn h-12 sm:h-14 md:h-16 bg-rose-400 text-slate-900 font-extrabold text-lg sm:text-xl rounded-xl flex items-center justify-center">けす</button>
+          <button onclick="inputNum('0')" class="neo-btn h-12 sm:h-14 md:h-16 bg-white text-2xl sm:text-3xl font-black text-slate-800 rounded-xl flex items-center justify-center">0</button>
+          <button onclick="checkAnswer()" class="neo-btn h-12 sm:h-14 md:h-16 bg-sky-500 text-white font-extrabold text-base sm:text-lg rounded-xl flex items-center justify-center leading-tight">こたえ<br>あわせ</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ================= 結果画面 ================= -->
+    <div id="screen-result" class="hidden flex flex-col items-center justify-between h-full py-4 px-4">
+      
+      <div class="text-center mt-1 w-full max-w-[500px]">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-1">けっか はっぴょう</h2>
+        
+        <div class="bg-white p-4 rounded-3xl neo-box text-center mb-3">
+          <div class="text-xs font-bold text-slate-400 mb-0.5">あなたの とくてん</div>
+          <div class="text-5xl sm:text-6xl font-black text-amber-500 tracking-tight">
+            <span id="result-score">0</span><span class="text-xl sm:text-2xl text-slate-700 ml-1">てん</span>
+          </div>
+        </div>
+
+        <div id="result-message"></div>
+
+        <div class="bg-white p-3 rounded-3xl neo-box text-left">
+          <h3 class="text-xs font-extrabold text-slate-400 mb-1 border-b-2 border-slate-100 pb-0.5">ふくしゅうリスト</h3>
+          <div id="mistakes-list" class="space-y-1.5 max-h-[140px] overflow-y-auto pr-1">
+            <!-- 動的挿入 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-[500px] mt-2">
+        <button onclick="showScreen('screen-start')" class="w-full neo-btn bg-emerald-300 hover:bg-emerald-200 text-slate-900 font-black text-xl py-3 rounded-2xl text-center cursor-pointer">
+          もういちど やる！
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ================= フィードバック用オーバーレイ ================= -->
+    <div id="feedback-overlay" class="hidden absolute inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 rounded-3xl">
+      <div id="feedback-content" class="flex flex-col items-center justify-center">
+        <!-- 動的挿入 -->
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

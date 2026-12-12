@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>およその面積と体積</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="../../sdk.js"></script>
+<script>
+const APP_SETTINGS = {
+    title: "およその面積と体積",
+    description: "身のまわりの湖や花だん、丸太や水そうなどの形を、長方形・三角形・台形・円や直方体・円柱とみて、およその面積や体積を求める全3問！",
+    grade: "小6",
+    subject: "算数",
+    unit: "およその形と大きさ",
+    subUnit: "およその面積と体積（p.178〜182）",
+    tags: "文章題・活用,ランダム問題",
+    textbookRefs: "啓林p178-182"
+};
+
+if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+    };
+}
+</script>
+<style>
+    :root {
+        --c-bg: #ECFDF5;
+        --c-card: #FFFFFF;
+        --c-primary: #0D9488;
+        --c-primary-dark: #0F766E;
+        --c-primary-light: #CCFBF1;
+        --c-accent: #F59E0B;
+        --c-accent-light: #FEF3C7;
+        --c-success: #16A34A;
+        --c-success-light: #DCFCE7;
+        --c-danger: #DC2626;
+        --c-danger-light: #FEE2E2;
+        --c-text: #0F172A;
+        --c-muted: #475569;
+        --c-border: #99F6E4;
+        --font-main: 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    body {
+        font-family: var(--font-main);
+        background-color: var(--c-bg);
+        color: var(--c-text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 12px;
+        overflow-x: hidden;
+    }
+
+    .app-shell {
+        width: 100%;
+        max-width: 1080px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+    }
+
+    .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
+        color: #FFFFFF;
+        padding: 8px 16px;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+    }
+
+    .top-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .unit-badge {
+        background: rgba(255, 255, 255, 0.22);
+        border: 1.5px solid rgba(255, 255, 255, 0.45);
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+    }
+
+    .app-title {
+        font-size: 1.15rem;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+    }
+
+    .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .progress-dots {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .p-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.35);
+        border: 2px solid rgba(255, 255, 255, 0.7);
+        transition: all 0.2s;
+    }
+    .p-dot.active {
+        background: #FACC15;
+        border-color: #FEF08A;
+        transform: scale(1.2);
+    }
+    .p-dot.done {
+        background: #4ADE80;
+        border-color: #DCFCE7;
+    }
+
+    .point-btn {
+        background: #FEF3C7;
+        color: #92400E;
+        border: 2px solid #F59E0B;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-family: var(--font-main);
+        font-size: 0.82rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.15s;
+    }
+    .point-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .screen {
+        display: none;
+        flex-direction: column;
+        flex: 1;
+        gap: 10px;
+    }
+    .screen.active {
+        display: flex;
+    }
+
+    .start-card, .result-card {
+        background: var(--c-card);
+        border: 3px solid var(--c-border);
+        border-radius: 22px;
+        padding: 22px 24px;
+        box-shadow: 0 8px 24px rgba(13, 148, 136, 0.08);
+        text-align: center;
+        margin: auto 0;
+    }
+
+    .start-title {
+        font-size: 1.6rem;
+        font-weight: 900;
+        color: var(--c-primary-dark);
+        margin-bottom: 8px;
+    }
+
+    .start-sub {
+        font-size: 0.98rem;
+        color: var(--c-muted);
+        font-weight: 700;
+        margin-bottom: 14px;
+        line-height: 1.6;
+    }
+
+    .point-summary-box {
+        background: #F0FDFA;
+        border: 2px solid #99F6E4;
+        border-radius: 16px;
+        padding: 12px 14px;
+        max-width: 820px;
+        margin: 0 auto 16px;
+        text-align: center;
+        font-size: 0.94rem;
+        line-height: 1.75;
+        font-weight: 700;
+    }
+
+    .stats-bar {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+    .stat-chip {
+        background: #F8FAFC;
+        border: 2px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 6px 16px;
+        font-weight: 800;
+        font-size: 0.9rem;
+        color: var(--c-muted);
+    }
+    .stat-chip span {
+        color: var(--c-primary-dark);
+        font-size: 1.05rem;
+    }
+
+    .primary-btn {
+        background: linear-gradient(180deg, #0D9488 0%, #0F766E 100%);
+        color: #FFFFFF;
+        border: none;
+        border-bottom: 4px solid #115E59;
+        border-radius: 14px;
+        padding: 12px 34px;
+        font-family: var(--font-main);
+        font-size: 1.15rem;
+        font-weight: 900;
+        cursor: pointer;
+        transition: transform 0.1s;
+    }
+    .primary-btn:active {
+        transform: translateY(2px);
+        border-bottom-width: 2px;
+    }
+    .primary-btn:focus-visible {
+        outline: 3px solid var(--c-accent);
+        outline-offset: 2px;
+    }
+
+    .secondary-btn {
+        background: #F1F5F9;
+        color: var(--c-muted);
+        border: 2px solid #CBD5E1;
+        border-bottom-width: 4px;
+        border-radius: 14px;
+        padding: 11px 24px;
+        font-family: var(--font-main);
+        font-size: 1rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .play-grid {
+        display: grid;
+        grid-template-columns: 1.30fr 0.70fr;
+        gap: 12px;
+        flex: 1;
+        align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+        .play-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .left-pane, .right-pane {
+        background: var(--c-card);
+        border: 2.5px solid var(--c-border);
+        border-radius: 18px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.06);
+    }
+
+    .q-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .q-badge {
+        background: var(--c-primary);
+        color: #fff;
+        font-weight: 900;
+        font-size: 0.85rem;
+        padding: 3px 12px;
+        border-radius: 999px;
+    }
+
+    .q-cat {
+        background: #FEF3C7;
+        color: #B45309;
+        border: 1.5px solid #F59E0B;
+        font-weight: 800;
+        font-size: 0.8rem;
+        padding: 2px 10px;
+        border-radius: 8px;
+    }
+
+    .q-prompt {
+        font-size: 0.95rem;
+        font-weight: 800;
+        line-height: 1.6;
+        background: #F8FAFC;
+        border-left: 5px solid var(--c-primary);
+        padding: 8px 12px;
+        border-radius: 8px;
+        color: var(--c-text);
+    }
+
+    .svg-stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #FFFFFF;
+        border: 2px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 8px;
+        min-height: 235px;
+    }
+
+    .svg-stage svg {
+        width: 100%;
+        max-width: 550px;
+        height: auto;
+        max-height: 290px;
+        overflow: visible;
+    }
+
+    .steps-container {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        flex: 1;
+        justify-content: center;
+    }
+
+    .step-card {
+        border: 2.5px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 10px 13px;
+        background: #F8FAFC;
+        transition: all 0.15s;
+    }
+
+    .step-card.active {
+        border-color: var(--c-primary);
+        background: #F0FDFA;
+        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+
+    .step-card.correct {
+        border-color: var(--c-success);
+        background: #F0FDF4;
+    }
+
+    .step-card.wrong {
+        border-color: var(--c-danger);
+        background: #FEF2F2;
+    }
+
+    .step-label {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--c-muted);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.4;
+    }
+
+    .step-num-badge {
+        background: var(--c-primary);
+        color: #fff;
+        font-size: 0.74rem;
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+    .step-card.correct .step-num-badge {
+        background: var(--c-success);
+    }
+    .step-card.wrong .step-num-badge {
+        background: var(--c-danger);
+    }
+
+    .step-input-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 1rem;
+        font-weight: 900;
+    }
+
+    .num-input {
+        width: 92px;
+        height: 40px;
+        font-family: var(--font-main);
+        font-size: 1.15rem;
+        font-weight: 900;
+        text-align: center;
+        border: 2.5px solid #94A3B8;
+        border-radius: 10px;
+        background: #FFFFFF;
+        color: var(--c-text);
+        outline: none;
+        transition: all 0.12s;
+    }
+
+    .num-input.active-slot {
+        border-color: var(--c-accent);
+        background: #FFFBEB;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+    }
+
+    .num-input.correct-slot {
+        border-color: var(--c-success);
+        background: var(--c-success-light);
+        color: #14532D;
+    }
+
+    .num-input.wrong-slot {
+        border-color: var(--c-danger);
+        background: var(--c-danger-light);
+        color: #7F1D1D;
+    }
+
+    .feedback-box {
+        display: none;
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 0.88rem;
+        font-weight: 800;
+        line-height: 1.5;
+    }
+
+    .feedback-box.show {
+        display: block;
+    }
+
+    .feedback-box.ok {
+        background: var(--c-success-light);
+        border: 2px solid var(--c-success);
+        color: #14532D;
+    }
+
+    .feedback-box.ng {
+        background: var(--c-danger-light);
+        border: 2px solid var(--c-danger);
+        color: #7F1D1D;
+    }
+
+    .numpad-bar-box {
+        background: #FFFFFF;
+        border: 2.5px solid var(--c-border);
+        border-radius: 16px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        box-shadow: 0 3px 10px rgba(13, 148, 136, 0.06);
+    }
+
+    .numpad-grid {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        flex: 1;
+    }
+
+    .pad-btn {
+        flex: 1;
+        min-width: 42px;
+        height: 42px;
+        border: 2px solid #CBD5E1;
+        border-bottom-width: 4px;
+        border-radius: 10px;
+        background: #F8FAFC;
+        color: var(--c-text);
+        font-family: var(--font-main);
+        font-size: 1.15rem;
+        font-weight: 900;
+        cursor: pointer;
+        transition: transform 0.08s;
+    }
+    .pad-btn:active {
+        transform: translateY(2px);
+        border-bottom-width: 2px;
+    }
+    .pad-btn.fn {
+        flex: 1.5;
+        background: #FEE2E2;
+        border-color: #FCA5A5;
+        color: #991B1B;
+        font-size: 0.92rem;
+        min-width: 86px;
+        padding: 0 10px;
+        white-space: nowrap;
+    }
+
+    .action-row {
+        display: flex;
+        gap: 8px;
+    }
+
+    .check-btn, .next-btn {
+        height: 42px;
+        padding: 0 20px;
+        border: none;
+        border-radius: 12px;
+        font-family: var(--font-main);
+        font-size: 0.98rem;
+        font-weight: 900;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .check-btn {
+        background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+        color: #FFFFFF;
+        border-bottom: 4px solid #B45309;
+    }
+
+    .next-btn {
+        display: none;
+        background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
+        color: #FFFFFF;
+        border-bottom: 4px solid #166534;
+    }
+    .next-btn.show {
+        display: inline-block;
+    }
+
+    .kbd-hint {
+        font-size: 0.76rem;
+        color: var(--c-muted);
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 16px;
+    }
+    .modal-backdrop.show {
+        display: flex;
+    }
+    .modal-card {
+        background: #FFFFFF;
+        border: 3px solid var(--c-primary);
+        border-radius: 20px;
+        max-width: 580px;
+        width: 100%;
+        padding: 20px 24px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+        <div class="top-title-group">
+            <span class="unit-badge">小6算数｜およその形と大きさ</span>
+            <h1 class="app-title">およその面積と体積</h1>
+        </div>
+        <div class="top-actions">
+            <div class="progress-dots" id="progress-dots"></div>
+            <button type="button" class="point-btn" id="btn-open-point">💡 ポイント</button>
+        </div>
+    </header>
+
+    <!-- Start Screen -->
+    <section class="screen active" id="screen-start">
+        <div class="start-card">
+            <h2 class="start-title">🗾 およその面積と体積を求めよう！</h2>
+            <p class="start-sub">
+                湖や島、丸い池や切り株など、身のまわりの複雑な形も、<br>
+                今まで習った「基本の図形や立体」とみることで、およその大きさを計算できるよ！
+            </p>
+            <div class="point-summary-box">
+                <svg viewBox="0 0 780 165" style="width:100%; max-width:760px; height:auto; display:block; margin:0 auto;">
+                    <!-- カード1: 多角形とみる -->
+                    <g transform="translate(8, 6)">
+                        <rect x="0" y="0" width="244" height="152" rx="14" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.2"/>
+                        <rect x="10" y="10" width="224" height="26" rx="8" fill="#CCFBF1"/>
+                        <text x="122" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#0F766E">① 長方形・三角形・台形とみる</text>
+                        <!-- 実際のびわ湖＋三角形シルエット（縮小版） -->
+                        <g transform="translate(-26, 22) scale(0.52)">
+                            <path d="M 117.7 190.6 L 125.4 193.2 L 126.4 197.5 L 129.3 199.8 L 129.0 195.6 L 132.4 191.9 L 130.8 189.9 L 131.4 186.9 L 128.8 184.3 L 134.4 177.7 L 135.0 172.6 L 137.5 174.0 L 138.9 172.6 L 136.1 167.2 L 138.4 158.2 L 146.7 158.7 L 145.6 157.9 L 148.4 152.6 L 153.3 155.2 L 156.2 151.8 L 165.8 152.6 L 167.3 150.0 L 165.4 147.3 L 166.3 142.0 L 169.3 138.8 L 173.9 138.3 L 171.8 135.4 L 175.8 135.9 L 178.2 134.0 L 177.7 131.6 L 188.7 128.1 L 201.4 119.6 L 213.4 108.4 L 212.4 106.9 L 218.0 94.4 L 218.0 88.2 L 210.4 81.6 L 203.0 81.1 L 203.1 76.4 L 196.5 65.4 L 196.5 63.0 L 199.3 61.5 L 196.9 54.4 L 197.5 49.5 L 195.4 47.2 L 193.8 48.7 L 192.5 47.9 L 192.1 44.0 L 190.0 44.6 L 190.5 51.9 L 187.0 55.9 L 187.6 58.9 L 189.7 59.3 L 187.7 65.0 L 185.1 64.6 L 185.9 60.7 L 182.1 61.2 L 181.0 57.1 L 183.3 53.2 L 180.0 52.2 L 175.8 62.4 L 172.5 63.4 L 169.3 59.0 L 161.5 67.4 L 163.0 75.6 L 160.0 78.0 L 160.0 83.9 L 167.5 90.2 L 170.5 102.0 L 166.1 102.1 L 162.3 106.4 L 158.4 105.9 L 154.6 108.8 L 156.0 113.0 L 145.8 119.5 L 142.2 124.8 L 142.6 128.0 L 133.3 136.2 L 131.3 141.8 L 136.2 149.1 L 133.2 154.1 L 135.0 158.1 L 131.1 164.7 L 128.4 165.2 L 129.8 166.1 L 128.8 167.8 L 126.1 168.9 L 126.8 170.5 L 119.9 181.9 L 120.1 187.1 L 117.7 190.6 Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>
+                            <polygon points="190,44 120,196 219,113" fill="none" stroke="#DC2626" stroke-width="3.6" stroke-dasharray="7,5"/>
+                        </g>
+                        <text x="166" y="68" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">はみ出た所とたりない所が</text>
+                        <text x="166" y="88" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F766E">同じくらいになる</text>
+                        <text x="166" y="108" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">基本の図形でかこむ！</text>
+                        <text x="122" y="138" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569">長方形・三角形・台形の公式を使う</text>
+                    </g>
+
+                    <!-- カード2: 円とみる -->
+                    <g transform="translate(268, 6)">
+                        <rect x="0" y="0" width="244" height="152" rx="14" fill="#FFFFFF" stroke="#16A34A" stroke-width="2.2"/>
+                        <rect x="10" y="10" width="224" height="26" rx="8" fill="#DCFCE7"/>
+                        <text x="122" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#15803D">② 円とみて面積を求める</text>
+                        <!-- 池＋円シルエット -->
+                        <path d="M 68 54 Q 98 54 102 85 Q 98 116 68 118 Q 38 116 36 85 Q 38 54 68 54 Z" fill="#BBF7D0" stroke="#16A34A" stroke-width="1.5"/>
+                        <circle cx="69" cy="86" r="32" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="4,3"/>
+                        <text x="174" y="70" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">丸い池や花だんは</text>
+                        <text x="174" y="90" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">「円」とみて計算！</text>
+                        <text x="174" y="110" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">直径→半径に注意</text>
+                        <text x="122" y="138" text-anchor="middle" font-size="11" font-weight="900" fill="#15803D">半径 × 半径 × 3.14</text>
+                    </g>
+
+                    <!-- カード3: 立体とみる -->
+                    <g transform="translate(528, 6)">
+                        <rect x="0" y="0" width="244" height="152" rx="14" fill="#FFFFFF" stroke="#D97706" stroke-width="2.2"/>
+                        <rect x="10" y="10" width="224" height="26" rx="8" fill="#FEF3C7"/>
+                        <text x="122" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#B45309">③ 角柱・円柱とみて体積</text>
+                        <!-- 半透明マグカップ＋内側の円柱シルエット -->
+                        <path d="M 38 72 C 20 72, 20 100, 38 100" fill="none" stroke="#D97706" stroke-width="4.5" stroke-linecap="round" opacity="0.65"/>
+                        <path d="M 38 62 L 38 110 C 38 118, 98 118, 98 110 L 98 62" fill="#FDE68A" fill-opacity="0.45" stroke="#D97706" stroke-width="1.6"/>
+                        <ellipse cx="68" cy="62" rx="30" ry="9" fill="#FEF3C7" fill-opacity="0.65" stroke="#D97706" stroke-width="1.6"/>
+                        <!-- 内側の赤い点線円柱 -->
+                        <path d="M 43 62 L 43 104 A 25 7.5 0 0 0 93 104 L 93 62" fill="#BAE6FD" fill-opacity="0.45" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="3,2"/>
+                        <ellipse cx="68" cy="62" rx="25" ry="7.5" fill="#E0F2FE" fill-opacity="0.55" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="3,2"/>
+                        <text x="172" y="72" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">丸太やカップは</text>
+                        <text x="172" y="92" text-anchor="middle" font-size="11.5" font-weight="900" fill="#B45309">直方体・円柱とみる！</text>
+                        <text x="122" y="138" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">底面積 × 高さ</text>
+                    </g>
+                </svg>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-chip">クリア回数：<span id="stat-clears">0</span> 回</div>
+                <div class="stat-chip">ハイスコア：<span id="stat-highscore">0</span> 点</div>
+            </div>
+            <button type="button" class="primary-btn" id="btn-start">🚀 スタート！（全3問・Enter）</button>
+        </div>
+    </section>
+
+    <!-- Play Screen -->
+    <section class="screen" id="screen-play">
+        <div class="play-grid">
+            <div class="left-pane">
+                <div class="q-header">
+                    <span class="q-badge" id="q-badge">第 1 問 / 3</span>
+                    <span class="q-cat" id="q-cat">およその面積</span>
+                </div>
+                <div class="q-prompt" id="q-prompt"></div>
+                <div class="svg-stage" id="svg-stage"></div>
+            </div>
+
+            <div class="right-pane">
+                <div class="steps-container" id="steps-container"></div>
+                <div class="feedback-box" id="feedback-box"></div>
+            </div>
+        </div>
+
+        <div class="numpad-bar-box">
+            <div class="numpad-grid" id="numpad-bar">
+                <button type="button" class="pad-btn" data-key="1">1</button>
+                <button type="button" class="pad-btn" data-key="2">2</button>
+                <button type="button" class="pad-btn" data-key="3">3</button>
+                <button type="button" class="pad-btn" data-key="4">4</button>
+                <button type="button" class="pad-btn" data-key="5">5</button>
+                <button type="button" class="pad-btn" data-key="6">6</button>
+                <button type="button" class="pad-btn" data-key="7">7</button>
+                <button type="button" class="pad-btn" data-key="8">8</button>
+                <button type="button" class="pad-btn" data-key="9">9</button>
+                <button type="button" class="pad-btn" data-key="0">0</button>
+                <button type="button" class="pad-btn" data-key=".">.</button>
+                <button type="button" class="pad-btn fn" data-key="BS">⌫ 消す</button>
+            </div>
+            <div class="action-row">
+                <button type="button" class="check-btn" id="btn-check">⭕ 答え合わせ（Enter）</button>
+                <button type="button" class="next-btn" id="btn-next">つぎの問題へ ➔（Enter）</button>
+            </div>
+        </div>
+        <div class="kbd-hint">⌨️ 数字キーで入力 ／ 矢印キー・Tab・＋・ーでマスを移動 ／ Enterでつぎのマス・答え合わせ</div>
+    </section>
+
+    <!-- Result Screen -->
+    <section class="screen" id="screen-result">
+        <div class="result-card">
+            <h2 class="start-title" id="result-title">🎉 クリア！よくがんばったね！</h2>
+            <p class="start-sub" id="result-summary"></p>
+            <div class="stats-bar">
+                <div class="stat-chip">スコア：<span id="res-score">100</span> 点</div>
+                <div class="stat-chip">タイム：<span id="res-time">0</span> 秒</div>
+                <div class="stat-chip">ミス回数：<span id="res-miss">0</span> 回</div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                <button type="button" class="primary-btn" id="btn-retry">🔁 もういちど解く（Enter）</button>
+                <button type="button" class="secondary-btn" id="btn-finish">🚪 おわる</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Point Modal -->
+<div class="modal-backdrop" id="modal-point">
+    <div class="modal-card">
+        <h3 style="font-size:1.2rem; font-weight:900; color:var(--c-primary-dark); margin-bottom:10px;">💡 およその面積・体積のまとめ</h3>
+        <div style="font-size:0.93rem; line-height:1.75; font-weight:700; color:var(--c-text); margin-bottom:16px;">
+            <p><strong>① およその面積（多角形とみる）：</strong><br>
+            ・長方形の面積 ＝ たて × 横<br>
+            ・三角形の面積 ＝ 底辺 × 高さ ÷ 2<br>
+            ・台形の面積 ＝（上底 ＋ 下底）× 高さ ÷ 2</p>
+            <p style="margin-top:8px;"><strong>② およその面積（円とみる）：</strong><br>
+            ・円の面積 ＝ 半径 × 半径 × 3.14（※図に直径が書かれているときは 2 でわって半径にしよう！）</p>
+            <p style="margin-top:8px;"><strong>③ およその体積（角柱・円柱とみる）：</strong><br>
+            ・角柱・円柱の体積 ＝ 底面積 × 高さ</p>
+        </div>
+        <div style="text-align:center;">
+            <button type="button" class="primary-btn" id="btn-close-point" style="padding:8px 28px; font-size:1rem;">とじる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const TOTAL_QUESTIONS = 3;
+    const LOCAL_STATS_KEY = 'sansu6_178_oyoso_stats_v1';
+
+    let questions = [];
+    let currentIdx = 0;
+    let mistakeCount = 0;
+    let hasMistakeInQ = false;
+    let isAnswered = false;
+
+    let stepDefs = [];
+    let slotDefs = [];
+    let stepValues = [];
+    let wrongFlags = [];
+    let correctFlags = [];
+    let activeSlotIdx = 0;
+
+    function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function normalizeNum(str) {
+        return String(str)
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+            .replace(/[．。]/g, '.')
+            .replace(/[^0-9.]/g, '');
+    }
+
+    function generateQuestions() {
+        const list = [];
+
+        // 第1問: 実在する日本の湖や島の形（OpenStreetMap実測ポリゴン）を「三角形」または「台形」とみておよその面積を求める（p.178〜179）
+        // ※はみ出た部分と内側のたりないすき間が同じ面積になるよう設計し、斜辺の長さ（ダミー情報）も図に入れて底辺・高さを読み取らせる
+        const q1Pool = [
+            {
+                shapeKind: 'triangle',
+                placeKey: 'biwa',
+                isIsland: false,
+                placeName: 'びわ湖（日本最大の湖）',
+                shortName: 'びわ湖',
+                shapeName: '三角形',
+                unit: 'km',
+                areaUnit: 'km²',
+                base: 64,
+                height: 20,
+                slant: 48,
+                ansArea: 640,
+                realNote: '（実際のびわ湖の面積は約670km²で、三角形とみることでおよその広さがわかります！）'
+            },
+            {
+                shapeKind: 'triangle',
+                placeKey: 'awaji',
+                isIsland: true,
+                placeName: 'あわじ島（兵庫県）',
+                shortName: 'あわじ島',
+                shapeName: '三角形',
+                unit: 'km',
+                areaUnit: 'km²',
+                base: 50,
+                height: 24,
+                slant: 30,
+                ansArea: 600,
+                realNote: '（実際のあわじ島の面積は約592km²で、とても近い値になります！）'
+            },
+            {
+                shapeKind: 'trapezoid',
+                placeKey: 'inawashiro',
+                isIsland: false,
+                placeName: 'いなわしろ湖（福島県）',
+                shortName: 'いなわしろ湖',
+                shapeName: '台形',
+                unit: 'km',
+                areaUnit: 'km²',
+                topBase: 7,
+                bottomBase: 9,
+                height: 13,
+                slant: 14,
+                ansArea: 104,
+                realNote: '（実際のいなわしろ湖の面積は約103km²で、ほぼぴったりの値になります！）'
+            },
+            {
+                shapeKind: 'trapezoid',
+                placeKey: 'saroma',
+                isIsland: false,
+                placeName: 'サロマ湖（北海道）',
+                shortName: 'サロマ湖',
+                shapeName: '台形',
+                unit: 'km',
+                areaUnit: 'km²',
+                topBase: 12,
+                bottomBase: 26,
+                height: 8,
+                slant: 11,
+                ansArea: 152,
+                realNote: '（実際のサロマ湖の面積も約152km²で、ぴったりの値になります！）'
+            }
+        ];
+        const p1 = pickRandom(q1Pool);
+        if (p1.shapeKind === 'triangle') {
+            list.push({
+                type: 'approx_poly',
+                cat: '① およその面積（三角形とみる）',
+                prompt: `図の「<strong>${p1.placeName}</strong>」を、赤い点線の<strong>三角形</strong>とみて、およその面積を求めましょう。（必要な長さを図から選んで計算しよう）`,
+                data: p1,
+                steps: [
+                    {
+                        label: `三角形の「底辺」と、それに垂直な「高さ」はそれぞれ何${p1.unit}ですか？`,
+                        kind: 'sentence',
+                        segments: [
+                            '底辺 ＝',
+                            { ans: String(p1.base), swapGroup: 'tri_bh' },
+                            p1.unit,
+                            '\n',
+                            '高さ ＝',
+                            { ans: String(p1.height), swapGroup: 'tri_bh' },
+                            p1.unit
+                        ]
+                    },
+                    {
+                        label: `${p1.shortName}のおよその面積は何${p1.areaUnit}ですか？`,
+                        kind: 'num',
+                        prefix: 'およその面積 ＝',
+                        suffix: p1.areaUnit,
+                        ans: String(p1.ansArea)
+                    }
+                ],
+                explain: `斜めの辺 ${p1.slant}${p1.unit} は使わず、垂直に交わる底辺 <strong>${p1.base}${p1.unit}</strong> と高さ <strong>${p1.height}${p1.unit}</strong> を使います。${p1.base} × ${p1.height} ÷ 2 ＝ <strong>約${p1.ansArea}${p1.areaUnit}</strong> です！${p1.realNote}`
+            });
+        } else {
+            list.push({
+                type: 'approx_poly',
+                cat: '① およその面積（台形とみる）',
+                prompt: `図の「<strong>${p1.placeName}</strong>」を、赤い点線の<strong>台形</strong>とみて、およその面積を求めましょう。（必要な長さを図から選んで計算しよう）`,
+                data: p1,
+                steps: [
+                    {
+                        label: `台形の「上底＋下底」の和と、垂直な「高さ」はそれぞれ何${p1.unit}ですか？`,
+                        kind: 'sentence',
+                        segments: [
+                            '上底＋下底 ＝',
+                            { ans: String(p1.topBase + p1.bottomBase) },
+                            p1.unit,
+                            '\n',
+                            '高さ ＝',
+                            { ans: String(p1.height) },
+                            p1.unit
+                        ]
+                    },
+                    {
+                        label: `${p1.shortName}のおよその面積は何${p1.areaUnit}ですか？`,
+                        kind: 'num',
+                        prefix: 'およその面積 ＝',
+                        suffix: p1.areaUnit,
+                        ans: String(p1.ansArea)
+                    }
+                ],
+                explain: `平行な上底 ${p1.topBase}${p1.unit} と下底 ${p1.bottomBase}${p1.unit} をたすと <strong>${p1.topBase + p1.bottomBase}${p1.unit}</strong>、垂直な高さは <strong>${p1.height}${p1.unit}</strong> です。（${p1.topBase}＋${p1.bottomBase}）× ${p1.height} ÷ 2 ＝ <strong>約${p1.ansArea}${p1.areaUnit}</strong> です！${p1.realNote}`
+            });
+        }
+
+        // 第2問: 実在する丸い湖（OpenStreetMap実測ポリゴン）や切り株の形を「円」とみておよその面積を求める（p.180）
+        const q2Pool = [
+            {
+                placeKey: 'toya',
+                itemName: 'とうや湖（北海道）',
+                shortName: 'とうや湖',
+                isLake: true,
+                unit: 'km',
+                areaUnit: 'km²',
+                diameter: 10,
+                radius: 5,
+                ansArea: 78.5,
+                realNote: '（実際のとうや湖の面積は約71km²です！）'
+            },
+            {
+                placeKey: 'ikeda',
+                itemName: 'いけだ湖（九州の丸い湖）',
+                shortName: 'いけだ湖',
+                isLake: true,
+                unit: 'km',
+                areaUnit: 'km²',
+                diameter: 4,
+                radius: 2,
+                ansArea: 12.56,
+                realNote: '（実際のいけだ湖の面積は約11km²です！）'
+            },
+            {
+                placeKey: 'stump',
+                itemName: '切り株の断面',
+                shortName: '切り株の断面',
+                isLake: false,
+                unit: 'cm',
+                areaUnit: 'cm²',
+                diameter: 40,
+                radius: 20,
+                ansArea: 1256,
+                realNote: ''
+            }
+        ];
+        const p2 = pickRandom(q2Pool);
+        list.push({
+            type: 'approx_circle',
+            cat: '② およその面積（円とみる）',
+            prompt: `図の「<strong>${p2.itemName}</strong>」を、赤い点線の<strong>円</strong>とみて、およその面積を求めましょう。（円周率は 3.14 とします）`,
+            data: p2,
+            steps: [
+                {
+                    label: `この円の「半径」は何${p2.unit}ですか？`,
+                    kind: 'num',
+                    prefix: '半径 ＝',
+                    suffix: p2.unit,
+                    ans: String(p2.radius)
+                },
+                {
+                    label: `${p2.shortName}のおよその面積は何${p2.areaUnit}ですか？`,
+                    kind: 'num',
+                    prefix: 'およその面積 ＝',
+                    suffix: p2.areaUnit,
+                    ans: String(p2.ansArea)
+                }
+            ],
+            explain: `直径が ${p2.diameter}${p2.unit} なので、半径は ${p2.diameter} ÷ 2 ＝ <strong>${p2.radius}${p2.unit}</strong> です。円の面積の公式より ${p2.radius} × ${p2.radius} × 3.14 ＝ <strong>約${p2.ansArea}${p2.areaUnit}</strong> になります！${p2.realNote}`
+        });
+
+        // 第3問: 身のまわりの立体を「直方体」または「円柱」とみておよその体積を求める（p.181〜182）
+        const q3Pool = [
+            {
+                solidKind: 'cylinder',
+                itemKey: 'log',
+                itemName: '丸太',
+                solidName: '円柱',
+                unit: 'cm',
+                areaUnit: 'cm²',
+                volUnit: 'cm³',
+                diameter: 20,
+                radius: 10,
+                height: 50,
+                baseArea: 314,
+                ansVol: 15700
+            },
+            {
+                solidKind: 'cylinder',
+                itemKey: 'mug',
+                itemName: 'マグカップ（内側）',
+                solidName: '円柱',
+                unit: 'cm',
+                areaUnit: 'cm²',
+                volUnit: 'cm³',
+                diameter: 10,
+                radius: 5,
+                height: 8,
+                baseArea: 78.5,
+                ansVol: 628
+            },
+            {
+                solidKind: 'cuboid',
+                itemKey: 'vaulting_box',
+                itemName: '跳び箱の1段目',
+                solidName: '直方体',
+                unit: 'cm',
+                areaUnit: 'cm²',
+                volUnit: 'cm³',
+                depth: 40,
+                width: 80,
+                height: 30,
+                baseArea: 3200,
+                ansVol: 96000
+            },
+            {
+                solidKind: 'cuboid',
+                itemKey: 'rock',
+                itemName: '岩石ブロック',
+                solidName: '直方体',
+                unit: 'm',
+                areaUnit: 'm²',
+                volUnit: 'm³',
+                depth: 3,
+                width: 5,
+                height: 2,
+                baseArea: 15,
+                ansVol: 30
+            }
+        ];
+        const p3 = pickRandom(q3Pool);
+        list.push({
+            type: 'approx_solid',
+            cat: `③ およその体積（${p3.solidName}とみる）`,
+            prompt: `図の「${p3.itemName}」を、赤い点線の<strong>${p3.solidName}</strong>とみて、およその体積を求めましょう。${p3.solidKind === 'cylinder' ? '（円周率は 3.14 とします）' : ''}`,
+            data: p3,
+            steps: [
+                {
+                    label: `${p3.solidName}の「底面積」は何${p3.areaUnit}ですか？`,
+                    kind: 'num',
+                    prefix: '底面積 ＝',
+                    suffix: p3.areaUnit,
+                    ans: String(p3.baseArea)
+                },
+                {
+                    label: `${p3.itemName}のおよその体積は何${p3.volUnit}ですか？`,
+                    kind: 'num',
+                    prefix: 'およその体積 ＝',
+                    suffix: p3.volUnit,
+                    ans: String(p3.ansVol)
+                }
+            ],
+            explain: p3.solidKind === 'cylinder'
+                ? `半径は ${p3.diameter}÷2＝${p3.radius}${p3.unit} なので、底面積は ${p3.radius}×${p3.radius}×3.14＝<strong>${p3.baseArea}${p3.areaUnit}</strong> です。高さ ${p3.height}${p3.unit} をかけて、体積は ${p3.baseArea}×${p3.height}＝<strong>約${p3.ansVol}${p3.volUnit}</strong> です！`
+                : `底面積は ${p3.depth}×${p3.width}＝<strong>${p3.baseArea}${p3.areaUnit}</strong> です。高さ ${p3.height}${p3.unit} をかけて、体積は ${p3.baseArea}×${p3.height}＝<strong>約${p3.ansVol}${p3.volUnit}</strong> です！`
+        });
+
+        return list;
+    }
+
+    function renderSvg(q) {
+        const stage = document.getElementById('svg-stage');
+        const d = q.data;
+        const showHint = hasMistakeInQ || isAnswered;
+
+        if (q.type === 'approx_poly') {
+            if (d.shapeKind === 'triangle') {
+                const uB = stepValues[0] || '？';
+                const uH = stepValues[1] || '？';
+                const uArea = stepValues[2] || '？';
+
+                const isBiwa = d.placeKey === 'biwa';
+                const fillCol = d.isIsland ? '#BBF7D0' : '#BAE6FD';
+                const strokeCol = d.isIsland ? '#16A34A' : '#0284C7';
+                const textCol = d.isIsland ? '#14532D' : '#0369A1';
+
+                // OpenStreetMap実測ポリゴン（びわ湖91頂点・あわじ島74頂点）
+                // ※赤い点線の三角形から「外側にはみ出た面積」と「内側のたりないすき間の面積」がほぼ等しくなるよう設計
+                const silhouettePath = isBiwa
+                    ? 'M 117.7 190.6 L 125.4 193.2 L 126.4 197.5 L 129.3 199.8 L 129.0 195.6 L 132.4 191.9 L 130.8 189.9 L 131.4 186.9 L 128.8 184.3 L 134.4 177.7 L 135.0 172.6 L 137.5 174.0 L 138.9 172.6 L 136.1 167.2 L 138.4 158.2 L 146.7 158.7 L 145.6 157.9 L 148.4 152.6 L 153.3 155.2 L 156.2 151.8 L 165.8 152.6 L 167.3 150.0 L 165.4 147.3 L 166.3 142.0 L 169.3 138.8 L 173.9 138.3 L 171.8 135.4 L 175.8 135.9 L 178.2 134.0 L 177.7 131.6 L 188.7 128.1 L 201.4 119.6 L 213.4 108.4 L 212.4 106.9 L 218.0 94.4 L 218.0 88.2 L 210.4 81.6 L 203.0 81.1 L 203.1 76.4 L 196.5 65.4 L 196.5 63.0 L 199.3 61.5 L 196.9 54.4 L 197.5 49.5 L 195.4 47.2 L 193.8 48.7 L 192.5 47.9 L 192.1 44.0 L 190.0 44.6 L 190.5 51.9 L 187.0 55.9 L 187.6 58.9 L 189.7 59.3 L 187.7 65.0 L 185.1 64.6 L 185.9 60.7 L 182.1 61.2 L 181.0 57.1 L 183.3 53.2 L 180.0 52.2 L 175.8 62.4 L 172.5 63.4 L 169.3 59.0 L 161.5 67.4 L 163.0 75.6 L 160.0 78.0 L 160.0 83.9 L 167.5 90.2 L 170.5 102.0 L 166.1 102.1 L 162.3 106.4 L 158.4 105.9 L 154.6 108.8 L 156.0 113.0 L 145.8 119.5 L 142.2 124.8 L 142.6 128.0 L 133.3 136.2 L 131.3 141.8 L 136.2 149.1 L 133.2 154.1 L 135.0 158.1 L 131.1 164.7 L 128.4 165.2 L 129.8 166.1 L 128.8 167.8 L 126.1 168.9 L 126.8 170.5 L 119.9 181.9 L 120.1 187.1 L 117.7 190.6 Z'
+                    : 'M 112.1 160.2 L 114.8 161.9 L 113.7 167.8 L 117.2 168.6 L 118.7 173.8 L 113.3 179.2 L 120.2 176.5 L 124.4 176.7 L 126.3 179.0 L 128.2 175.1 L 132.7 173.9 L 132.4 178.9 L 129.1 179.4 L 125.9 186.1 L 126.2 187.8 L 131.2 188.4 L 135.0 191.4 L 135.1 198.0 L 148.6 193.8 L 156.1 194.0 L 169.8 182.8 L 185.6 175.1 L 201.6 169.9 L 202.6 166.1 L 200.8 167.3 L 199.1 158.1 L 192.0 153.1 L 190.3 144.0 L 187.2 143.0 L 187.1 140.8 L 185.2 140.9 L 186.4 139.7 L 184.1 138.9 L 185.5 130.8 L 184.7 114.6 L 190.1 106.3 L 198.8 98.2 L 203.7 89.4 L 212.1 81.3 L 215.8 66.7 L 220.2 63.7 L 223.9 57.8 L 223.0 52.8 L 221.4 52.8 L 217.1 46.0 L 208.8 50.0 L 196.7 67.5 L 192.7 68.5 L 190.1 72.3 L 185.5 74.9 L 182.3 74.0 L 178.6 78.9 L 179.4 76.2 L 168.5 95.7 L 166.0 97.7 L 161.6 96.5 L 155.3 103.8 L 150.8 116.2 L 149.5 116.8 L 149.1 114.7 L 148.5 115.9 L 145.5 125.5 L 142.4 126.8 L 140.8 129.9 L 135.1 146.4 L 133.5 145.9 L 135.0 146.9 L 132.9 147.5 L 133.2 145.7 L 131.7 148.6 L 127.9 150.1 L 122.1 146.5 L 114.5 158.9 L 112.1 160.2 Z';
+
+                const triPts = isBiwa ? '190,44 120,196 219,113' : '220,48 111,165 200,184';
+                const hx1 = isBiwa ? 168.9 : 142.8;
+                const hy1 = isBiwa ? 89.9 : 130.8;
+                const hx2 = isBiwa ? 219.0 : 200.0;
+                const hy2 = isBiwa ? 113.0 : 184.0;
+                const rightAnglePts = isBiwa
+                    ? '165.1,98.1 173.3,101.8 177.0,93.7'
+                    : '136.7,137.4 143.3,143.5 149.4,136.9';
+                const nameX = isBiwa ? 182 : 178;
+                const nameY = isBiwa ? 82 : 132;
+                const baseLabelX = isBiwa ? 74 : 84;
+                const baseLabelY = isBiwa ? 104 : 82;
+                const hLabelX = isBiwa ? 222 : 146;
+                const hLabelY = isBiwa ? 78 : 144;
+                const slantX = isBiwa ? 174 : 132;
+                const slantY = isBiwa ? 164 : 196;
+
+                stage.innerHTML = `
+                    <svg viewBox="0 0 530 260" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="6" width="518" height="248" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+
+                        <!-- 背景グリッド -->
+                        <g stroke="#E2E8F0" stroke-width="1">
+                            <line x1="40" y1="50" x2="320" y2="50"/>
+                            <line x1="40" y1="90" x2="320" y2="90"/>
+                            <line x1="40" y1="130" x2="320" y2="130"/>
+                            <line x1="40" y1="170" x2="320" y2="170"/>
+                            <line x1="40" y1="210" x2="320" y2="210"/>
+                            <line x1="70" y1="35" x2="70" y2="225"/>
+                            <line x1="120" y1="35" x2="120" y2="225"/>
+                            <line x1="170" y1="35" x2="170" y2="225"/>
+                            <line x1="220" y1="35" x2="220" y2="225"/>
+                            <line x1="270" y1="35" x2="270" y2="225"/>
+                        </g>
+
+                        <!-- 湖・島の実測ポリゴンシルエット -->
+                        <path d="${silhouettePath}"
+                              fill="${fillCol}" fill-opacity="0.80" stroke="${strokeCol}" stroke-width="2.0" stroke-linejoin="round"/>
+                        <text x="${nameX}" y="${nameY}" text-anchor="middle" font-size="12.5" font-weight="900" fill="${textCol}">${d.shortName}</text>
+
+                        <!-- 赤い点線の基本図形（三角形） -->
+                        <polygon points="${triPts}" fill="none" stroke="#DC2626" stroke-width="2.6" stroke-dasharray="6,4"/>
+
+                        <!-- 高さ（垂線） -->
+                        <line x1="${hx1}" y1="${hy1}" x2="${hx2}" y2="${hy2}" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="4,3"/>
+                        <!-- 直角マーク -->
+                        <polyline points="${rightAnglePts}" fill="none" stroke="#16A34A" stroke-width="1.8"/>
+
+                        <!-- 寸法ラベル -->
+                        <rect x="${baseLabelX}" y="${baseLabelY}" width="64" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.3"/>
+                        <text x="${baseLabelX + 32}" y="${baseLabelY + 15}" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">${d.base}${d.unit}</text>
+
+                        <rect x="${hLabelX}" y="${hLabelY}" width="58" height="22" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.3"/>
+                        <text x="${hLabelX + 29}" y="${hLabelY + 15}" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">${d.height}${d.unit}</text>
+
+                        <!-- ダミー（斜辺） -->
+                        <rect x="${slantX}" y="${slantY}" width="62" height="22" rx="5" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2"/>
+                        <text x="${slantX + 31}" y="${slantY + 15}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">${d.slant}${d.unit}</text>
+
+                        <!-- 右側：まとめカード -->
+                        <rect x="330" y="36" width="182" height="172" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+                        <rect x="340" y="46" width="162" height="26" rx="6" fill="#CCFBF1"/>
+                        <text x="421" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#0F766E">見立てた図形：三角形</text>
+
+                        <text x="421" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">底辺： ${uB} ${d.unit}</text>
+                        <text x="421" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">高さ： ${uH} ${d.unit}</text>
+
+                        <rect x="342" y="140" width="158" height="54" rx="8" fill="#FEF9C3" stroke="#D97706" stroke-width="1.5"/>
+                        <text x="421" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">${d.shortName}のおよその面積</text>
+                        <text x="421" y="182" text-anchor="middle" font-size="13.5" font-weight="900" fill="#B45309">約 ${uArea} ${d.areaUnit}</text>
+
+                        ${showHint ? `
+                            <rect x="35" y="228" width="460" height="20" rx="5" fill="#FEF9C3" stroke="#F59E0B" stroke-width="1.4"/>
+                            <text x="265" y="242" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">ヒント：三角形の面積 ＝ 底辺（${d.base}）× 高さ（${d.height}）÷ 2 で計算しよう！</text>
+                        ` : ''}
+                    </svg>
+                `;
+            } else {
+                const uSum = stepValues[0] || '？';
+                const uH = stepValues[1] || '？';
+                const uArea = stepValues[2] || '？';
+
+                // OpenStreetMap実測ポリゴン：いなわしろ湖（81頂点）と サロマ湖（77頂点）
+                // ※赤い点線の台形から外側にはみ出た面積と、内側のたりないすき間の面積がほぼ等しくなるよう設計
+                const isTall = d.placeKey === 'inawashiro';
+                const silhouettePath = isTall
+                    ? 'M 103.8 87.6 L 106.5 89.5 L 105.0 91.7 L 106.5 96.6 L 110.6 98.5 L 111.1 103.6 L 116.0 106.0 L 114.0 110.5 L 116.3 115.0 L 115.2 118.4 L 115.0 116.2 L 114.1 117.0 L 114.6 120.4 L 120.0 121.1 L 123.7 117.1 L 123.7 114.2 L 126.0 113.4 L 126.1 122.6 L 130.7 126.2 L 130.6 142.6 L 141.2 155.6 L 143.6 156.2 L 146.4 154.5 L 146.1 159.3 L 149.4 160.2 L 151.4 163.1 L 149.6 167.4 L 152.9 179.4 L 159.2 182.7 L 159.3 188.6 L 177.2 189.7 L 178.5 191.5 L 177.7 192.8 L 177.3 190.9 L 176.3 195.0 L 178.1 196.8 L 181.2 194.9 L 180.0 192.5 L 182.0 193.7 L 187.4 191.4 L 189.6 193.6 L 189.8 196.9 L 196.7 197.0 L 209.3 187.0 L 219.8 175.6 L 230.7 155.0 L 228.6 146.9 L 232.2 136.7 L 225.5 120.6 L 230.5 114.2 L 231.8 106.5 L 224.3 102.5 L 220.9 91.3 L 216.3 91.5 L 219.6 93.0 L 216.0 93.3 L 209.6 89.3 L 197.7 87.9 L 190.9 82.6 L 195.4 69.2 L 191.2 58.1 L 164.3 55.0 L 156.7 55.4 L 155.6 56.9 L 146.8 56.4 L 139.6 60.0 L 140.7 60.4 L 136.8 64.4 L 131.4 66.4 L 128.3 75.1 L 124.0 76.3 L 120.3 75.1 L 117.5 81.1 L 114.3 81.4 L 109.2 74.8 L 108.7 76.1 L 107.0 74.7 L 105.9 77.6 L 108.1 80.3 L 106.7 80.3 L 103.8 87.6 Z'
+                    : 'M 78.0 97.8 L 78.4 99.9 L 81.4 100.2 L 87.2 110.2 L 93.4 113.1 L 97.2 117.7 L 98.5 116.5 L 97.8 124.2 L 101.2 124.5 L 99.7 125.4 L 99.9 130.8 L 106.7 137.9 L 105.6 145.5 L 108.9 153.6 L 113.0 157.3 L 112.6 145.4 L 120.6 145.9 L 125.3 149.9 L 123.9 159.4 L 126.6 162.1 L 134.2 154.9 L 134.7 158.8 L 137.4 159.9 L 137.7 162.1 L 146.1 163.8 L 148.3 163.0 L 148.1 161.3 L 150.9 161.9 L 149.5 163.3 L 151.5 162.8 L 167.6 154.8 L 186.4 161.9 L 193.4 161.0 L 204.8 153.7 L 205.4 154.9 L 202.0 156.6 L 202.9 162.0 L 207.4 165.6 L 214.4 167.0 L 213.8 165.7 L 215.1 169.7 L 219.6 171.2 L 224.9 167.8 L 231.4 158.0 L 236.8 137.3 L 239.3 135.9 L 241.0 137.3 L 238.8 138.2 L 243.3 137.6 L 244.5 139.2 L 246.9 137.8 L 258.0 138.3 L 235.2 133.8 L 232.1 134.5 L 234.4 136.4 L 236.5 135.6 L 233.2 140.0 L 230.5 135.3 L 214.0 128.2 L 214.5 126.6 L 213.5 128.1 L 204.6 129.8 L 176.7 116.7 L 146.9 106.1 L 140.7 105.5 L 141.0 103.6 L 127.5 98.5 L 118.1 97.3 L 115.2 99.7 L 114.6 97.1 L 109.7 98.2 L 103.7 91.9 L 88.2 92.3 L 86.5 89.0 L 84.2 88.8 L 81.0 91.1 L 78.0 97.8 Z';
+                const trapPts = isTall
+                    ? '124,62 205,62 231,188 127,188'
+                    : '94,97 162,97 234,161 102,161';
+                const hx = isTall ? 132 : 106;
+                const hy1 = isTall ? 62 : 97;
+                const hy2 = isTall ? 188 : 161;
+                const topLabelY = isTall ? 32 : 66;
+                const botLabelY = isTall ? 196 : 172;
+                const hLabelX = isTall ? 68 : 44;
+                const slantX = isTall ? 232 : 218;
+
+                stage.innerHTML = `
+                    <svg viewBox="0 0 530 260" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="6" width="518" height="248" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+
+                        <!-- 背景グリッド -->
+                        <g stroke="#E2E8F0" stroke-width="1">
+                            <line x1="40" y1="54" x2="320" y2="54"/>
+                            <line x1="40" y1="94" x2="320" y2="94"/>
+                            <line x1="40" y1="134" x2="320" y2="134"/>
+                            <line x1="40" y1="174" x2="320" y2="174"/>
+                            <line x1="40" y1="214" x2="320" y2="214"/>
+                            <line x1="70" y1="35" x2="70" y2="225"/>
+                            <line x1="120" y1="35" x2="120" y2="225"/>
+                            <line x1="170" y1="35" x2="170" y2="225"/>
+                            <line x1="220" y1="35" x2="220" y2="225"/>
+                            <line x1="270" y1="35" x2="270" y2="225"/>
+                        </g>
+
+                        <!-- 湖の実測ポリゴンシルエット -->
+                        <path d="${silhouettePath}"
+                              fill="#BAE6FD" fill-opacity="0.80" stroke="#0284C7" stroke-width="2.0" stroke-linejoin="round"/>
+                        <text x="${isTall ? 176 : 158}" y="${isTall ? 132 : 140}" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">${d.shortName}</text>
+
+                        <!-- 赤い点線の基本図形（台形） -->
+                        <polygon points="${trapPts}" fill="none" stroke="#DC2626" stroke-width="2.6" stroke-dasharray="6,4"/>
+
+                        <!-- 高さ（垂線） -->
+                        <line x1="${hx}" y1="${hy1}" x2="${hx}" y2="${hy2}" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="4,3"/>
+                        <polyline points="${hx},${hy2 - 10} ${hx + 10},${hy2 - 10} ${hx + 10},${hy2}" fill="none" stroke="#16A34A" stroke-width="1.8"/>
+
+                        <!-- 寸法ラベル -->
+                        <rect x="${isTall ? 136 : 100}" y="${topLabelY}" width="60" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.3"/>
+                        <text x="${isTall ? 166 : 130}" y="${topLabelY + 15}" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">${d.topBase}${d.unit}</text>
+
+                        <rect x="136" y="${botLabelY}" width="64" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.3"/>
+                        <text x="168" y="${botLabelY + 15}" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">${d.bottomBase}${d.unit}</text>
+
+                        <rect x="${hLabelX}" y="118" width="58" height="22" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.3"/>
+                        <text x="${hLabelX + 29}" y="133" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">${d.height}${d.unit}</text>
+
+                        <!-- ダミー（斜辺） -->
+                        <rect x="${slantX}" y="106" width="60" height="22" rx="5" fill="#F1F5F9" stroke="#64748B" stroke-width="1.2"/>
+                        <text x="${slantX + 30}" y="121" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">${d.slant}${d.unit}</text>
+
+                        <!-- 右側：まとめカード -->
+                        <rect x="330" y="36" width="182" height="172" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+                        <rect x="340" y="46" width="162" height="26" rx="6" fill="#CCFBF1"/>
+                        <text x="421" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#0F766E">見立てた図形：台形</text>
+
+                        <text x="421" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">上底＋下底： ${uSum} ${d.unit}</text>
+                        <text x="421" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">高さ： ${uH} ${d.unit}</text>
+
+                        <rect x="342" y="140" width="158" height="54" rx="8" fill="#FEF9C3" stroke="#D97706" stroke-width="1.5"/>
+                        <text x="421" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">${d.shortName}のおよその面積</text>
+                        <text x="421" y="182" text-anchor="middle" font-size="13.5" font-weight="900" fill="#B45309">約 ${uArea} ${d.areaUnit}</text>
+
+                        ${showHint ? `
+                            <rect x="35" y="228" width="460" height="20" rx="5" fill="#FEF9C3" stroke="#F59E0B" stroke-width="1.4"/>
+                            <text x="265" y="242" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">ヒント：台形の面積 ＝（${d.topBase}＋${d.bottomBase}）× ${d.height} ÷ 2 で計算しよう！</text>
+                        ` : ''}
+                    </svg>
+                `;
+            }
+        } else if (q.type === 'approx_circle') {
+            const uR = stepValues[0] || '？';
+            const uArea = stepValues[1] || '？';
+            const fillCol = d.isLake ? '#BAE6FD' : '#FDE68A';
+            const strokeCol = d.isLake ? '#0284C7' : '#D97706';
+            const textCol = d.isLake ? '#0369A1' : '#92400E';
+
+            // OpenStreetMap実測ポリゴン：とうや湖（74頂点）・いけだ湖（45頂点）
+            const circleSilhouette = d.placeKey === 'toya'
+                ? 'M 95.0 141.9 L 99.3 148.5 L 99.6 154.2 L 105.8 172.7 L 106.1 180.5 L 109.1 183.2 L 114.5 180.6 L 113.1 182.3 L 114.1 185.6 L 118.7 189.5 L 135.7 188.2 L 139.3 190.5 L 145.7 189.2 L 156.0 192.0 L 160.1 195.0 L 157.0 199.8 L 160.3 195.1 L 172.6 203.6 L 176.9 201.8 L 191.6 201.6 L 194.3 197.8 L 194.6 193.4 L 198.1 190.5 L 202.9 193.5 L 203.7 190.7 L 205.9 190.3 L 207.7 187.4 L 207.6 184.8 L 210.8 184.4 L 211.3 180.6 L 221.5 179.5 L 227.0 164.7 L 232.5 161.6 L 239.2 152.2 L 244.4 141.5 L 245.0 132.3 L 242.4 121.7 L 237.4 119.9 L 232.6 109.6 L 224.4 105.4 L 222.6 96.5 L 215.3 88.0 L 208.9 85.5 L 203.3 76.7 L 199.2 76.5 L 194.7 72.8 L 191.4 72.6 L 187.8 68.5 L 183.0 67.6 L 180.1 69.1 L 177.2 74.4 L 171.3 78.0 L 164.3 77.9 L 159.6 74.6 L 156.7 69.7 L 151.5 69.1 L 147.9 66.4 L 139.4 71.8 L 135.5 77.2 L 137.4 79.6 L 133.8 80.1 L 129.5 85.0 L 128.7 97.2 L 126.7 96.7 L 125.8 99.4 L 120.1 102.0 L 118.0 109.3 L 114.2 108.8 L 111.3 111.7 L 110.9 121.5 L 106.7 121.3 L 97.0 128.0 L 95.3 131.8 L 95.0 141.9 Z'
+                : (d.placeKey === 'ikeda'
+                    ? 'M 95.0 114.5 L 99.1 123.9 L 114.7 127.0 L 114.6 141.5 L 124.0 148.4 L 129.0 161.8 L 139.6 165.1 L 141.0 172.5 L 148.1 176.1 L 149.9 187.4 L 155.2 190.8 L 170.9 192.0 L 185.3 196.8 L 187.9 195.3 L 188.1 187.7 L 192.8 184.1 L 198.4 185.9 L 203.2 192.7 L 220.7 181.9 L 227.6 165.9 L 234.8 154.2 L 240.6 152.4 L 245.0 141.8 L 244.4 137.2 L 235.5 125.8 L 241.6 112.4 L 241.3 106.7 L 228.8 90.7 L 214.0 88.8 L 201.4 93.8 L 191.4 81.8 L 174.5 83.1 L 170.8 88.5 L 167.3 88.8 L 160.8 83.0 L 159.5 75.1 L 157.1 73.4 L 151.9 73.2 L 146.1 78.0 L 132.5 82.0 L 130.3 87.1 L 116.6 97.6 L 108.7 98.8 L 96.1 108.1 L 95.0 114.5 Z'
+                    : 'M 170 57 C 196 55, 212 71, 228 86 C 244 101, 250 120, 239 141 C 230 160, 237 182, 219 197 C 200 212, 181 201, 162 207 C 142 212, 118 203, 107 182 C 95 162, 103 145, 95 124 C 88 104, 107 81, 127 72 C 146 63, 153 59, 170 57 Z');
+            const cX = d.placeKey === 'ikeda' ? 175 : 170;
+            const cY = d.placeKey === 'ikeda' ? 133 : 136;
+            const cR = d.placeKey === 'toya' ? 67 : (d.placeKey === 'ikeda' ? 61.5 : 73);
+
+            stage.innerHTML = `
+                <svg viewBox="0 0 530 260" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="6" y="6" width="518" height="248" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+
+                    <!-- 背景グリッド -->
+                    <g stroke="#E2E8F0" stroke-width="1">
+                        <line x1="50" y1="55" x2="290" y2="55"/>
+                        <line x1="50" y1="95" x2="290" y2="95"/>
+                        <line x1="50" y1="135" x2="290" y2="135"/>
+                        <line x1="50" y1="175" x2="290" y2="175"/>
+                        <line x1="50" y1="215" x2="290" y2="215"/>
+                        <line x1="90" y1="35" x2="90" y2="225"/>
+                        <line x1="130" y1="35" x2="130" y2="225"/>
+                        <line x1="170" y1="35" x2="170" y2="225"/>
+                        <line x1="210" y1="35" x2="210" y2="225"/>
+                        <line x1="250" y1="35" x2="250" y2="225"/>
+                    </g>
+
+                    <!-- 丸い湖・切り株の実測ポリゴンシルエット（円の外側にはみ出る部分と内側のすき間が釣り合う形） -->
+                    <path d="${circleSilhouette}"
+                          fill="${fillCol}" fill-opacity="0.82" stroke="${strokeCol}" stroke-width="2.0" stroke-linejoin="round"/>
+
+                    <!-- 赤い点線の円 -->
+                    <circle cx="${cX}" cy="${cY}" r="${cR}" fill="none" stroke="#DC2626" stroke-width="2.6" stroke-dasharray="6,4"/>
+                    <circle cx="${cX}" cy="${cY}" r="4" fill="#DC2626"/>
+
+                    <!-- 直径の矢印とラベル -->
+                    <line x1="${cX - cR}" y1="${cY}" x2="${cX + cR}" y2="${cY}" stroke="#0284C7" stroke-width="2.2" stroke-dasharray="4,3"/>
+                    <rect x="${cX - 42}" y="${cY - 33}" width="84" height="24" rx="6" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.4"/>
+                    <text x="${cX}" y="${cY - 16}" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">直径 ${d.diameter}${d.unit}</text>
+
+                    <text x="${cX}" y="${cY + 32}" text-anchor="middle" font-size="13" font-weight="900" fill="${textCol}">${d.shortName}</text>
+
+                    <!-- 右側：まとめカード -->
+                    <rect x="322" y="36" width="190" height="172" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+                    <rect x="332" y="46" width="170" height="26" rx="6" fill="#DCFCE7"/>
+                    <text x="417" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">見立てた図形：円</text>
+
+                    <text x="417" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">直径： ${d.diameter} ${d.unit}</text>
+                    <text x="417" y="120" text-anchor="middle" font-size="12.5" font-weight="900" fill="#15803D">半径： ${uR} ${d.unit}</text>
+
+                    <rect x="336" y="140" width="162" height="54" rx="8" fill="#FEF9C3" stroke="#D97706" stroke-width="1.5"/>
+                    <text x="417" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">${d.shortName}のおよその面積</text>
+                    <text x="417" y="182" text-anchor="middle" font-size="13.5" font-weight="900" fill="#B45309">約 ${uArea} ${d.areaUnit}</text>
+
+                    ${showHint ? `
+                        <rect x="35" y="228" width="460" height="20" rx="5" fill="#FEF9C3" stroke="#F59E0B" stroke-width="1.4"/>
+                        <text x="265" y="242" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">ヒント：半径は ${d.diameter}÷2＝${d.radius}${d.unit}。面積＝${d.radius}×${d.radius}×3.14 だよ！</text>
+                    ` : ''}
+                </svg>
+            `;
+        } else if (q.type === 'approx_solid') {
+            const uBase = stepValues[0] || '？';
+            const uVol = stepValues[1] || '？';
+
+            if (d.solidKind === 'cylinder') {
+                const isMug = d.itemKey === 'mug';
+                const cylBodySvg = isMug ? `
+                    <!-- マグカップの取っ手（左側・半透明） -->
+                    <path d="M 35 64 C 2 64, 2 130, 35 130 L 35 116 C 18 116, 18 78, 35 78 Z"
+                          fill="#FDE68A" fill-opacity="0.55" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- マグカップの外側ボディ（厚みや底が透けて見える半透明表現） -->
+                    <path d="M 34 40 L 34 148 C 34 166, 56 174, 110 174 C 164 174, 186 166, 186 148 L 186 40"
+                          fill="#FEF3C7" fill-opacity="0.48" stroke="#D97706" stroke-width="2"/>
+                    <!-- マグカップ外側のふち -->
+                    <ellipse cx="110" cy="40" rx="76" ry="25" fill="#FDE68A" fill-opacity="0.50" stroke="#D97706" stroke-width="2"/>
+
+                    <!-- 内側の空間（水が入る部分＝見立てた円柱）を透過ブルーでハイライト -->
+                    <path d="M 46 42 L 46 146 A 64 20 0 0 0 174 146 L 174 42"
+                          fill="#BAE6FD" fill-opacity="0.46" stroke="none"/>
+                    <ellipse cx="110" cy="42" rx="64" ry="20" fill="#E0F2FE" fill-opacity="0.65" stroke="none"/>
+
+                    <!-- 内側の底面の奥側の点線弧（透過表現） -->
+                    <path d="M 46 146 A 64 20 0 0 1 174 146" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,4" stroke-opacity="0.55"/>
+                    <!-- 赤い点線の円柱枠（内側の空間） -->
+                    <path d="M 46 42 L 46 146 A 64 20 0 0 0 174 146 L 174 42" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="5,3"/>
+                    <ellipse cx="110" cy="42" rx="64" ry="20" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="5,3"/>
+
+                    <!-- 直径ライン（内径） -->
+                    <line x1="46" y1="42" x2="174" y2="42" stroke="#0284C7" stroke-width="2.2" stroke-dasharray="4,3"/>
+                    <circle cx="110" cy="42" r="3.5" fill="#0284C7"/>
+                    <rect x="66" y="2" width="88" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.4"/>
+                    <text x="110" y="17" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">直径 ${d.diameter}${d.unit}</text>
+
+                    <!-- 高さ（深さ）ライン -->
+                    <line x1="196" y1="42" x2="196" y2="146" stroke="#16A34A" stroke-width="2.2"/>
+                    <line x1="188" y1="42" x2="204" y2="42" stroke="#16A34A" stroke-width="2"/>
+                    <line x1="188" y1="146" x2="204" y2="146" stroke="#16A34A" stroke-width="2"/>
+                    <rect x="204" y="82" width="66" height="24" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+                    <text x="237" y="98" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">${d.height}${d.unit}</text>
+
+                    <text x="110" y="102" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">${d.itemName}</text>
+                    <text x="110" y="120" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0F766E">（内側の入る部分）</text>
+                ` : `
+                    <!-- 丸太の実物シルエット（少しごつごつした樹皮と年輪・半透明） -->
+                    <path d="M 42 40 C 39 68, 46 96, 41 124 C 40 138, 42 145, 44 148 A 66 22 0 0 0 176 148 C 179 134, 173 104, 179 74 C 180 54, 177 45, 176 40 Z"
+                          fill="#FDE68A" fill-opacity="0.58" stroke="#B45309" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- 樹皮のたて模様 -->
+                    <path d="M 68 62 C 66 90, 70 120, 67 156 M 110 66 C 112 96, 108 126, 110 168 M 150 60 C 153 92, 148 122, 151 156"
+                          fill="none" stroke="#D97706" stroke-width="1.4" stroke-opacity="0.45"/>
+                    <!-- 丸太の上面（切り口と年輪） -->
+                    <ellipse cx="110" cy="40" rx="67" ry="22" fill="#FEF3C7" fill-opacity="0.82" stroke="#B45309" stroke-width="2"/>
+                    <ellipse cx="110" cy="40" rx="44" ry="14" fill="none" stroke="#D97706" stroke-width="1.2" stroke-opacity="0.55"/>
+                    <ellipse cx="110" cy="40" rx="22" ry="7" fill="none" stroke="#D97706" stroke-width="1.2" stroke-opacity="0.55"/>
+
+                    <!-- 底面の奥側の点線弧（透過表現） -->
+                    <path d="M 44 148 A 66 22 0 0 1 176 148" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4,4" stroke-opacity="0.5"/>
+                    <!-- 赤い点線の円柱枠 -->
+                    <ellipse cx="110" cy="40" rx="66" ry="22" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="5,3"/>
+                    <path d="M 44 40 L 44 148 A 66 22 0 0 0 176 148 L 176 40" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="5,3"/>
+
+                    <!-- 直径ライン -->
+                    <line x1="44" y1="40" x2="176" y2="40" stroke="#0284C7" stroke-width="2.2" stroke-dasharray="4,3"/>
+                    <circle cx="110" cy="40" r="3.5" fill="#0284C7"/>
+                    <rect x="68" y="4" width="84" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.4"/>
+                    <text x="110" y="19" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">直径 ${d.diameter}${d.unit}</text>
+
+                    <!-- 高さライン -->
+                    <line x1="192" y1="40" x2="192" y2="148" stroke="#16A34A" stroke-width="2.2"/>
+                    <line x1="184" y1="40" x2="200" y2="40" stroke="#16A34A" stroke-width="2"/>
+                    <line x1="184" y1="148" x2="200" y2="148" stroke="#16A34A" stroke-width="2"/>
+                    <rect x="200" y="82" width="68" height="24" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+                    <text x="234" y="98" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">${d.height}${d.unit}</text>
+
+                    <rect x="74" y="90" width="72" height="24" rx="6" fill="#FFFFFF" fill-opacity="0.82"/>
+                    <text x="110" y="107" text-anchor="middle" font-size="13" font-weight="900" fill="#92400E">${d.itemName}</text>
+                `;
+
+                stage.innerHTML = `
+                    <svg viewBox="0 0 530 260" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="6" width="518" height="248" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+
+                        <!-- 円柱イラスト -->
+                        <g transform="translate(52, 34)">
+                            ${cylBodySvg}
+                        </g>
+
+                        <!-- 右側：まとめカード -->
+                        <rect x="330" y="36" width="182" height="172" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+                        <rect x="340" y="46" width="162" height="26" rx="6" fill="#FEF3C7"/>
+                        <text x="421" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#B45309">見立てた立体：円柱</text>
+
+                        <text x="421" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">底面積： ${uBase} ${d.areaUnit}</text>
+                        <text x="421" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">高さ： ${d.height} ${d.unit}</text>
+
+                        <rect x="342" y="140" width="158" height="54" rx="8" fill="#FEF9C3" stroke="#D97706" stroke-width="1.5"/>
+                        <text x="421" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">およその体積</text>
+                        <text x="421" y="182" text-anchor="middle" font-size="13.5" font-weight="900" fill="#B45309">約 ${uVol} ${d.volUnit}</text>
+
+                        ${showHint ? `
+                            <rect x="35" y="228" width="460" height="20" rx="5" fill="#FEF9C3" stroke="#F59E0B" stroke-width="1.4"/>
+                            <text x="265" y="242" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">ヒント：半径は ${d.radius}${d.unit}。底面積（${d.baseArea}）× 高さ（${d.height}）で計算しよう！</text>
+                        ` : ''}
+                    </svg>
+                `;
+            } else {
+                const isVault = d.itemKey === 'vaulting_box';
+                const realSolidSvg = isVault ? `
+                    <!-- 跳び箱1段目の実物シルエット（少し台形ぎみ＋白いライン・半透明） -->
+                    <polygon points="65,24 185,24 152,56 31,56" fill="#FED7AA" fill-opacity="0.65" stroke="#C2410C" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="31,56 152,56 158,146 24,146" fill="#FFEDD5" fill-opacity="0.65" stroke="#C2410C" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="152,56 185,24 192,114 158,146" fill="#FDBA74" fill-opacity="0.65" stroke="#C2410C" stroke-width="1.8" stroke-linejoin="round"/>
+                ` : `
+                    <!-- 岩石ブロックの実物シルエット（少し角が欠けたごつごつした岩・半透明） -->
+                    <polygon points="64,22 184,26 192,32 154,58 28,54" fill="#E2E8F0" fill-opacity="0.68" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="28,54 154,58 158,144 24,148 22,98" fill="#CBD5E1" fill-opacity="0.65" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="154,58 192,32 188,116 158,144" fill="#94A3B8" fill-opacity="0.65" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+                `;
+
+                stage.innerHTML = `
+                    <svg viewBox="0 0 530 260" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="6" width="518" height="248" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+
+                        <!-- 直方体イラスト -->
+                        <g transform="translate(46, 42)">
+                            ${realSolidSvg}
+
+                            <!-- 奥の見えない3辺（透過点線） -->
+                            <line x1="60" y1="24" x2="60" y2="114" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,4" stroke-opacity="0.45"/>
+                            <line x1="60" y1="114" x2="190" y2="114" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,4" stroke-opacity="0.45"/>
+                            <line x1="60" y1="114" x2="26" y2="146" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,4" stroke-opacity="0.45"/>
+
+                            <!-- 赤い点線の直方体枠（手前の見える9辺） -->
+                            <polygon points="60,24 190,24 156,56 26,56" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-dasharray="5,3"/>
+                            <rect x="26" y="56" width="130" height="90" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-dasharray="5,3"/>
+                            <polyline points="190,24 190,114 156,146" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-dasharray="5,3"/>
+
+                            <rect x="44" y="90" width="94" height="24" rx="6" fill="#FFFFFF" fill-opacity="0.82"/>
+                            <text x="91" y="106" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">${d.itemName}</text>
+
+                            <!-- 横ラベル -->
+                            <rect x="60" y="154" width="64" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.3"/>
+                            <text x="92" y="169" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">横 ${d.width}${d.unit}</text>
+
+                            <!-- たてラベル -->
+                            <rect x="174" y="132" width="66" height="22" rx="5" fill="#EFF6FF" stroke="#0284C7" stroke-width="1.3"/>
+                            <text x="207" y="147" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">たて ${d.depth}${d.unit}</text>
+
+                            <!-- 高さラベル -->
+                            <rect x="198" y="60" width="68" height="22" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.3"/>
+                            <text x="232" y="75" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">高さ ${d.height}${d.unit}</text>
+                        </g>
+
+                        <!-- 右側：まとめカード -->
+                        <rect x="330" y="36" width="182" height="172" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+                        <rect x="340" y="46" width="162" height="26" rx="6" fill="#CCFBF1"/>
+                        <text x="421" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#0F766E">見立てた立体：直方体</text>
+
+                        <text x="421" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="#0369A1">底面積： ${uBase} ${d.areaUnit}</text>
+                        <text x="421" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#15803D">高さ： ${d.height} ${d.unit}</text>
+
+                        <rect x="342" y="140" width="158" height="54" rx="8" fill="#FEF9C3" stroke="#D97706" stroke-width="1.5"/>
+                        <text x="421" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">およその体積</text>
+                        <text x="421" y="182" text-anchor="middle" font-size="13.5" font-weight="900" fill="#B45309">約 ${uVol} ${d.volUnit}</text>
+
+                        ${showHint ? `
+                            <rect x="35" y="228" width="460" height="20" rx="5" fill="#FEF9C3" stroke="#F59E0B" stroke-width="1.4"/>
+                            <text x="265" y="242" text-anchor="middle" font-size="11" font-weight="900" fill="#B45309">ヒント：底面積は ${d.depth}×${d.width}＝${d.baseArea}。体積＝${d.baseArea}×${d.height} だよ！</text>
+                        ` : ''}
+                    </svg>
+                `;
+            }
+        }
+    }
+
+    function buildStepsForQuestion(q) {
+        stepDefs = q.steps;
+        slotDefs = [];
+        stepDefs.forEach((def, cIdx) => {
+            if (def.kind === 'num') {
+                slotDefs.push({ cardIdx: cIdx, kind: 'num', ans: def.ans, placeholder: def.placeholder || '' });
+            } else if (def.kind === 'sentence') {
+                def.segments.forEach(seg => {
+                    if (typeof seg === 'object' && seg !== null) {
+                        slotDefs.push({
+                            cardIdx: cIdx,
+                            kind: 'num',
+                            ans: seg.ans,
+                            placeholder: seg.placeholder || '',
+                            swapGroup: seg.swapGroup || null
+                        });
+                    }
+                });
+            }
+        });
+        stepValues = slotDefs.map(() => '');
+        wrongFlags = slotDefs.map(() => false);
+        correctFlags = slotDefs.map(() => false);
+        activeSlotIdx = 0;
+    }
+
+    function renderProgressDots() {
+        const wrap = document.getElementById('progress-dots');
+        wrap.innerHTML = '';
+        for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'p-dot' + (i < currentIdx ? ' done' : (i === currentIdx ? ' active' : ''));
+            wrap.appendChild(dot);
+        }
+    }
+
+    function loadQuestion(idx) {
+        currentIdx = idx;
+        isAnswered = false;
+        hasMistakeInQ = false;
+        const q = questions[currentIdx];
+
+        document.getElementById('q-badge').textContent = `第 ${currentIdx + 1} 問 / ${TOTAL_QUESTIONS}`;
+        document.getElementById('q-cat').textContent = q.cat;
+        document.getElementById('q-prompt').innerHTML = q.prompt;
+
+        const fb = document.getElementById('feedback-box');
+        fb.className = 'feedback-box';
+        fb.innerHTML = '';
+
+        document.getElementById('btn-check').style.display = 'block';
+        document.getElementById('btn-next').className = 'next-btn';
+
+        renderProgressDots();
+        buildStepsForQuestion(q);
+        renderSteps();
+        renderSvg(q);
+        focusActiveInput(false);
+    }
+
+    function renderSteps() {
+        const container = document.getElementById('steps-container');
+        container.innerHTML = '';
+
+        const activeCardIdx = slotDefs[activeSlotIdx] ? slotDefs[activeSlotIdx].cardIdx : 0;
+
+        stepDefs.forEach((def, idx) => {
+            const cardSlots = [];
+            slotDefs.forEach((s, sIdx) => {
+                if (s.cardIdx === idx) cardSlots.push(sIdx);
+            });
+
+            const allCardCorrect = cardSlots.every(sIdx => correctFlags[sIdx]);
+            const anyCardWrong = cardSlots.some(sIdx => wrongFlags[sIdx]);
+
+            const card = document.createElement('div');
+            let cls = 'step-card';
+            if (allCardCorrect) cls += ' correct';
+            else if (anyCardWrong) cls += ' wrong';
+            else if (idx === activeCardIdx && !isAnswered) cls += ' active';
+            card.className = cls;
+            card.id = `step-card-${idx}`;
+
+            const numLabels = ['①', '②', '③'];
+            const labelEl = document.createElement('div');
+            labelEl.className = 'step-label';
+            labelEl.innerHTML = `<span class="step-num-badge">ステップ${numLabels[idx]}</span><span>${def.label}</span>`;
+            card.appendChild(labelEl);
+
+            if (def.kind === 'num') {
+                const sIdx = cardSlots[0];
+                const row = document.createElement('div');
+                row.className = 'step-input-row';
+                if (def.prefix) {
+                    const pre = document.createElement('span');
+                    pre.innerHTML = def.prefix;
+                    row.appendChild(pre);
+                }
+                const inp = createNumInput(sIdx);
+                row.appendChild(inp);
+                if (def.suffix) {
+                    const suf = document.createElement('span');
+                    suf.innerHTML = def.suffix;
+                    row.appendChild(suf);
+                }
+                card.appendChild(row);
+            } else if (def.kind === 'sentence') {
+                const row = document.createElement('div');
+                row.className = 'step-input-row';
+                let localIdx = 0;
+                def.segments.forEach(seg => {
+                    if (seg === '\n') {
+                        const br = document.createElement('div');
+                        br.style.flexBasis = '100%';
+                        br.style.height = '0';
+                        row.appendChild(br);
+                    } else if (typeof seg === 'string') {
+                        const sp = document.createElement('span');
+                        sp.innerHTML = seg;
+                        row.appendChild(sp);
+                    } else {
+                        const sIdx = cardSlots[localIdx++];
+                        const inp = createNumInput(sIdx);
+                        inp.style.width = '82px';
+                        row.appendChild(inp);
+                    }
+                });
+                card.appendChild(row);
+            }
+
+            container.appendChild(card);
+        });
+    }
+
+    function createNumInput(sIdx) {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = 'decimal';
+        inp.id = `slot-input-${sIdx}`;
+        inp.placeholder = '';
+        let iCls = 'num-input';
+        if (correctFlags[sIdx]) iCls += ' correct-slot';
+        else if (wrongFlags[sIdx]) iCls += ' wrong-slot';
+        else if (sIdx === activeSlotIdx && !isAnswered) iCls += ' active-slot';
+        inp.className = iCls;
+        inp.value = stepValues[sIdx];
+        inp.readOnly = isAnswered || correctFlags[sIdx];
+
+        inp.addEventListener('focus', () => {
+            if (isAnswered || correctFlags[sIdx]) return;
+            if (activeSlotIdx !== sIdx) {
+                activeSlotIdx = sIdx;
+                syncActiveHighlight();
+            }
+        });
+
+        inp.addEventListener('input', (e) => {
+            if (isAnswered || correctFlags[sIdx]) return;
+            const norm = normalizeNum(e.target.value);
+            if (e.target.value !== norm) e.target.value = norm;
+            stepValues[sIdx] = norm;
+            if (wrongFlags[sIdx]) {
+                wrongFlags[sIdx] = false;
+                inp.classList.remove('wrong-slot');
+            }
+            renderSvg(questions[currentIdx]);
+        });
+
+        return inp;
+    }
+
+    function syncActiveHighlight() {
+        const activeCardIdx = slotDefs[activeSlotIdx] ? slotDefs[activeSlotIdx].cardIdx : 0;
+        stepDefs.forEach((_, idx) => {
+            const el = document.getElementById(`step-card-${idx}`);
+            if (!el) return;
+            if (!el.classList.contains('correct') && !el.classList.contains('wrong')) {
+                el.classList.toggle('active', idx === activeCardIdx && !isAnswered);
+            }
+        });
+        slotDefs.forEach((_, sIdx) => {
+            const inp = document.getElementById(`slot-input-${sIdx}`);
+            if (!inp) return;
+            if (!correctFlags[sIdx] && !wrongFlags[sIdx]) {
+                inp.classList.toggle('active-slot', sIdx === activeSlotIdx && !isAnswered);
+            }
+        });
+    }
+
+    function focusActiveInput(selectAll) {
+        const sDef = slotDefs[activeSlotIdx];
+        if (!sDef) return;
+        if (sDef.kind === 'num') {
+            const inp = document.getElementById(`slot-input-${activeSlotIdx}`);
+            if (inp && !inp.readOnly) {
+                inp.focus();
+                if (selectAll && inp.value) inp.select();
+            }
+        }
+    }
+
+    function moveSlot(delta) {
+        const n = slotDefs.length;
+        if (n === 0) return;
+        for (let step = 1; step <= n; step++) {
+            const next = (activeSlotIdx + delta * step + n * 10) % n;
+            if (!correctFlags[next]) {
+                activeSlotIdx = next;
+                renderSteps();
+                focusActiveInput(true);
+                return;
+            }
+        }
+    }
+
+    function handleNumpadKey(key) {
+        if (isAnswered) return;
+        const sDef = slotDefs[activeSlotIdx];
+        if (!sDef || sDef.kind !== 'num' || correctFlags[activeSlotIdx]) return;
+
+        let cur = stepValues[activeSlotIdx] || '';
+        if (wrongFlags[activeSlotIdx]) cur = '';
+        if (key === 'BS') {
+            cur = cur.slice(0, -1);
+        } else if (key === '.') {
+            if (!cur.includes('.')) cur = cur === '' ? '0.' : cur + '.';
+        } else {
+            if (cur.length < 8) cur += key;
+        }
+        stepValues[activeSlotIdx] = cur;
+        wrongFlags[activeSlotIdx] = false;
+        renderSteps();
+        renderSvg(questions[currentIdx]);
+        focusActiveInput(false);
+    }
+
+    function advanceOrCheck() {
+        if (isAnswered) {
+            nextQuestion();
+            return;
+        }
+        for (let i = activeSlotIdx + 1; i < slotDefs.length; i++) {
+            if (!correctFlags[i] && (stepValues[i] === '' || wrongFlags[i])) {
+                activeSlotIdx = i;
+                renderSteps();
+                focusActiveInput(true);
+                return;
+            }
+        }
+        for (let i = 0; i < activeSlotIdx; i++) {
+            if (!correctFlags[i] && (stepValues[i] === '' || wrongFlags[i])) {
+                activeSlotIdx = i;
+                renderSteps();
+                focusActiveInput(true);
+                return;
+            }
+        }
+        checkAnswer();
+    }
+
+    function checkAnswer() {
+        if (isAnswered) return;
+        const q = questions[currentIdx];
+
+        for (let i = 0; i < slotDefs.length; i++) {
+            if (!correctFlags[i] && ((stepValues[i] || '').trim() === '' || wrongFlags[i])) {
+                activeSlotIdx = i;
+                renderSteps();
+                focusActiveInput(true);
+                const cIdx = slotDefs[i].cardIdx;
+                const fb = document.getElementById('feedback-box');
+                fb.className = 'feedback-box show ng';
+                fb.innerHTML = wrongFlags[i]
+                    ? `⚠️ ステップ${['①', '②', '③'][cIdx]}の赤いマスを直してから「答え合わせ」をおそう！`
+                    : `⚠️ ステップ${['①', '②', '③'][cIdx]}でまだ入力していないマスがあるよ！`;
+                return;
+            }
+        }
+
+        let allOk = true;
+        let wrongSlot = -1;
+
+        const handledSwapGroups = new Set();
+        for (let i = 0; i < slotDefs.length; i++) {
+            const sDef = slotDefs[i];
+            if (sDef.swapGroup && !handledSwapGroups.has(sDef.swapGroup)) {
+                handledSwapGroups.add(sDef.swapGroup);
+                const gIndices = [];
+                slotDefs.forEach((sd, idx) => {
+                    if (sd.swapGroup === sDef.swapGroup) gIndices.push(idx);
+                });
+                if (gIndices.length === 2) {
+                    const [i1, i2] = gIndices;
+                    const v1 = parseFloat((stepValues[i1] || '').trim());
+                    const v2 = parseFloat((stepValues[i2] || '').trim());
+                    const a1 = parseFloat(slotDefs[i1].ans);
+                    const a2 = parseFloat(slotDefs[i2].ans);
+                    if (
+                        (Math.abs(v1 - a1) < 1e-6 && Math.abs(v2 - a2) < 1e-6) ||
+                        (Math.abs(v1 - a2) < 1e-6 && Math.abs(v2 - a1) < 1e-6)
+                    ) {
+                        correctFlags[i1] = true;
+                        wrongFlags[i1] = false;
+                        correctFlags[i2] = true;
+                        wrongFlags[i2] = false;
+                        continue;
+                    }
+                }
+            }
+            if (correctFlags[i]) continue;
+
+            const userVal = (stepValues[i] || '').trim();
+            if (userVal === '') {
+                wrongFlags[i] = true;
+                allOk = false;
+                if (wrongSlot === -1) wrongSlot = i;
+                continue;
+            }
+
+            const isOk = Math.abs(parseFloat(userVal) - parseFloat(sDef.ans)) < 1e-6;
+            if (isOk) {
+                correctFlags[i] = true;
+                wrongFlags[i] = false;
+            } else {
+                wrongFlags[i] = true;
+                allOk = false;
+                if (wrongSlot === -1) wrongSlot = i;
+            }
+        }
+
+        const fb = document.getElementById('feedback-box');
+        if (allOk) {
+            isAnswered = true;
+            renderSteps();
+            renderSvg(q);
+            fb.className = 'feedback-box show ok';
+            fb.innerHTML = `⭕ <strong>大正解！</strong> ${q.explain}`;
+            document.getElementById('btn-check').style.display = 'none';
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.className = 'next-btn show';
+            nextBtn.textContent = currentIdx === TOTAL_QUESTIONS - 1 ? '🏁 結果を見る ➔（Enter）' : 'つぎの問題へ ➔（Enter）';
+        } else {
+            mistakeCount++;
+            hasMistakeInQ = true;
+            activeSlotIdx = wrongSlot;
+            const wrongCardIdx = slotDefs[wrongSlot].cardIdx;
+            renderSteps();
+            renderSvg(q);
+            focusActiveInput(true);
+            let hint = '図の中の垂直な高さや半径の長さを確かめて計算しよう！';
+            if (q.type === 'approx_circle') {
+                hint = '直径を 2 でわって「半径」を出してから、半径 × 半径 × 3.14 を計算しよう！';
+            } else if (q.type === 'approx_solid') {
+                hint = 'まず底面積を求めてから、高さをかけて体積を出そう！';
+            }
+            fb.className = 'feedback-box show ng';
+            fb.innerHTML = `❌ <strong>おしい！ステップ${['①', '②', '③'][wrongCardIdx]}を見直してみよう。</strong><br>${hint}`;
+        }
+    }
+
+    function nextQuestion() {
+        if (currentIdx < TOTAL_QUESTIONS - 1) {
+            loadQuestion(currentIdx + 1);
+        } else {
+            showResult();
+        }
+    }
+
+    function showScreen(id) {
+        ['screen-start', 'screen-play', 'screen-result'].forEach(s => {
+            document.getElementById(s).classList.toggle('active', s === id);
+        });
+        if (id === 'screen-start') {
+            setTimeout(() => {
+                const btn = document.getElementById('btn-start');
+                if (btn) btn.focus();
+            }, 30);
+        } else if (id === 'screen-result') {
+            setTimeout(() => {
+                const btn = document.getElementById('btn-retry');
+                if (btn) btn.focus();
+            }, 30);
+        }
+    }
+
+    function showResult() {
+        showScreen('screen-result');
+        const elapsed = LearningApp.getElapsedSeconds();
+        const score = Math.max(0, 100 - mistakeCount * 10);
+
+        document.getElementById('res-score').textContent = score;
+        document.getElementById('res-time').textContent = elapsed;
+        document.getElementById('res-miss').textContent = mistakeCount;
+        document.getElementById('result-summary').innerHTML =
+            mistakeCount === 0
+                ? 'パーフェクト！基本の図形や立体に見立てて、およその面積と体積をバッチリ求められました！'
+                : '最後までよくがんばりました！図形の見立て方や公式を復習してもういちどちょう戦しよう！';
+
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        }
+        LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+
+        try {
+            const raw = localStorage.getItem(LOCAL_STATS_KEY);
+            const prev = raw ? JSON.parse(raw) : { clears: 0, highScore: 0 };
+            const next = {
+                clears: (prev.clears || 0) + 1,
+                highScore: Math.max(prev.highScore || 0, score)
+            };
+            localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(next));
+        } catch (e) {}
+    }
+
+    function startGame() {
+        questions = generateQuestions();
+        mistakeCount = 0;
+        LearningApp.startTimer();
+        showScreen('screen-play');
+        loadQuestion(0);
+    }
+
+    function loadInitialStats() {
+        try {
+            const raw = localStorage.getItem(LOCAL_STATS_KEY);
+            if (raw) {
+                const st = JSON.parse(raw);
+                document.getElementById('stat-clears').textContent = st.clears || 0;
+                document.getElementById('stat-highscore').textContent = st.highScore || 0;
+            }
+        } catch (e) {}
+
+        if (LearningApp && typeof LearningApp.getStats === 'function') {
+            LearningApp.getStats().then(stats => {
+                if (stats) {
+                    document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+                    document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+                }
+            }).catch(() => {});
+        }
+    }
+
+    document.querySelectorAll('#numpad-bar .pad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            handleNumpadKey(btn.dataset.key);
+        });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+        LearningApp.finishPlay();
+    });
+
+    document.getElementById('btn-check').addEventListener('click', checkAnswer);
+    document.getElementById('btn-next').addEventListener('click', nextQuestion);
+
+    document.getElementById('btn-open-point').addEventListener('click', () => {
+        document.getElementById('modal-point').classList.add('show');
+    });
+    document.getElementById('btn-close-point').addEventListener('click', () => {
+        document.getElementById('modal-point').classList.remove('show');
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('modal-point');
+        if (modal.classList.contains('show')) {
+            if (e.key === 'Escape' || e.key === 'Enter') modal.classList.remove('show');
+            return;
+        }
+
+        if (document.getElementById('screen-start').classList.contains('active')) {
+            if (e.key === 'Enter' || e.code === 'NumpadEnter' || e.key === ' ') {
+                e.preventDefault();
+                startGame();
+            }
+            return;
+        }
+
+        if (document.getElementById('screen-result').classList.contains('active')) {
+            if (e.key === 'Enter' || e.code === 'NumpadEnter') {
+                e.preventDefault();
+                startGame();
+            }
+            return;
+        }
+
+        if (!document.getElementById('screen-play').classList.contains('active')) return;
+
+        const nSlots = slotDefs.length;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === '-' || e.key === '/' || (e.key === 'Tab' && e.shiftKey) || (e.key === 'Enter' && e.shiftKey)) {
+            if (!isAnswered && nSlots > 0) {
+                e.preventDefault();
+                moveSlot(-1);
+            }
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === '+' || e.key === '*' || (e.key === 'Tab' && !e.shiftKey)) {
+            if (!isAnswered && nSlots > 0) {
+                e.preventDefault();
+                moveSlot(1);
+            }
+        } else if (e.key === 'Enter' || e.code === 'NumpadEnter') {
+            e.preventDefault();
+            if (isAnswered) {
+                nextQuestion();
+            } else {
+                advanceOrCheck();
+            }
+        }
+    });
+
+    loadInitialStats();
+    const startBtnEl = document.getElementById('btn-start');
+    if (startBtnEl) {
+        startBtnEl.focus();
+        window.addEventListener('load', () => {
+            if (document.getElementById('screen-start').classList.contains('active')) {
+                startBtnEl.focus();
+            }
+        });
+    }
+})();
+</script>
+</body>
+</html>

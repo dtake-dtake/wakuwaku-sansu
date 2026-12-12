@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>たし算のひっ算（2かいくり上がる・p.104）</title>
+    <script src="../../sdk.js"></script>
+    <script>
+    // アプリのメタデータ
+    const APP_SETTINGS = {
+        title: "たし算のひっ算（2かいくり上がる・p.104）",
+        description: "一のくらいも十のくらいもくり上がるひっ算（78＋46＝124、65＋38＝103など）をれんしゅうしよう！",
+        grade: "小2",
+        subject: "算数",
+        unit: "たし算と ひき算の ひっ算(2)",
+        subUnit: "2かい くり上がる ひっ算",
+        tags: "計算ドリル,ランダム問題",
+        textbookRefs: "啓林上p104"
+    };
+
+    // ローカルテスト用フォールバック（プラットフォーム外で動作確認する際に必要）
+    if (typeof LearningApp === "undefined") {
+        window.LearningApp = {
+            _start: Date.now(),
+            startTimer: function() { this._start = Date.now(); },
+            getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+            getStudentName: function() { return Promise.resolve("テスト児童"); },
+            getStudentGrade: function() { return Promise.resolve("小2"); },
+            getStats: function() {
+                try {
+                    const s = JSON.parse(localStorage.getItem("hissan_2nen_p104_stats") || "null");
+                    return Promise.resolve(s);
+                } catch(e) { return Promise.resolve(null); }
+            },
+            saveStats: function(s) { console.log("[SDK] 保存:", s); },
+            reportScore: function(s) { console.log("[SDK] スコア:", s); },
+            reportClear: function(s, opts) {
+                console.log("[SDK] クリア:", s, opts);
+                try {
+                    const todayKey = new Date().toLocaleDateString();
+                    const prev = JSON.parse(localStorage.getItem("hissan_2nen_p104_stats") || '{"highScore":0,"clearCount":0,"todayClears":0,"lastDate":""}');
+                    const todayClears = (prev.lastDate === todayKey ? (prev.todayClears || 0) : 0) + 1;
+                    const next = {
+                        highScore: Math.max(prev.highScore || 0, s),
+                        clearCount: (prev.clearCount || 0) + 1,
+                        todayClears: todayClears,
+                        lastDate: todayKey
+                    };
+                    localStorage.setItem("hissan_2nen_p104_stats", JSON.stringify(next));
+                } catch(e) {}
+            },
+            finishPlay: function() { console.log("[SDK] 終了"); },
+            log: function(m) { console.log("[SDK]", m); }
+        };
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --c-bg-main: #FAF5FF;
+            --c-primary: #9333EA;
+            --c-primary-dark: #6B21A8;
+            --c-primary-light: #E9D5FF;
+            --c-accent: #E11D48;
+            --c-accent-light: #FFE4E6;
+            --c-text-main: #1E293B;
+            --c-white: #FFFFFF;
+
+            --grid-line-color: #D8B4FE;
+            --grid-border-color: #C084FC;
+            --carry-color: #D32F2F;
+            --carry-border: #EF5350;
+
+            --cell-size: 56px;
+            --cell-font-size: 2.05rem;
+            --font-family: "M PLUS Rounded 1c", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--c-bg-main);
+            color: var(--c-text-main);
+            padding: 16px 14px 160px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- ヘッダー --- */
+        .app-header {
+            text-align: center;
+            margin-bottom: 14px;
+            width: 100%;
+            position: relative;
+        }
+
+        .unit-ribbon {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--c-white);
+            border: 2.5px solid var(--c-primary-light);
+            padding: 4px 16px;
+            border-radius: 999px;
+            color: var(--c-primary-dark);
+            font-weight: 800;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.04);
+            margin-bottom: 6px;
+        }
+
+        .page-badge {
+            background: var(--c-primary);
+            color: var(--c-white);
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+
+        .main-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            line-height: 1.3;
+        }
+
+        /* --- 画面切り替え共通 --- */
+        .screen {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* --- スタート画面 --- */
+        .start-card {
+            background: var(--c-white);
+            border-radius: 22px;
+            border: 3.5px solid var(--c-primary);
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 8px 24px rgba(27, 94, 32, 0.1);
+            text-align: center;
+        }
+
+        .goal-banner {
+            background: #F8FAFC;
+            border: 2px solid #CBD5E1;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .goal-example-box {
+            background: var(--c-white);
+            border: 2px solid var(--grid-border-color);
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-family: "Courier Prime", monospace;
+            font-weight: 700;
+            font-size: 1.25rem;
+            line-height: 1.2;
+            color: #1E293B;
+            text-align: right;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .goal-example-carry {
+            color: var(--carry-color);
+            font-size: 0.85rem;
+            letter-spacing: 0.35em;
+            padding-right: 0.3em;
+        }
+
+        .goal-text {
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #334155;
+            font-weight: 700;
+        }
+
+        .goal-text strong {
+            color: var(--c-accent);
+            background: var(--c-accent-light);
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        /* --- 書き方スタイル＆順番セレクター --- */
+        .style-selector-panel {
+            background: var(--c-bg-main);
+            border: 2px solid var(--grid-line-color);
+            border-radius: 16px;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 18px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .selector-heading {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .selector-group-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #475569;
+            margin: 6px 0 5px 0;
+        }
+
+        .style-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        @media (max-width: 520px) {
+            .style-tabs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .style-tab-btn {
+            background: var(--c-white);
+            border: 2px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 9px 10px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+            font-family: var(--font-family);
+        }
+
+        .style-tab-btn:hover {
+            border-color: #94A3B8;
+            background: #F8FAFC;
+        }
+
+        .style-tab-btn.active {
+            border-color: var(--c-primary);
+            background: #FFFFFF;
+            box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.25);
+        }
+
+        .style-tab-icon {
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .style-tab-info strong {
+            display: block;
+            font-size: 0.85rem;
+            color: #0F172A;
+            line-height: 1.25;
+        }
+
+        .style-tab-info small {
+            display: block;
+            font-size: 0.72rem;
+            color: #64748B;
+            margin-top: 2px;
+        }
+
+        .rec-badge {
+            display: inline-block;
+            background: #FEF3C7;
+            color: #B45309;
+            border: 1px solid #F59E0B;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .order-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 520px) {
+            .order-tabs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .order-tab-btn {
+            background: var(--c-white);
+            border: 2px solid #CBD5E1;
+            border-radius: 10px;
+            padding: 8px 10px;
+            cursor: pointer;
+            font-family: var(--font-family);
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .order-tab-btn:hover {
+            border-color: #94A3B8;
+        }
+
+        .order-tab-btn.active {
+            border-color: #D97706;
+            background: #FFFBEB;
+            color: #B45309;
+            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+        }
+
+        /* --- 統計ボックス（SDK必須3項目） --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 16px 0 20px 0;
+        }
+
+        .stat-item {
+            background: #FFF8E1;
+            border: 2px solid #FFE082;
+            border-radius: 12px;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #B45309;
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #D97706;
+        }
+
+        /* --- ボタン共通 --- */
+        .btn-primary {
+            font-family: var(--font-family);
+            font-size: 1.35rem;
+            font-weight: 800;
+            padding: 14px 48px;
+            border: none;
+            border-radius: 999px;
+            background: #E11D48;
+            color: var(--c-white);
+            cursor: pointer;
+            box-shadow: 0 5px 0 #9F1239;
+            transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+        }
+        .btn-primary:hover {
+            background: #BE123C;
+        }
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #9F1239;
+        }
+
+        .btn-green {
+            background: var(--c-primary);
+            box-shadow: 0 5px 0 var(--c-primary-dark);
+        }
+        .btn-green:hover {
+            background: var(--c-primary-dark);
+        }
+        .btn-green:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 var(--c-primary-dark);
+        }
+
+        .btn-secondary {
+            font-family: var(--font-family);
+            font-size: 1.1rem;
+            font-weight: 800;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 999px;
+            background: #64748B;
+            color: var(--c-white);
+            cursor: pointer;
+            box-shadow: 0 4px 0 #334155;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-secondary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #334155;
+        }
+
+        /* --- ゲーム画面上部ツールバー --- */
+        .ingame-toolbar {
+            width: 100%;
+            background: var(--c-white);
+            border: 2px solid var(--grid-line-color);
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .mini-chip {
+            font-family: var(--font-family);
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1.5px solid #CBD5E1;
+            background: #F8FAFC;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .mini-chip.active {
+            background: var(--c-primary);
+            color: var(--c-white);
+            border-color: var(--c-primary-dark);
+        }
+
+        .mini-chip.order-chip.active {
+            background: #D97706;
+            color: var(--c-white);
+            border-color: #B45309;
+        }
+
+        /* --- 問題グリッド（2列×4行 = 8問） --- */
+        #problems-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        @media (max-width: 620px) {
+            #problems-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .problem-card {
+            background: var(--c-white);
+            border-radius: 18px;
+            padding: 20px 14px 18px 14px;
+            border: 2.5px solid var(--c-primary-light);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            transition: border-color 0.2s, transform 0.2s;
+            scroll-margin-block: 110px;
+        }
+
+        .problem-card:focus-within {
+            border-color: var(--c-primary);
+            box-shadow: 0 6px 16px rgba(46, 125, 50, 0.14);
+        }
+
+        .problem-card.card-correct {
+            border-color: #43A047;
+            background: #F9FBF9;
+        }
+
+        /* まるつけ後にすでに正解しているマス・カードは上書き不可にして保護 */
+        .hissan-input.correct-input,
+        .card-correct .hissan-input {
+            pointer-events: none;
+        }
+
+        .problem-card.card-wrong {
+            border-color: #EF4444;
+            background: #FFFDFD;
+            animation: shake 0.35s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .problem-num-badge {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--c-primary);
+            color: var(--c-white);
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .problem-status-icon {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        /* --- 統一筆算グリッド（hissan_editor.html 準拠） --- */
+        .hissan-grid {
+            display: grid;
+            border: 2px solid var(--grid-border-color);
+            border-radius: 12px;
+            background: #FFFFFF;
+            user-select: none;
+            box-shadow: 0 3px 10px rgba(46, 125, 50, 0.08);
+            position: relative;
+            margin-top: 6px;
+        }
+
+        .hissan-grid::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border: 2px solid var(--grid-border-color);
+            border-radius: 12px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .cell.cell-tl {
+            border-top-left-radius: 10px;
+        }
+        .cell.cell-tr {
+            border-top-right-radius: 10px;
+        }
+        .cell.cell-bl {
+            border-bottom-left-radius: 10px;
+        }
+        .cell.cell-bl .input-ans {
+            border-bottom-left-radius: 10px;
+        }
+        .cell.cell-br {
+            border-bottom-right-radius: 10px;
+        }
+        .cell.cell-br .input-ans {
+            border-bottom-right-radius: 10px;
+        }
+
+        .cell {
+            border-right: 1px dashed var(--grid-line-color);
+            border-bottom: 1px dashed var(--grid-line-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: var(--cell-font-size);
+            font-weight: 700;
+            font-family: "Courier Prime", monospace;
+            color: #1E293B;
+            position: relative;
+            box-sizing: border-box;
+            width: var(--cell-size);
+            height: var(--cell-size);
+        }
+
+        .cell.no-border-right {
+            border-right: none;
+        }
+
+        .cell.no-border-bottom {
+            border-bottom: none;
+        }
+
+        .cell.divider-bottom {
+            border-bottom: 3.5px solid #1E293B !important;
+        }
+
+        .cell.op-cell {
+            font-size: 1.75rem;
+            color: var(--c-primary);
+            font-weight: 800;
+        }
+
+        /* 小2導入スタイル（s2）：一番上の独立メモ段 */
+        .cell.top-row-cell {
+            height: 40px;
+            background: #F8FAFC;
+        }
+
+        .carry-bubble-top {
+            width: 30px;
+            height: 30px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            font-family: "Courier Prime", monospace;
+            color: #1E293B;
+            border: 2px dashed #94A3B8;
+            border-radius: 50%;
+            background-color: #FFFFFF;
+            text-align: center;
+            line-height: 26px;
+            outline: none;
+            transition: all 0.15s;
+            padding: 0;
+        }
+
+        .carry-bubble-top:focus {
+            border: 2px solid #F59E0B;
+            background-color: #FEFCE8;
+            transform: scale(1.15);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+            z-index: 30;
+        }
+
+        /* 小3〜4ノート風スタイル（s1）：答えマスの境界線上メモ */
+        .input-cell.carry-note {
+            position: absolute;
+            top: -5px;
+            right: -11px;
+            width: 22px;
+            height: 22px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            font-family: "Courier Prime", monospace;
+            color: #1E293B;
+            border: 1.5px dashed #94A3B8;
+            border-radius: 50%;
+            background-color: #FFFFFF;
+            text-align: center;
+            line-height: 19px;
+            outline: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            transition: all 0.15s ease;
+            padding: 0;
+            margin: 0;
+            z-index: 20;
+        }
+
+        .input-cell.carry-note:focus {
+            border: 2px solid #F59E0B;
+            background-color: #FEFCE8;
+            transform: scale(1.2);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+            z-index: 30;
+        }
+
+        .cell.has-carry .input-ans {
+            padding-top: 6px;
+        }
+
+        /* 答え入力枠（未判定時は黒文字・白背景にして、まるつけ後の緑色と明確に区別する） */
+        .input-ans {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 0;
+            background: #FFFFFF;
+            font-size: 2.05rem;
+            font-weight: 800;
+            font-family: "Courier Prime", monospace;
+            color: #1E293B;
+            text-align: center;
+            outline: none;
+            padding: 0;
+            margin: 0;
+            transition: all 0.15s ease;
+        }
+
+        .input-ans:focus {
+            background-color: #FEFCE8;
+            box-shadow: inset 0 0 0 3px #F59E0B;
+            z-index: 15;
+        }
+
+        /* 正誤カラー（まるつけボタンを押したときのみ付与） */
+        .correct-input {
+            background-color: #C8E6C9 !important;
+            color: #1B5E20 !important;
+            border-color: #2E7D32 !important;
+        }
+
+        .wrong-input {
+            background-color: #FFCDD2 !important;
+            color: #991B1B !important;
+            border-color: #DC2626 !important;
+        }
+
+        /* --- 画面下部固定・タブレット用ミニ数字キーパッド --- */
+        .touch-keypad-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            border-top: 2.5px solid var(--grid-line-color);
+            padding: 8px 10px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            z-index: 800;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+            backdrop-filter: blur(6px);
+        }
+
+        .touch-keypad-bar.active {
+            display: flex;
+        }
+
+        .keypad-inner {
+            max-width: 780px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .keypad-row {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+
+        .key-btn {
+            height: 46px;
+            border-radius: 12px;
+            border: 2px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #1E293B;
+            font-family: "Courier Prime", var(--font-family);
+            font-size: 1.35rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #94A3B8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            transition: transform 0.08s;
+        }
+
+        .key-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #94A3B8;
+            background: #F1F8E9;
+        }
+
+        .key-btn.key-bs {
+            background: #FEF2F2;
+            border-color: #FCA5A5;
+            color: #B91C1C;
+            box-shadow: 0 3px 0 #F87171;
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+        }
+
+        .key-btn.key-next {
+            background: var(--c-bg-main);
+            border-color: var(--grid-line-color);
+            color: var(--c-primary-dark);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+        }
+
+        /* --- まるつけエリア --- */
+        .check-area {
+            width: 100%;
+            text-align: center;
+            margin: 10px 0 24px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #check-feedback-banner {
+            display: none;
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        #check-feedback-banner.error {
+            display: inline-block;
+            background: #FEF2F2;
+            color: #DC2626;
+            border: 2px solid #FCA5A5;
+        }
+
+        #check-feedback-banner.success {
+            display: inline-block;
+            background: #DCFCE7;
+            color: #166534;
+            border: 2px solid #86EFAC;
+        }
+
+        /* --- 結果画面（GIGA 1080×560 1画面収まり設計） --- */
+        .result-card {
+            background: var(--c-white);
+            border-radius: 22px;
+            border: 4px solid var(--c-primary);
+            padding: 16px 24px 18px 24px;
+            width: 100%;
+            max-width: 820px;
+            text-align: center;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.1);
+            margin: 4px auto 12px auto;
+        }
+
+        .result-body-grid {
+            display: grid;
+            grid-template-columns: 1.12fr 0.88fr;
+            gap: 16px;
+            align-items: stretch;
+            margin: 10px 0 12px 0;
+        }
+
+        @media (max-width: 720px) {
+            .result-body-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .result-left-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .star-rank {
+            font-size: 2.3rem;
+            color: #F59E0B;
+            text-shadow: 2px 2px 0 #FEF3C7;
+            margin: 2px 0;
+            line-height: 1.1;
+        }
+
+        .result-score-box {
+            background: var(--c-bg-main);
+            border: 2px solid var(--grid-line-color);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 12px;
+        }
+
+        .result-score-num {
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+        }
+
+        .result-actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .history-box {
+            margin: 0;
+            width: 100%;
+            background: var(--c-bg-main);
+            border-radius: 14px;
+            padding: 10px 14px;
+            border: 2px solid var(--grid-line-color);
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .history-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.85rem;
+        }
+        .history-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px dashed #CBD5E1;
+            color: #334155;
+        }
+        .history-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* ヘルプボタン＆モーダル */
+        #btn-help {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--c-white);
+            border: 2.5px solid #F59E0B;
+            color: #D97706;
+            font-size: 1.3rem;
+            font-weight: 800;
+            cursor: pointer;
+            z-index: 900;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 1000;
+            backdrop-filter: blur(3px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: var(--c-white);
+            border: 3.5px solid var(--c-primary);
+            border-radius: 18px;
+            padding: 22px;
+            max-width: 440px;
+            width: 100%;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="btn-help" title="あそびかた">？</button>
+
+    <div id="modal-overlay">
+        <div class="modal-box">
+            <h3 style="text-align:center; color:var(--c-primary-dark); margin-bottom:12px; font-size:1.2rem;">📖 ひっ算のしかた（p.104）</h3>
+            <div style="background:var(--c-bg-main); padding:12px 14px; border-radius:12px; border:2px solid var(--c-primary-light); font-size:0.92rem; line-height:1.7;">
+                <strong>れい：78 ＋ 46 のひっ算</strong><br>
+            ① <strong>一のくらい</strong>： 8 ＋ 6 ＝ <strong>14</strong> → 十のくらいに <strong style="color:#D32F2F;">1</strong> くり上げて、一のくらいに「<strong>4</strong>」をかく。<br>
+            ② <strong>十のくらい</strong>： <span style="color:#D32F2F; font-weight:bold;">1</span> ＋ 7 ＋ 4 ＝ <strong>12</strong> → 百のくらいに <strong style="color:#D32F2F;">1</strong> くり上がるので、百のくらいに「<strong>1</strong>」、十のくらいに「<strong>2</strong>」をかく。<br>
+            ③ こたえは <strong>124</strong> です！
+            </div>
+            <p style="font-size:0.82rem; color:#475569; margin-top:10px; line-height:1.5;">
+                💡 <strong>ヒント：</strong>じぶんが いつもノートにかいている やりかたに あわせて えらべるよ。やじるしキー（↑↓←→）でも マスを うごかせるよ。
+            </p>
+            <div style="text-align:center; margin-top:16px;">
+                <button class="btn-primary btn-green" style="font-size:1rem; padding:10px 28px;" onclick="document.getElementById('modal-overlay').style.display='none'">わかった！</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-wrapper">
+        <header class="app-header">
+            <div class="unit-ribbon">
+                <span>小2 算数</span>
+                <span class="page-badge">p.104</span>
+                <span>たし算と ひき算の ひっ算(2)</span>
+            </div>
+            <h1 class="main-title">たし算のひっ算（2かい くり上がる）</h1>
+        </header>
+
+        <!-- ① スタート画面 -->
+        <div id="screen-start" class="screen active">
+            <div class="start-card">
+                <div class="goal-banner">
+                    <div class="goal-example-box">
+                        <div class="goal-example-carry">&nbsp;①&nbsp;</div>
+            <div>&nbsp;&nbsp;78</div>
+            <div style="border-bottom:2px solid #1E293B;">+&nbsp;46</div>
+            <div style="color:var(--c-primary-dark);">124</div>
+                    </div>
+                    <div class="goal-text">
+                        一のくらいも 十のくらいも <strong>2かい くり上がる ひっ算（6もん）</strong> です。<br>
+            十のくらいの くり上がり「<strong>1</strong>」を わすれずに たそう！
+                    </div>
+                </div>
+
+                <!-- 書き方スタイル＆順番セレクター -->
+                <div class="style-selector-panel">
+                    <div class="selector-heading">
+                        <span>✏️ じぶんのかきかたを えらぼう（いつでも かえられるよ）</span>
+                    </div>
+
+                    <div class="selector-group-label">▼ くり上がりメモを かくばしょ</div>
+                    <div class="style-tabs">
+                        <button type="button" class="style-tab-btn active" data-style="s2">
+                            <span class="style-tab-icon">⭕</span>
+                            <span class="style-tab-info">
+                                <strong>上のだん <span class="rec-badge">おすすめ</span></strong>
+                                <small>いちばん上の まるに「1」をかく</small>
+                            </span>
+                        </button>
+                        <button type="button" class="style-tab-btn " data-style="s1">
+                            <span class="style-tab-icon">✏️</span>
+                            <span class="style-tab-info">
+                                <strong>左上にメモ</strong>
+                                <small>こたえの せんの ちかくに 小さくかく</small>
+                            </span>
+                        </button>
+                        <button type="button" class="style-tab-btn " data-style="s3">
+                            <span class="style-tab-icon">⚡</span>
+                            <span class="style-tab-info">
+                                <strong>メモなし（あん算）</strong>
+                                <small>メモを かかないで こたえだけ かく</small>
+                            </span>
+                        </button>
+                    </div>
+
+                    <div id="memo-order-section">
+                        <div class="selector-group-label">▼ くり上がりがあるときの かくじゅんばん</div>
+                        <div class="order-tabs">
+                            <button type="button" class="order-tab-btn active" data-pattern="ans_rtl_memo_before">
+                                <span>① くり上がり「1」 → ② こたえ <span class="rec-badge">おすすめ</span></span>
+                            </button>
+                            <button type="button" class="order-tab-btn" data-pattern="ans_rtl_memo_after">
+                                <span>① こたえ → ② くり上がり「1」</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="nomemo-order-section" style="display:none;">
+                        <div class="selector-group-label">▼ こたえを かくじゅんばん</div>
+                        <div class="order-tabs">
+                            <button type="button" class="order-tab-btn active" data-nomemo-pattern="ans_rtl_nomemo">
+                                <span>一のくらいから（右 → 左） <span class="rec-badge">おすすめ</span></span>
+                            </button>
+                            <button type="button" class="order-tab-btn" data-nomemo-pattern="ans_ltr_nomemo">
+                                <span>大きいくらいから（左 → 右）</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 統計（SDK必須3項目） -->
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-label">🏆 さいこうてん</span>
+                        <span class="stat-value"><span id="stat-high-score">0</span>てん</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">📅 きょうのクリア</span>
+                        <span class="stat-value"><span id="stat-today-clears">0</span>かい</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">✨ ごうけいクリア</span>
+                        <span class="stat-value"><span id="stat-total-clears">0</span>かい</span>
+                    </div>
+                </div>
+
+                <button id="btn-start" class="btn-primary">スタート！ [Enter]</button>
+            </div>
+        </div>
+
+        <!-- ② 問題画面 -->
+        <div id="screen-game" class="screen">
+
+            <div class="ingame-toolbar">
+                <div class="toolbar-group">
+                    <span style="font-size:0.78rem; font-weight:800; color:#475569;">メモ:</span>
+                    <button type="button" class="mini-chip" data-ingame-style="s2">⭕ 上のだん</button>
+                    <button type="button" class="mini-chip" data-ingame-style="s1">✏️ 左上にメモ</button>
+                    <button type="button" class="mini-chip" data-ingame-style="s3">⚡ メモなし</button>
+                </div>
+                <div class="toolbar-group" id="ingame-order-group">
+                    <span style="font-size:0.78rem; font-weight:800; color:#475569;">じゅんばん:</span>
+                    <button type="button" class="mini-chip order-chip" data-ingame-order="first">①メモ→②こたえ</button>
+                    <button type="button" class="mini-chip order-chip" data-ingame-order="after">①こたえ→②メモ</button>
+                </div>
+            </div>
+
+            <div id="problems-grid"></div>
+
+            <div class="check-area" id="check-area">
+                <div id="check-feedback-banner"></div>
+                <button id="btn-check" class="btn-primary btn-green">まるつけ [Enter]</button>
+            </div>
+
+            <!-- 結果カード（まるつけ完了後に問題の下に表示して振り返り可能にする） -->
+            <div id="result-card" class="result-card" style="display:none;">
+                <h2 style="font-size:1.45rem; color:var(--c-primary-dark); font-weight:800;">🎉 けっかはっぴょう</h2>
+                <div id="result-stars" class="star-rank">★★★★★</div>
+                <div id="result-msg" style="font-size:1.08rem; font-weight:800; color:var(--c-text-main); margin:4px 0;"></div>
+
+                <div class="result-body-grid">
+                    <div class="result-left-col">
+                        <div class="result-score-box">
+                            <div>スコア: <span id="result-score" class="result-score-num">100</span> てん</div>
+                            <div style="font-size:1.05rem; color:#475569; font-weight:800;">
+                                タイム: <span id="result-time" style="font-size:1.4rem; color:var(--c-primary-dark);">0</span> びょう
+                            </div>
+                        </div>
+
+                        <div class="stats-grid" style="margin:0;">
+                            <div class="stat-item">
+                                <span class="stat-label">🏆 さいこうてん</span>
+                                <span class="stat-value"><span id="res-high-score">100</span>てん</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">📅 きょうのクリア</span>
+                                <span class="stat-value"><span id="res-today-clears">1</span>かい</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">✨ ごうけいクリア</span>
+                                <span class="stat-value"><span id="res-total-clears">1</span>かい</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="history-box">
+                        <div class="history-title">📋 さいきんのきろく（5かいまで）</div>
+                        <ul id="history-list" class="history-list"></ul>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <button id="btn-retry" class="btn-primary">もういちど [Enter]</button>
+                    <button id="btn-finish" class="btn-secondary">おわる</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- タブレット・タッチ入力用 固定ミニ数字パッド -->
+    <div id="touch-keypad" class="touch-keypad-bar">
+        <div class="keypad-inner">
+            <div class="keypad-row">
+                <button type="button" class="key-btn" data-digit="0">0</button>
+                <button type="button" class="key-btn" data-digit="1">1</button>
+                <button type="button" class="key-btn" data-digit="2">2</button>
+                <button type="button" class="key-btn" data-digit="3">3</button>
+                <button type="button" class="key-btn" data-digit="4">4</button>
+                <button type="button" class="key-btn key-bs" data-action="bs">⌫ けす</button>
+            </div>
+            <div class="keypad-row">
+                <button type="button" class="key-btn" data-digit="5">5</button>
+                <button type="button" class="key-btn" data-digit="6">6</button>
+                <button type="button" class="key-btn" data-digit="7">7</button>
+                <button type="button" class="key-btn" data-digit="8">8</button>
+                <button type="button" class="key-btn" data-digit="9">9</button>
+                <button type="button" class="key-btn key-next" data-action="next">つぎへ ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const QUESTION_COUNT = 6;
+        const TARGET_TIME = 90;
+        const PREF_STORAGE_KEY = 'hissan_drill_pref_add_g2_v1';
+        const IS_NO_CARRY_UNIT = false;
+
+        const userPrefs = {
+            style: 's2',         // 's2' (上のだん) | 's1' (左上にメモ) | 's3' (メモなし)
+            memoPattern: 'ans_rtl_memo_before',   // 'ans_rtl_memo_before' | 'ans_rtl_memo_after'
+            nomemoPattern: 'ans_rtl_nomemo'       // 'ans_rtl_nomemo' | 'ans_ltr_nomemo'
+        };
+
+        let problems = [];
+        let isGameActive = false;
+        let isWaitingResult = false;
+        let waitingResultAt = 0;
+        let finalElapsedSec = 0;
+        let isCleared = false;
+        let clearedAt = 0;
+        let isFirstCheck = true;
+        let firstTryMissCount = 0;
+        let lastFocusedInput = null;
+
+        // --- Web Audio API 効果音 ---
+        let audioCtx = null;
+        function playSound(type) {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'tap') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(175, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'fanfare') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.14, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+                        o.start(now + idx * 0.09);
+                        o.stop(now + idx * 0.09 + 0.28);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // --- 設定の保存と読み込み ---
+        function loadPrefs() {
+            try {
+                const raw = localStorage.getItem(PREF_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!IS_NO_CARRY_UNIT && (parsed.style === 's1' || parsed.style === 's2' || parsed.style === 's3')) {
+                        userPrefs.style = parsed.style;
+                    }
+                    if (parsed.memoPattern === 'ans_rtl_memo_before' || parsed.memoPattern === 'ans_rtl_memo_after') {
+                        userPrefs.memoPattern = parsed.memoPattern;
+                    }
+                    if (parsed.nomemoPattern === 'ans_rtl_nomemo' || parsed.nomemoPattern === 'ans_ltr_nomemo') {
+                        userPrefs.nomemoPattern = parsed.nomemoPattern;
+                    }
+                }
+            } catch (e) {}
+            if (IS_NO_CARRY_UNIT) userPrefs.style = 's3';
+            syncPrefControlsUI();
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(userPrefs));
+            } catch (e) {}
+        }
+
+        function getActiveFlowPattern() {
+            if (IS_NO_CARRY_UNIT || userPrefs.style === 's3') return userPrefs.nomemoPattern;
+            return userPrefs.memoPattern;
+        }
+
+        function syncPrefControlsUI() {
+            document.querySelectorAll('.style-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.style === userPrefs.style);
+            });
+
+            const memoSec = document.getElementById('memo-order-section');
+            const nomemoSec = document.getElementById('nomemo-order-section');
+            if (IS_NO_CARRY_UNIT || userPrefs.style === 's3') {
+                if (memoSec) memoSec.style.display = 'none';
+                if (nomemoSec) nomemoSec.style.display = 'block';
+            } else {
+                if (memoSec) memoSec.style.display = 'block';
+                if (nomemoSec) nomemoSec.style.display = 'none';
+            }
+
+            document.querySelectorAll('[data-pattern]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.pattern === userPrefs.memoPattern);
+            });
+            document.querySelectorAll('[data-nomemo-pattern]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.nomemoPattern === userPrefs.nomemoPattern);
+            });
+
+            document.querySelectorAll('[data-ingame-style]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.ingameStyle === userPrefs.style);
+            });
+
+            const firstBtn = document.querySelector('[data-ingame-order="first"]');
+            const afterBtn = document.querySelector('[data-ingame-order="after"]');
+            if (IS_NO_CARRY_UNIT || userPrefs.style === 's3') {
+                if (firstBtn) {
+                    firstBtn.textContent = '一のくらいから';
+                    firstBtn.classList.toggle('active', userPrefs.nomemoPattern === 'ans_rtl_nomemo');
+                }
+                if (afterBtn) {
+                    afterBtn.textContent = IS_NO_CARRY_UNIT ? '十のくらいから' : '大きいくらいから';
+                    afterBtn.classList.toggle('active', userPrefs.nomemoPattern === 'ans_ltr_nomemo');
+                }
+            } else {
+                if (firstBtn) {
+                    firstBtn.textContent = '①メモ→②こたえ';
+                    firstBtn.classList.toggle('active', userPrefs.memoPattern === 'ans_rtl_memo_before');
+                }
+                if (afterBtn) {
+                    afterBtn.textContent = '①こたえ→②メモ';
+                    afterBtn.classList.toggle('active', userPrefs.memoPattern === 'ans_rtl_memo_after');
+                }
+            }
+        }
+
+        // --- 全角数字→半角数字の正規化 ---
+        function normalizeHalfWidthDigit(str) {
+            if (!str) return '';
+            const converted = String(str).replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+            const match = converted.match(/[0-9]/);
+            return match ? match[0] : '';
+        }
+
+        function createProblemObj(idx, numAStr, numBStr) {
+            const pObj = {
+                idx: idx,
+                numA: String(numAStr),
+                numB: String(numBStr),
+                savedValues: {},
+                gridModel: null,
+                inputOrder: [],
+                answers: {}
+            };
+            buildProblemModel(pObj);
+            return pObj;
+        }
+
+        function generateProblems(count) {
+            const rawPairs = [];
+            const usedPairs = new Set();
+            let attempts = 0;
+
+            // ① 一般の2回繰り上がり（2問：例 78+46=124）
+            while (rawPairs.length < 2 && attempts < 2000) {
+                attempts++;
+                const aTens = Math.floor(Math.random() * 7) + 3; // 3〜9
+                const minBTens = Math.max(2, 10 - aTens);        // aTens + bTens >= 10 (1足して11以上)
+                const bTens = Math.floor(Math.random() * (9 - minBTens + 1)) + minBTens;
+                const aOnes = Math.floor(Math.random() * 8) + 2; // 2〜9
+                const minBOnes = Math.max(2, 11 - aOnes);        // aOnes + bOnes >= 11
+                const bOnes = Math.floor(Math.random() * (9 - minBOnes + 1)) + minBOnes;
+
+                const numA = aTens * 10 + aOnes;
+                const numB = bTens * 10 + bOnes;
+                const key = `${numA}+${numB}`;
+                if (usedPairs.has(key)) continue;
+                usedPairs.add(key);
+                rawPairs.push([String(numA), String(numB)]);
+            }
+
+            // ② 十の位が空位(0)になる型・100になる型（2問：例 65+38=103, 47+53=100）
+            while (rawPairs.length < 4 && attempts < 3000) {
+                attempts++;
+                const aTens = Math.floor(Math.random() * 8) + 1; // 1〜8
+                const bTens = 9 - aTens;                         // aTens + bTens + 1 = 10
+                const isExact100 = (rawPairs.length === 3);
+                const aOnes = Math.floor(Math.random() * 8) + 2;
+                const bOnes = isExact100
+                    ? (10 - aOnes)
+                    : (Math.floor(Math.random() * (9 - Math.max(2, 11 - aOnes) + 1)) + Math.max(2, 11 - aOnes));
+
+                const numA = aTens * 10 + aOnes;
+                const numB = bTens * 10 + bOnes;
+                const key = `${numA}+${numB}`;
+                if (usedPairs.has(key)) continue;
+                usedPairs.add(key);
+                rawPairs.push([String(numA), String(numB)]);
+            }
+
+            // ③ 90台＋1桁 または 1桁＋90台 で2回繰り上がり百を超える型（2問：例 94+8=102, 7+95=102）
+            while (rawPairs.length < count && attempts < 4000) {
+                attempts++;
+                const aOnes = Math.floor(Math.random() * 8) + 2;
+                const minBOnes = Math.max(2, 11 - aOnes);
+                const bOnes = Math.floor(Math.random() * (9 - minBOnes + 1)) + minBOnes;
+                const swap = (rawPairs.length === 5);
+                const numA = swap ? bOnes : (90 + aOnes);
+                const numB = swap ? (90 + aOnes) : bOnes;
+                const key = `${numA}+${numB}`;
+                if (usedPairs.has(key)) continue;
+                usedPairs.add(key);
+                rawPairs.push([String(numA), String(numB)]);
+            }
+
+            for (let i = rawPairs.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rawPairs[i], rawPairs[j]] = [rawPairs[j], rawPairs[i]];
+            }
+
+            return rawPairs.slice(0, count).map((pair, idx) => createProblemObj(idx, pair[0], pair[1]));
+        }
+
+        // --- hissan_editor.html の buildAddGrid / buildAddInputOrder ロジック（何桁でも・最上位繰り上がりでも完全対応） ---
+        function buildProblemModel(pObj) {
+            const strA = pObj.numA;
+            const strB = pObj.numB;
+            const maxLen = Math.max(strA.length, strB.length);
+            const padA = strA.padStart(maxLen, '0');
+            const padB = strB.padStart(maxLen, '0');
+            const dispA = strA.padStart(maxLen, ' ');
+            const dispB = strB.padStart(maxLen, ' ');
+
+            let carry = 0;
+            const colResults = [];
+            for (let i = maxLen - 1; i >= 0; i--) {
+                const dA = parseInt(padA[i], 10);
+                const dB = parseInt(padB[i], 10);
+                const sum = dA + dB + carry;
+                const ansDigit = sum % 10;
+                const nextCarry = Math.floor(sum / 10);
+                colResults.push({
+                    colIdxFromRight: maxLen - 1 - i,
+                    dA,
+                    dB,
+                    carryIn: carry,
+                    ansDigit,
+                    carryOut: nextCarry
+                });
+                carry = nextCarry;
+            }
+
+            const hasHighestOverflow = carry > 0;
+            const totalCols = maxLen + 1;
+            pObj.gridModel = {
+                padA: dispA,
+                padB: dispB,
+                colResults,
+                hasHighestOverflow,
+                carryHighest: carry,
+                totalCols,
+                maxLen
+            };
+
+            const isTopRowMemo = (userPrefs.style === 's2');
+            const showMemo = (!IS_NO_CARRY_UNIT && userPrefs.style !== 's3');
+            const pattern = getActiveFlowPattern();
+            const inputOrder = [];
+            const answers = {};
+            const prefix = `p${pObj.idx}_`;
+
+            colResults.forEach(cr => {
+                const cIdx = cr.colIdxFromRight;
+                answers[`${prefix}ans-c${cIdx}`] = cr.ansDigit;
+                if (cr.carryOut > 0 && cIdx + 1 < maxLen) {
+                    const noteKey = isTopRowMemo ? `${prefix}topnote-c${cIdx + 1}` : `${prefix}ansnote-c${cIdx + 1}`;
+                    answers[noteKey] = cr.carryOut;
+                }
+            });
+            if (hasHighestOverflow) {
+                answers[`${prefix}ans-c${maxLen}`] = carry;
+            }
+
+            if (pattern === 'ans_ltr_nomemo') {
+                if (hasHighestOverflow) {
+                    inputOrder.push(`${prefix}ans-c${maxLen}`);
+                }
+                for (let c = maxLen - 1; c >= 0; c--) {
+                    inputOrder.push(`${prefix}ans-c${c}`);
+                }
+            } else if (pattern === 'ans_rtl_nomemo') {
+                for (let c = 0; c < maxLen; c++) {
+                    inputOrder.push(`${prefix}ans-c${c}`);
+                }
+                if (hasHighestOverflow) {
+                    inputOrder.push(`${prefix}ans-c${maxLen}`);
+                }
+            } else if (pattern === 'ans_rtl_memo_before') {
+                colResults.forEach(cr => {
+                    const cIdx = cr.colIdxFromRight;
+                    const nextCol = cIdx + 1;
+                    const isHighestCol = (nextCol === maxLen);
+                    const outNoteKey = isTopRowMemo ? `${prefix}topnote-c${nextCol}` : `${prefix}ansnote-c${nextCol}`;
+
+                    if (!isHighestCol) {
+                        if (showMemo && cr.carryOut > 0) {
+                            inputOrder.push(outNoteKey);
+                        }
+                        inputOrder.push(`${prefix}ans-c${cIdx}`);
+                    } else {
+                        // 最上位が繰り上がる場合（例: 8+3=11、3+7=10）、①くり上がり「1」→②こたえ の順に合わせて上位の「1」→当位の順に入力
+                        if (hasHighestOverflow) {
+                            inputOrder.push(`${prefix}ans-c${maxLen}`);
+                        }
+                        inputOrder.push(`${prefix}ans-c${cIdx}`);
+                    }
+                });
+            } else {
+                // ans_rtl_memo_after
+                colResults.forEach(cr => {
+                    const cIdx = cr.colIdxFromRight;
+                    const nextCol = cIdx + 1;
+                    const outNoteKey = isTopRowMemo ? `${prefix}topnote-c${nextCol}` : `${prefix}ansnote-c${nextCol}`;
+                    inputOrder.push(`${prefix}ans-c${cIdx}`);
+                    if (showMemo && cr.carryOut > 0 && nextCol < maxLen) {
+                        inputOrder.push(outNoteKey);
+                    }
+                });
+                if (hasHighestOverflow) {
+                    inputOrder.push(`${prefix}ans-c${maxLen}`);
+                }
+            }
+
+            pObj.inputOrder = inputOrder;
+            pObj.answers = answers;
+        }
+
+        // --- 現在のDOM入力値を pObj.savedValues に退避（途中でスタイル変更しても全桁・全メモが消えないようにする） ---
+        function captureCurrentInputs() {
+            problems.forEach(pObj => {
+                const prefix = `p${pObj.idx}_`;
+                const cols = pObj.gridModel ? pObj.gridModel.totalCols : 5;
+                for (let c = 0; c < cols; c++) {
+                    const ansEl = document.getElementById(`${prefix}ans-c${c}`);
+                    const topEl = document.getElementById(`${prefix}topnote-c${c}`);
+                    const noteEl = document.getElementById(`${prefix}ansnote-c${c}`);
+                    if (ansEl) pObj.savedValues[`ans-c${c}`] = ansEl.value;
+                    if (topEl) pObj.savedValues[`carry-c${c}`] = topEl.value;
+                    else if (noteEl) pObj.savedValues[`carry-c${c}`] = noteEl.value;
+                }
+            });
+        }
+
+        // --- 全問題のグリッドを描画 ---
+        function renderAllProblems() {
+            const container = document.getElementById('problems-grid');
+            container.innerHTML = '';
+
+            const isTopRow = (!IS_NO_CARRY_UNIT && userPrefs.style === 's2');
+            const showMemo = (!IS_NO_CARRY_UNIT && userPrefs.style !== 's3');
+
+            problems.forEach(pObj => {
+                buildProblemModel(pObj);
+                const gm = pObj.gridModel;
+                const cols = gm.totalCols;
+                const prefix = `p${pObj.idx}_`;
+
+                const card = document.createElement('div');
+                card.className = 'problem-card';
+                card.id = `card-p${pObj.idx}`;
+
+                let gridHtml = `<div class="hissan-grid" style="grid-template-columns: repeat(${cols}, var(--cell-size));">`;
+
+                // ① 小2導入風（s2）時のみ一番上のメモ段を描画
+                if (isTopRow) {
+                    for (let c = cols - 1; c >= 0; c--) {
+                        const key = `${prefix}topnote-c${c}`;
+                        const hasNote = pObj.inputOrder.includes(key);
+                        const isLastCol = (c === 0);
+                        const cornerClass = (c === cols - 1) ? 'cell-tl' : (c === 0 ? 'cell-tr' : '');
+                        gridHtml += `
+                        <div class="cell top-row-cell ${cornerClass} ${isLastCol ? 'no-border-right' : ''}">
+                            ${(showMemo && hasNote) ? `
+                                <input type="tel" inputmode="numeric" class="carry-bubble-top hissan-input" id="${key}" data-pid="${pObj.idx}" data-key="${key}" maxlength="1" autocomplete="off">
+                            ` : ''}
+                        </div>`;
+                    }
+                }
+
+                // ② 行1: 上の数
+                for (let c = cols - 1; c >= 0; c--) {
+                    const charIdx = gm.maxLen - 1 - c;
+                    const digit = (charIdx >= 0 && charIdx < gm.padA.length) ? gm.padA[charIdx].trim() : '';
+                    const isLastCol = (c === 0);
+                    const cornerClass = (!isTopRow && c === cols - 1) ? 'cell-tl' : (!isTopRow && c === 0 ? 'cell-tr' : '');
+                    gridHtml += `
+                    <div class="cell ${cornerClass} ${isLastCol ? 'no-border-right' : ''}">
+                        <span class="digit-val">${digit}</span>
+                    </div>`;
+                }
+
+                // ③ 行2: 演算記号「＋」と下の数
+                for (let c = cols - 1; c >= 0; c--) {
+                    const charIdx = gm.maxLen - 1 - c;
+                    const digit = (charIdx >= 0 && charIdx < gm.padB.length) ? gm.padB[charIdx].trim() : '';
+                    const isOpCell = (c === cols - 1);
+                    const isLastCol = (c === 0);
+                    gridHtml += `
+                    <div class="cell divider-bottom ${isOpCell ? 'op-cell' : ''} ${isLastCol ? 'no-border-right' : ''}">
+                        ${isOpCell ? '＋' : `<span class="digit-val">${digit}</span>`}
+                    </div>`;
+                }
+
+                // ④ 行3: 答え入力マス（＋ノート風 s1 時の境界線くり上がりメモ）
+                for (let c = cols - 1; c >= 0; c--) {
+                    const ansKey = `${prefix}ans-c${c}`;
+                    const noteKey = `${prefix}ansnote-c${c}`;
+                    const needAns = pObj.inputOrder.includes(ansKey);
+                    const hasCarryNote = (!isTopRow && showMemo && pObj.inputOrder.includes(noteKey));
+                    const isLastCol = (c === 0);
+                    const cornerClass = (c === cols - 1) ? 'cell-bl' : (c === 0 ? 'cell-br' : '');
+
+                    gridHtml += `
+                    <div class="cell no-border-bottom ${cornerClass} ${isLastCol ? 'no-border-right' : ''} ${hasCarryNote ? 'has-carry' : ''}">
+                        ${hasCarryNote ? `
+                            <input type="tel" inputmode="numeric" class="input-cell carry-note add-carry-note hissan-input" id="${noteKey}" data-pid="${pObj.idx}" data-key="${noteKey}" maxlength="1" autocomplete="off">
+                        ` : ''}
+                        ${needAns ? `
+                            <input type="tel" inputmode="numeric" class="input-ans hissan-input" id="${ansKey}" data-pid="${pObj.idx}" data-key="${ansKey}" maxlength="1" autocomplete="off">
+                        ` : ''}
+                    </div>`;
+                }
+
+                gridHtml += `</div>`;
+
+                card.innerHTML = `
+                    <div class="problem-num-badge">${pObj.idx + 1}</div>
+                    <div class="problem-status-icon" id="status-p${pObj.idx}"></div>
+                    ${gridHtml}
+                `;
+                container.appendChild(card);
+
+                // 退避していた入力値の復元
+                for (let c = 0; c < cols; c++) {
+                    const ansEl = document.getElementById(`${prefix}ans-c${c}`);
+                    const carryEl = document.getElementById(`${prefix}topnote-c${c}`) || document.getElementById(`${prefix}ansnote-c${c}`);
+                    if (ansEl && pObj.savedValues[`ans-c${c}`]) ansEl.value = pObj.savedValues[`ans-c${c}`];
+                    if (carryEl && pObj.savedValues[`carry-c${c}`]) carryEl.value = pObj.savedValues[`carry-c${c}`];
+                }
+            });
+
+            setupInputListeners();
+        }
+
+        // --- 全角半角シームレス入力＆2次元矢印キーナビゲーション ---
+        function setupInputListeners() {
+            const allInputs = Array.from(document.querySelectorAll('.hissan-input'));
+
+            allInputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    const card = this.closest('.problem-card');
+                    if (this.classList.contains('correct-input') || (card && card.classList.contains('card-correct'))) {
+                        const retryEl = findNextEmptyOrWrongInput(this);
+                        if (retryEl && retryEl !== this) {
+                            focusAndScrollToInput(retryEl);
+                            return;
+                        }
+                    }
+                    lastFocusedInput = this;
+                    this.select();
+                    scrollCardIntoSafeView(this);
+                });
+
+                input.addEventListener('input', function() {
+                    const card = this.closest('.problem-card');
+                    if (this.classList.contains('correct-input') || (card && card.classList.contains('card-correct'))) return;
+                    const normalized = normalizeHalfWidthDigit(this.value);
+                    if (normalized === '' && this._lockedDigitValue && Date.now() < (this._lockedDigitUntil || 0)) {
+                        this.value = this._lockedDigitValue;
+                        return;
+                    }
+                    this.value = normalized;
+                    this.classList.remove('correct-input', 'wrong-input');
+
+                    if (this.value.length >= 1) {
+                        playSound('tap');
+                        moveStepFocus(this, 1);
+                    }
+                });
+
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        moveFocusByArrow(this, e.key);
+                        return;
+                    }
+
+                    const codeMatch = (e.code || '').match(/^(?:Digit|Numpad)([0-9])$/);
+                    const fullWidthDigit = normalizeHalfWidthDigit(e.key || '');
+                    if ((codeMatch || fullWidthDigit) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                        const digitChar = codeMatch ? codeMatch[1] : fullWidthDigit;
+                        if (e.isComposing || (e.key && e.key !== digitChar)) {
+                            e.preventDefault();
+                            this._lockedDigitValue = digitChar;
+                            this._lockedDigitUntil = Date.now() + 300;
+                            this.blur();
+                            this.value = digitChar;
+                            this.dispatchEvent(new Event('input', { bubbles: true }));
+                            return;
+                        }
+                    }
+
+                    if (e.key === 'Backspace' && this.value === '') {
+                        e.preventDefault();
+                        moveStepFocus(this, -1);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const nextEmptyOrWrong = findNextEmptyOrWrongInput(this);
+                        if (!nextEmptyOrWrong) {
+                            checkAllAnswers();
+                        } else if (this.value.trim() !== '') {
+                            focusAndScrollToInput(nextEmptyOrWrong);
+                        }
+                    }
+                });
+            });
+        }
+
+        let scrollTimer = null;
+        function scrollCardIntoSafeView(el) {
+            if (!el) return;
+            const card = el.closest('.problem-card');
+            if (!card) return;
+            if (scrollTimer) clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => {
+                const rect = card.getBoundingClientRect();
+                const keypadBar = document.getElementById('touch-keypad');
+                const keypadH = (keypadBar && keypadBar.classList.contains('active')) ? keypadBar.offsetHeight : 0;
+                const safeBottom = window.innerHeight - keypadH - 24;
+                const safeTop = 76;
+
+                if (rect.top < safeTop || rect.bottom > safeBottom) {
+                    const availH = Math.max(100, safeBottom - safeTop);
+                    const targetY = (rect.top + window.scrollY) - safeTop - Math.max(0, (availH - rect.height) / 2);
+                    window.scrollTo({
+                        top: Math.max(0, targetY),
+                        behavior: 'smooth'
+                    });
+                }
+            }, 15);
+        }
+
+        function focusAndScrollToInput(el) {
+            if (!el) return;
+            el.focus({ preventScroll: true });
+            scrollCardIntoSafeView(el);
+        }
+
+        // 全問題の入力欄を「計算手順順（inputOrder）」で取得
+        function getOrderedInputs() {
+            const list = [];
+            problems.forEach(pObj => {
+                pObj.inputOrder.forEach(key => {
+                    const el = document.getElementById(key);
+                    if (el) list.push(el);
+                });
+            });
+            return list;
+        }
+
+        function moveStepFocus(currentInput, dir, allowCrossProblem = false) {
+            if (dir === 1 && !isFirstCheck) {
+                const nextTarget = findNextEmptyOrWrongInput(currentInput);
+                if (nextTarget) {
+                    if (!allowCrossProblem && currentInput && nextTarget.dataset.pid !== currentInput.dataset.pid) {
+                        return;
+                    }
+                    focusAndScrollToInput(nextTarget);
+                } else if (allowCrossProblem) {
+                    const btnCheck = document.getElementById('btn-check');
+                    if (btnCheck) {
+                        btnCheck.focus({ preventScroll: true });
+                        btnCheck.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+                return;
+            }
+            if (dir === -1 && !isFirstCheck) {
+                const all = getOrderedInputs();
+                const idx = all.indexOf(currentInput);
+                for (let i = idx - 1; i >= 0; i--) {
+                    const cand = all[i];
+                    const card = cand.closest('.problem-card');
+                    if (cand.classList.contains('correct-input') || (card && card.classList.contains('card-correct'))) continue;
+                    focusAndScrollToInput(cand);
+                    return;
+                }
+                return;
+            }
+
+            const pIdx = parseInt(currentInput.dataset.pid, 10);
+            const key = currentInput.dataset.key;
+            const pObj = problems[pIdx];
+            if (!pObj) return;
+
+            const stepIdx = pObj.inputOrder.indexOf(key);
+            if (stepIdx === -1) return;
+
+            if (dir === 1) {
+                if (stepIdx < pObj.inputOrder.length - 1) {
+                    const nextKey = pObj.inputOrder[stepIdx + 1];
+                    focusAndScrollToInput(document.getElementById(nextKey));
+                } else if (allowCrossProblem) {
+                    if (pIdx < problems.length - 1) {
+                        const nextProb = problems[pIdx + 1];
+                        const nextKey = nextProb.inputOrder[0];
+                        focusAndScrollToInput(document.getElementById(nextKey));
+                    } else {
+                        const btnCheck = document.getElementById('btn-check');
+                        if (btnCheck) {
+                            btnCheck.focus({ preventScroll: true });
+                            btnCheck.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                    }
+                }
+            } else if (dir === -1) {
+                if (stepIdx > 0) {
+                    const prevKey = pObj.inputOrder[stepIdx - 1];
+                    focusAndScrollToInput(document.getElementById(prevKey));
+                } else if (pIdx > 0) {
+                    const prevProb = problems[pIdx - 1];
+                    const prevKey = prevProb.inputOrder[prevProb.inputOrder.length - 1];
+                    focusAndScrollToInput(document.getElementById(prevKey));
+                }
+            }
+        }
+
+        function isMemoInputEl(el) {
+            if (!el || !el.dataset || !el.dataset.key) return false;
+            const k = el.dataset.key;
+            return k.includes('topnote') || k.includes('ansnote');
+        }
+
+        function needsRetryOrEmptyInput(el) {
+            if (!el) return false;
+            const card = el.closest('.problem-card');
+            if (card && card.classList.contains('card-correct')) return false;
+            if (el.classList.contains('correct-input')) return false;
+            if (el.classList.contains('wrong-input')) return true;
+            if (el.value.trim() === '') {
+                if (!isMemoInputEl(el)) return true;
+                if (userPrefs.style === 's2') return true;
+                if (userPrefs.style === 's1') {
+                    const pIdx = parseInt(el.dataset.pid, 10);
+                    const pObj = problems[pIdx];
+                    if (pObj) {
+                        const probInputs = pObj.inputOrder.map(k => document.getElementById(k)).filter(Boolean);
+                        const idx = probInputs.indexOf(el);
+                        if (idx !== -1) {
+                            const nextCalcEl = probInputs.slice(idx + 1).find(inp => !isMemoInputEl(inp));
+                            if (nextCalcEl && (nextCalcEl.classList.contains('wrong-input') || nextCalcEl.value.trim() === '')) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function findNextEmptyOrWrongInput(fromEl) {
+            const allInputs = getOrderedInputs();
+            if (allInputs.length === 0) return null;
+            if (!fromEl) {
+                return allInputs.find(inp => needsRetryOrEmptyInput(inp)) || null;
+            }
+            const startIdx = allInputs.indexOf(fromEl);
+            if (startIdx === -1) {
+                return allInputs.find(inp => needsRetryOrEmptyInput(inp)) || null;
+            }
+
+            for (let i = 1; i <= allInputs.length; i++) {
+                const candidate = allInputs[(startIdx + i) % allInputs.length];
+                if (candidate !== fromEl && needsRetryOrEmptyInput(candidate)) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        function moveFocusByArrow(currentInput, arrowKey) {
+            const allInputs = Array.from(document.querySelectorAll('.hissan-input')).filter(el => el !== currentInput);
+            if (allInputs.length === 0) return;
+
+            const curRect = currentInput.getBoundingClientRect();
+            const curCx = curRect.left + curRect.width / 2;
+            const curCy = curRect.top + curRect.height / 2;
+
+            const candidates = allInputs.map(el => {
+                const r = el.getBoundingClientRect();
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                return { el, cx, cy, dx: cx - curCx, dy: cy - curCy };
+            });
+
+            let target = null;
+            if (arrowKey === 'ArrowLeft' || arrowKey === 'ArrowRight') {
+                const isLeft = (arrowKey === 'ArrowLeft');
+                const dirFiltered = candidates.filter(c => isLeft ? c.dx < -6 : c.dx > 6);
+                const sameRow = dirFiltered.filter(c => Math.abs(c.dy) <= 22);
+                const pool = sameRow.length > 0 ? sameRow : dirFiltered;
+                pool.sort((a, b) => (Math.abs(a.dx) + Math.abs(a.dy) * 1.8) - (Math.abs(b.dx) + Math.abs(b.dy) * 1.8));
+                if (pool.length > 0) target = pool[0].el;
+            } else if (arrowKey === 'ArrowUp' || arrowKey === 'ArrowDown') {
+                const isUp = (arrowKey === 'ArrowUp');
+                const dirFiltered = candidates.filter(c => isUp ? c.dy < -8 : c.dy > 8);
+                dirFiltered.sort((a, b) => (Math.abs(a.dx) * 1.8 + Math.abs(a.dy)) - (Math.abs(b.dx) * 1.8 + Math.abs(b.dy)));
+                if (dirFiltered.length > 0) target = dirFiltered[0].el;
+            }
+
+            if (target) {
+                focusAndScrollToInput(target);
+            }
+        }
+
+        // --- まるつけ処理（シンプルに各マスの正誤判定のみ） ---
+        function checkAllAnswers() {
+            if (isWaitingResult) {
+                handleGameClear();
+                return;
+            }
+            if (!isGameActive) return;
+
+            let allCorrect = true;
+            let wrongProblemCount = 0;
+            let firstWrongInput = null;
+            let maruIdx = 0;
+
+            problems.forEach(pObj => {
+                const card = document.getElementById(`card-p${pObj.idx}`);
+                const statusIcon = document.getElementById(`status-p${pObj.idx}`);
+                const wasOk = card.classList.contains('card-correct');
+                card.classList.remove('card-correct', 'card-wrong');
+
+                let probOk = true;
+
+                pObj.inputOrder.forEach(key => {
+                    const el = document.getElementById(key);
+                    if (!el) return;
+                    const userVal = el.value.trim();
+                    const correctVal = String(pObj.answers[key]);
+                    const isCarryField = key.includes('topnote') || key.includes('ansnote');
+
+                    el.classList.remove('correct-input', 'wrong-input');
+
+                    if (userVal === correctVal) {
+                        el.classList.add('correct-input');
+                    } else if (isCarryField && userPrefs.style === 's1' && userVal === '') {
+                        // 左上メモ（s1）でメモが空欄のまま答えが合っている場合は許容
+                    } else {
+                        el.classList.add('wrong-input');
+                        probOk = false;
+                        if (!firstWrongInput) firstWrongInput = el;
+                    }
+                });
+
+                if (probOk) {
+                    card.classList.add('card-correct');
+                    statusIcon.textContent = '⭕';
+                    if (!wasOk && window.LearningApp && LearningApp.showMaru) {
+                        LearningApp.showMaru(card, { size: 150, durationMs: 1100, delayMs: maruIdx * 70 });
+                        maruIdx++;
+                    }
+                } else {
+                    allCorrect = false;
+                    wrongProblemCount++;
+                    card.classList.add('card-wrong');
+                    statusIcon.textContent = '❌';
+                }
+            });
+
+            if (isFirstCheck && !allCorrect) {
+                firstTryMissCount = wrongProblemCount;
+            }
+            isFirstCheck = false;
+
+            const banner = document.getElementById('check-feedback-banner');
+            if (allCorrect) {
+                isGameActive = false;
+                isWaitingResult = true;
+                waitingResultAt = Date.now();
+                finalElapsedSec = LearningApp.getElapsedSeconds();
+                playSound('fanfare');
+                document.getElementById('touch-keypad').classList.remove('active');
+                const screenGame = document.getElementById('screen-game');
+                if (screenGame) screenGame.style.paddingBottom = '16px';
+                document.querySelectorAll('.hissan-input').forEach(inp => {
+                    inp.readOnly = true;
+                    inp.blur();
+                });
+                if (document.activeElement && document.activeElement.blur) {
+                    document.activeElement.blur();
+                }
+                banner.className = 'success';
+                banner.style.display = 'inline-block';
+                banner.textContent = '🎉 ぜんもん せいかい！ エンターキー または 下の ボタンで けっかを 見よう！';
+                const btnCheck = document.getElementById('btn-check');
+                btnCheck.textContent = 'けっかを みる ▶ [Enter]';
+                setTimeout(() => {
+                    btnCheck.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 120);
+            } else {
+                playSound('wrong');
+                banner.className = 'error';
+                banner.style.display = 'inline-block';
+                banner.textContent = `あと ${wrongProblemCount} もん！ 赤いマスを なおして「もういちど まるつけ」を おそう！`;
+                document.getElementById('btn-check').textContent = 'もういちど まるつけ [Enter]';
+                const targetInput = findNextEmptyOrWrongInput(null) || firstWrongInput;
+                if (targetInput) {
+                    focusAndScrollToInput(targetInput);
+                }
+            }
+        }
+
+        // --- クリア＆結果表示（SDK準拠・スコア100点満点固定） ---
+        function handleGameClear() {
+            isGameActive = false;
+            isWaitingResult = false;
+            isCleared = true;
+            clearedAt = Date.now();
+
+            const elapsed = finalElapsedSec || LearningApp.getElapsedSeconds();
+            const isPerfect = (firstTryMissCount === 0);
+            const score = isPerfect ? 100 : Math.max(80, 100 - firstTryMissCount * 5);
+
+            document.getElementById('check-area').style.display = 'none';
+            document.getElementById('touch-keypad').classList.remove('active');
+            const toolbar = document.querySelector('.ingame-toolbar');
+            if (toolbar) toolbar.style.display = 'none';
+            const grid = document.getElementById('problems-grid');
+            if (grid) grid.style.display = 'none';
+            const screenGame = document.getElementById('screen-game');
+            if (screenGame) screenGame.style.paddingBottom = '12px';
+
+            const resultCard = document.getElementById('result-card');
+            resultCard.style.display = 'block';
+
+            let stars = '★★★★★';
+            let msg = "パーフェクト！ 2かいくり上がる ひっ算も カンペキだね！💮";
+            if (!isPerfect) {
+                stars = score >= 90 ? '★★★★☆' : '★★★☆☆';
+                msg = 'さいごまで しっかり なおして ぜんもん せいかい！ よくがんばったね！🌸';
+            } else if (elapsed <= TARGET_TIME) {
+                msg = 'はやくて 正しい！ ひっ算マスターだね！👑';
+            }
+
+            document.getElementById('result-stars').textContent = stars;
+            document.getElementById('result-msg').textContent = msg;
+            document.getElementById('result-score').textContent = score;
+            document.getElementById('result-time').textContent = elapsed;
+
+            LearningApp.reportScore(score);
+            LearningApp.reportClear(score, {
+                isPerfect: isPerfect,
+                missCount: firstTryMissCount
+            });
+
+            refreshStatsUI(score);
+
+            try {
+                const histKey = "hissan_2nen_p104_stats_history";
+                const histRaw = localStorage.getItem(histKey);
+                const hist = histRaw ? JSON.parse(histRaw) : [];
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                const hh = String(now.getHours()).padStart(2, '0');
+                const min = String(now.getMinutes()).padStart(2, '0');
+                const nowStr = yyyy + '/' + mm + '/' + dd + ' ' + hh + ':' + min;
+                hist.unshift({ time: nowStr, score: score, sec: elapsed, stars: stars });
+                if (hist.length > 5) hist.length = 5;
+                localStorage.setItem(histKey, JSON.stringify(hist));
+                const ul = document.getElementById('history-list');
+                if (ul) {
+                    ul.innerHTML = hist.map(h =>
+                        `<li><span>${h.time}</span><span><strong>${h.score}てん</strong> / ${h.sec}びょう <span style="color:#F59E0B">${h.stars}</span></span></li>`
+                    ).join('');
+                }
+            } catch (e) {}
+
+            try {
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 120,
+                        spread: 75,
+                        origin: { y: 0.6 }
+                    });
+                }
+            } catch (e) {}
+
+            setTimeout(() => {
+                resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('btn-retry').focus({ preventScroll: true });
+            }, 250);
+        }
+
+        function refreshStatsUI(latestScore) {
+            LearningApp.getStats().then(stats => {
+                const high = stats ? (stats.highScore || 0) : (latestScore || 0);
+                const today = stats ? (stats.todayClears || 0) : (latestScore ? 1 : 0);
+                const total = stats ? (stats.clearCount || 0) : (latestScore ? 1 : 0);
+
+                document.getElementById('stat-high-score').textContent = high;
+                document.getElementById('stat-today-clears').textContent = today;
+                document.getElementById('stat-total-clears').textContent = total;
+
+                document.getElementById('res-high-score').textContent = Math.max(high, latestScore || 0);
+                document.getElementById('res-today-clears').textContent = Math.max(today, latestScore ? 1 : 0);
+                document.getElementById('res-total-clears').textContent = Math.max(total, latestScore ? 1 : 0);
+            }).catch(() => {});
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+        }
+
+        function startGame() {
+            isGameActive = true;
+            isWaitingResult = false;
+            waitingResultAt = 0;
+            finalElapsedSec = 0;
+            isCleared = false;
+            isFirstCheck = true;
+            firstTryMissCount = 0;
+
+            showScreen('screen-game');
+            const toolbar = document.querySelector('.ingame-toolbar');
+            if (toolbar) toolbar.style.display = '';
+            const grid = document.getElementById('problems-grid');
+            if (grid) grid.style.display = '';
+            const screenGame = document.getElementById('screen-game');
+            if (screenGame) screenGame.style.paddingBottom = '';
+            document.getElementById('result-card').style.display = 'none';
+            document.getElementById('check-area').style.display = 'flex';
+            document.getElementById('check-feedback-banner').style.display = 'none';
+            document.getElementById('btn-check').textContent = 'まるつけ [Enter]';
+            document.getElementById('touch-keypad').classList.add('active');
+
+            problems = generateProblems(QUESTION_COUNT);
+            window.__hissan_problems = problems;
+            renderAllProblems();
+
+            LearningApp.startTimer();
+            const firstEl = (problems.length > 0 && problems[0].inputOrder.length > 0)
+                ? document.getElementById(problems[0].inputOrder[0])
+                : null;
+            if (firstEl) {
+                // 1. まず問題(1)のカード全体がキーパッドの上に収まるようスムーズにスクロール
+                scrollCardIntoSafeView(firstEl);
+                // 2. ページ移動後、少し時間をおいてから(1)番のマスにフォーカス
+                setTimeout(() => {
+                    firstEl.focus({ preventScroll: true });
+                    lastFocusedInput = firstEl;
+                }, 250);
+            }
+        }
+
+        function initApp() {
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            loadPrefs();
+
+            document.getElementById('btn-help').onclick = () => {
+                document.getElementById('modal-overlay').style.display = 'flex';
+            };
+
+            document.querySelectorAll('.style-tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    userPrefs.style = this.dataset.style;
+                    savePrefs();
+                    syncPrefControlsUI();
+                });
+            });
+
+            document.querySelectorAll('[data-pattern]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    userPrefs.memoPattern = this.dataset.pattern;
+                    savePrefs();
+                    syncPrefControlsUI();
+                });
+            });
+
+            document.querySelectorAll('[data-nomemo-pattern]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    userPrefs.nomemoPattern = this.dataset.nomemoPattern;
+                    savePrefs();
+                    syncPrefControlsUI();
+                });
+            });
+
+            document.querySelectorAll('[data-ingame-style]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (!isGameActive) return;
+                    captureCurrentInputs();
+                    userPrefs.style = this.dataset.ingameStyle;
+                    savePrefs();
+                    syncPrefControlsUI();
+                    renderAllProblems();
+                    const nextEl = findNextEmptyOrWrongInput(null);
+                    if (nextEl) nextEl.focus({ preventScroll: true });
+                });
+            });
+
+            document.querySelectorAll('[data-ingame-order]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (!isGameActive) return;
+                    captureCurrentInputs();
+                    const isFirst = (this.dataset.ingameOrder === 'first');
+                    if (IS_NO_CARRY_UNIT || userPrefs.style === 's3') {
+                        userPrefs.nomemoPattern = isFirst ? 'ans_rtl_nomemo' : 'ans_ltr_nomemo';
+                    } else {
+                        userPrefs.memoPattern = isFirst ? 'ans_rtl_memo_before' : 'ans_rtl_memo_after';
+                    }
+                    savePrefs();
+                    syncPrefControlsUI();
+                    renderAllProblems();
+                    const nextEl = findNextEmptyOrWrongInput(null);
+                    if (nextEl) nextEl.focus({ preventScroll: true });
+                });
+            });
+
+            document.querySelectorAll('#touch-keypad .key-btn').forEach(btn => {
+                btn.addEventListener('pointerdown', function(e) {
+                    e.preventDefault();
+                    if (!isGameActive) return;
+
+                    let target = (document.activeElement && document.activeElement.classList.contains('hissan-input'))
+                        ? document.activeElement
+                        : lastFocusedInput;
+
+                    if (!target || !document.body.contains(target)) {
+                        target = findNextEmptyOrWrongInput(null);
+                        if (target) target.focus({ preventScroll: true });
+                    }
+                    if (!target) return;
+
+                    const digit = this.dataset.digit;
+                    const action = this.dataset.action;
+
+                    if (digit !== undefined) {
+                        target.value = digit;
+                        target.dispatchEvent(new Event('input', { bubbles: true }));
+                    } else if (action === 'bs') {
+                        if (target.value !== '') {
+                            target.value = '';
+                            target.classList.remove('correct-input', 'wrong-input');
+                        } else {
+                            moveStepFocus(target, -1);
+                        }
+                    } else if (action === 'next') {
+                        moveStepFocus(target, 1, true);
+                    }
+                });
+            });
+
+            document.getElementById('btn-start').onclick = startGame;
+            document.getElementById('btn-check').onclick = checkAllAnswers;
+            document.getElementById('btn-retry').onclick = startGame;
+            document.getElementById('btn-finish').onclick = () => {
+                LearningApp.finishPlay();
+            };
+
+            window.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const startScreen = document.getElementById('screen-start');
+                    if (startScreen.classList.contains('active')) {
+                        e.preventDefault();
+                        startGame();
+                    } else if (isWaitingResult && (Date.now() - waitingResultAt > 250)) {
+                        e.preventDefault();
+                        handleGameClear();
+                    } else if (isCleared && (Date.now() - clearedAt > 400) && document.getElementById('result-card').style.display !== 'none') {
+                        e.preventDefault();
+                        startGame();
+                    }
+                }
+            });
+
+            if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+                startGame();
+                return;
+            }
+
+            setTimeout(() => {
+                if (!isGameActive && !isCleared) {
+                    const btnStart = document.getElementById('btn-start');
+                    if (btnStart) btnStart.focus({ preventScroll: true });
+                }
+            }, 50);
+
+            LearningApp.getStats().then(stats => {
+                if (stats) {
+                    document.getElementById('stat-high-score').textContent = stats.highScore || 0;
+                    document.getElementById('stat-today-clears').textContent = stats.todayClears || 0;
+                    document.getElementById('stat-total-clears').textContent = stats.clearCount || 0;
+                }
+                if (!isGameActive && !isCleared) {
+                    showScreen('screen-start');
+                    const btnStart = document.getElementById('btn-start');
+                    if (btnStart) btnStart.focus({ preventScroll: true });
+                }
+            }).catch(() => {
+                if (!isGameActive && !isCleared) {
+                    showScreen('screen-start');
+                    const btnStart = document.getElementById('btn-start');
+                    if (btnStart) btnStart.focus({ preventScroll: true });
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>

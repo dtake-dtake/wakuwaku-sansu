@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>10の まとまりから ひく ひきざん</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "10の まとまりから ひく ひきざん",
+      description: "10の まとまりから ひいて のこりと あわせる ぶろっくの うごきと さくらんぼずで、くりさがりの ひきざんを しよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "ひきざん（2）",
+      subUnit: "けいさんの しかた（p.76〜80）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p76-80"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #0284C7; --primary-dark: #0369A1; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #F0F9FF; color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #0369A1, #0284C7); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; white-space: nowrap; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .dev-nav { display: none; align-items: center; gap: 4px; background: rgba(15,23,42,0.24); padding: 2px 8px; border-radius: 999px; }
+    .dev-nav.show { display: inline-flex; }
+    .dev-btn { width: 20px; height: 20px; border: none; border-radius: 999px; background: rgba(255,255,255,0.26); color: #FFFFFF; font-size: 11px; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
+    .dev-label { font-size: 11px; font-weight: 800; color: #E0F2FE; padding: 0 3px; }
+    .progress-dots { display: flex; align-items: center; gap: 5px; }
+    .p-dot { width: 24px; height: 24px; border-radius: 999px; border: 1.8px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.14); color: #FFFFFF; font-size: 12.5px; font-weight: 900; display: grid; place-items: center; }
+    .p-dot.clickable { cursor: pointer; }
+    .p-dot.active { background: #FEF08A; border-color: #FFFFFF; color: #713F12; transform: scale(1.1); }
+    .p-dot.done { background: #4ADE80; border-color: #BBF7D0; color: #052E16; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; background: #F8FAFC; }
+    #left-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    #prompt-bar { flex: 0 0 auto; min-height: 44px; background: #F0F9FF; border: 2px solid #BAE6FD; border-radius: 13px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .prompt-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    #q-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #FFFFFF; font-size: 16px; font-weight: 900; display: grid; place-items: center; }
+    #q-text { font-size: 17.5px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+    #btn-action-top { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--primary); background: #FFFFFF; color: var(--primary-dark); font-family: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    #btn-action-top.on { background: #DCFCE7; border-color: #16A34A; color: #166534; }
+    #btn-action-top.hidden { display: none; }
+    #diagram-card { flex: 1 1 auto; min-height: 0; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 6px 10px; position: relative; overflow: hidden; }
+    #diagram-card svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+    .svg-tap { cursor: pointer; }
+    .blk-take { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease; }
+    .blk-ones { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease; }
+    .frame-bg { transition: fill 0.35s ease, stroke 0.35s ease; }
+    .step-layout { width: 100%; height: 100%; display: flex; align-items: stretch; gap: 10px; }
+    .step-svg-wrap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
+    .step-cards { flex: 0 0 236px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 4px 2px; }
+    .step-card {
+      text-align: left; border: 2.2px solid #CBD5E1; background: #F8FAFC; border-radius: 13px;
+      padding: 8px 10px; cursor: pointer; font-family: inherit;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .step-card:hover { border-color: #38BDF8; background: #F0F9FF; }
+    .step-card.active { border-color: #0284C7; background: #E0F2FE; box-shadow: 0 0 0 3px rgba(2,132,199,0.16); }
+    .step-card.done-step { border-color: #86EFAC; background: #F0FDF4; }
+    .step-head { font-size: 12px; font-weight: 900; color: #0369A1; display: flex; align-items: center; gap: 5px; }
+    .step-card.done-step .step-head { color: #15803D; }
+    .step-body { font-size: 14.5px; font-weight: 900; color: var(--ink); line-height: 1.45; }
+    .step-slot {
+      display: inline-block; width: 40px; height: 30px; margin: 0 3px; vertical-align: middle;
+      border-radius: 8px; border: 2.5px solid #7DD3FC; background: #FFFFFF; color: var(--ink);
+      font-family: inherit; font-size: 19px; font-weight: 900; text-align: center; outline: none; cursor: pointer;
+    }
+    .step-slot.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2,132,199,0.22); }
+    .step-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .step-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+    .echo-num { display: inline-block; min-width: 18px; text-align: center; color: #0369A1; font-weight: 900; }
+    .eq-ans-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 54px; height: 42px; padding: 0 12px; border-radius: 11px;
+      border: 2.5px solid #7DD3FC; background: #FFFFFF; color: var(--ink);
+      font-size: 25px; font-weight: 900;
+    }
+    .eq-ans-pill.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    #answer-bar { flex: 0 0 68px; background: #F0F9FF; border: 2px solid #BAE6FD; border-radius: 14px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; }
+    #answer-bar.compact-left { justify-content: flex-start; padding: 0 146px 0 18px; }
+    .ans-text { font-size: 19px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+    .ans-op { font-size: 21px; font-weight: 900; color: #334155; }
+    .ans-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 12px; background: #FFFFFF; border: 2px solid #CBD5E1;
+      font-size: 16.5px; font-weight: 900; color: var(--ink); white-space: nowrap;
+    }
+    .ans-chip.active { border-color: var(--primary); background: #E0F2FE; }
+    .ans-chip .chip-num { color: var(--primary-dark); font-size: 15px; }
+    .ans-arrow { font-size: 13px; font-weight: 900; color: #94A3B8; }
+    .ans-slot { width: 60px; height: 48px; border-radius: 12px; border: 3px solid #7DD3FC; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 26px; font-weight: 900; text-align: center; outline: none; cursor: pointer; }
+    .ans-slot.sm { width: 46px; height: 40px; border-radius: 10px; font-size: 22px; }
+    .ans-slot.active { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(2,132,199,0.2); }
+    .ans-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .ans-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+    #result-badge { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 5px 13px; border-radius: 999px; font-size: 15.5px; font-weight: 900; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; white-space: nowrap; }
+    #result-badge.show { opacity: 1; }
+    #result-badge.ok { background: var(--ok-soft); border: 2px solid #4ADE80; color: #15803D; }
+    #result-badge.ng { background: var(--ng-soft); border: 2px solid #F87171; color: #B91C1C; }
+    #right-panel { width: 232px; flex: 0 0 232px; background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    #tenkey-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 7px; min-height: 0; }
+    .num-key { border-radius: 12px; border: 2px solid #CBD5E1; background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 #CBD5E1; }
+    .num-key:hover:not(:disabled) { background: #F0F9FF; border-color: #38BDF8; }
+    .num-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .num-key.sub-key { font-size: 14.5px; background: #F1F5F9; color: #334155; }
+    .num-key:disabled { opacity: 0.45; cursor: default; }
+    #btn-main { flex: 0 0 54px; border: none; border-radius: 13px; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+    #btn-main.mode-check { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    #btn-main.mode-check:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+    #btn-main.mode-next { background: #16A34A; color: #FFFFFF; box-shadow: 0 3px 0 #15803D; }
+    #btn-main:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #7DD3FC; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">10の まとまりから ひく ひきざん</span>
+        <span class="ref-pill">p.76〜80</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-nav" class="dev-nav">
+          <button type="button" class="dev-btn" id="btn-prev-v" aria-label="まえのぱたーん">◀</button>
+          <button type="button" class="dev-btn" id="btn-next-v" aria-label="つぎのぱたーん">▶</button>
+          <span class="dev-label">ぱたーん</span>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-body">
+      <section id="left-pane">
+        <div id="prompt-bar">
+          <div class="prompt-left">
+            <span id="q-num">1</span>
+            <h1 id="q-text">ぶろっくで 10から ひいて けいさんしましょう。</h1>
+          </div>
+          <button id="btn-action-top" type="button">10から とる</button>
+        </div>
+        <div id="diagram-card"></div>
+        <div id="answer-bar"></div>
+      </section>
+
+      <aside id="right-panel">
+        <div id="tenkey-grid">
+          <button type="button" class="num-key" data-digit="7">7</button>
+          <button type="button" class="num-key" data-digit="8">8</button>
+          <button type="button" class="num-key" data-digit="9">9</button>
+          <button type="button" class="num-key" data-digit="4">4</button>
+          <button type="button" class="num-key" data-digit="5">5</button>
+          <button type="button" class="num-key" data-digit="6">6</button>
+          <button type="button" class="num-key" data-digit="1">1</button>
+          <button type="button" class="num-key" data-digit="2">2</button>
+          <button type="button" class="num-key" data-digit="3">3</button>
+          <button type="button" class="num-key" data-digit="0">0</button>
+          <button type="button" class="num-key sub-key" data-action="bs">けす</button>
+          <button type="button" class="num-key sub-key" data-action="clear">クリア</button>
+        </div>
+        <button id="btn-main" class="mode-check" type="button">まるつけ</button>
+      </aside>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 ぜんぶ クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const TOTAL_Q = 5;
+
+    const POOLS = [
+      // Q1 (p.76-77): 1□ - 9（ぶろっくで 10のまとまりから 9とる）
+      [
+        { a: 13, b: 9 }, { a: 15, b: 9 }, { a: 11, b: 9 }, { a: 14, b: 9 }
+      ],
+      // Q2 (p.78): 1□ - 7, 8（10から ひいた のこりと ばらを あわせる）
+      [
+        { a: 12, b: 7 }, { a: 13, b: 8 }, { a: 14, b: 7 }, { a: 15, b: 8 }
+      ],
+      // Q3 (p.79 問4): さくらんぼず（10と いくつに わける）
+      [
+        { a: 15, b: 6 }, { a: 13, b: 7 }, { a: 14, b: 8 }, { a: 12, b: 6 }
+      ],
+      // Q4 (p.79 問5): さくらんぼず れんしゅう
+      [
+        { a: 16, b: 9 }, { a: 14, b: 6 }, { a: 17, b: 8 }, { a: 11, b: 7 }
+      ],
+      // Q5 (p.80 問9): ちがいを もとめる おはなしもんだい
+      [
+        { a: 13, b: 7, big: 'あおい たま', small: 'あかい たま', c1: '#0284C7', c2: '#EF4444', unit: 'こ' },
+        { a: 14, b: 8, big: 'みかん', small: 'りんご', c1: '#F97316', c2: '#E11D48', unit: 'こ' },
+        { a: 12, b: 7, big: 'あおい おりがみ', small: 'きいろい おりがみ', c1: '#2563EB', c2: '#EAB308', unit: 'まい' },
+        { a: 15, b: 8, big: 'どんぐり', small: 'まつぼっくり', c1: '#D97706', c2: '#65A30D', unit: 'こ' }
+      ]
+    ];
+
+    const state = {
+      qIdx: 0,
+      vIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true],
+      animStep: 1, // 1: わける, 2: 10からひく, 3: のこりとあわせる
+      showPairs: false,
+      slots: {},
+      activeSlotId: null,
+      wrongSlots: {},
+      resultKind: '',
+      resultText: ''
+    };
+
+    function currentQ() {
+      const p = POOLS[state.qIdx][state.vIdx[state.qIdx]];
+      const ones = p.a - 10;
+      const rem10 = 10 - p.b;
+      const ans = p.a - p.b;
+      return { ...p, ones, rem10, ans };
+    }
+
+    function getSlotIds() {
+      if (state.qIdx <= 1) return ['rem10', 'ans'];
+      if (state.qIdx === 2 || state.qIdx === 3) return ['ones', 'rem10', 'ans'];
+      return ['a', 'b', 'ans'];
+    }
+
+    function getPromptText() {
+      const q = currentQ();
+      if (state.qIdx === 0) return `どんぐりが ${q.a}こ あります。${q.b}こ つかうと、なんこ のこりますか。`;
+      if (state.qIdx === 1) return `ぶろっくで 10から ひいて、${q.a} － ${q.b} を けいさんしましょう。`;
+      if (state.qIdx === 2 || state.qIdx === 3) return `さくらんぼずで ${q.a} － ${q.b} の けいさんを しましょう。`;
+      return `${q.big}が ${q.a}${q.unit}、${q.small}が ${q.b}${q.unit} あります。ちがいは なん${q.unit}ですか。`;
+    }
+
+    function pickNextVariants(isFirst) {
+      if (isFirst) { state.vIdx = [0, 0, 0, 0, 0]; return; }
+      state.vIdx = POOLS.map((pool, i) => {
+        if (pool.length <= 1) return 0;
+        let next = Math.floor(Math.random() * pool.length);
+        if (next === state.vIdx[i]) next = (next + 1) % pool.length;
+        return next;
+      });
+    }
+
+    function initSession(isFirst) {
+      LearningApp.startTimer();
+      pickNextVariants(isFirst);
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true];
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      state.animStep = 1;
+      state.showPairs = false;
+      state.slots = {};
+      state.wrongSlots = {};
+      state.resultKind = '';
+      state.resultText = '';
+      state.activeSlotId = getSlotIds()[0];
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      document.getElementById('q-text').textContent = getPromptText();
+
+      updateTopActionButton();
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function updateTopActionButton() {
+      const btn = document.getElementById('btn-action-top');
+      const q = currentQ();
+      if (state.qIdx <= 1) {
+        btn.classList.remove('hidden');
+        btn.classList.toggle('on', state.animStep === 3);
+        if (state.animStep === 1) btn.textContent = `② 10から ${q.b}とる ▶`;
+        else if (state.animStep === 2) btn.textContent = `③ のこりと あわせる ▶`;
+        else btn.textContent = '① はじめに もどす';
+      } else if (state.qIdx === 4) {
+        btn.classList.remove('hidden');
+        btn.classList.toggle('on', state.showPairs);
+        btn.textContent = state.showPairs ? 'せんを けす' : 'せんで むすぶ';
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < TOTAL_Q; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'p-dot' + (i === state.qIdx ? ' active' : '') + (state.completed[i] ? ' done' : '') + (IS_LOCAL_DEV ? ' clickable' : '');
+        dot.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) dot.addEventListener('click', () => loadQuestion(i));
+        wrap.appendChild(dot);
+      }
+    }
+
+    function updateTakeAnimation(wrap, q) {
+      const svg = wrap.querySelector('svg');
+      const step = state.animStep;
+      const keep = 10 - q.b;
+      const cs = 42, gap = 6;
+      const lx = 44, ly = 44;
+      const rx = 316, ry = 44;
+
+      // Step 2以降：10のまとまりから b 個が下にすっと移動
+      svg.querySelectorAll('.blk-take').forEach(el => {
+        const idx = Number(el.dataset.idx);
+        if (idx >= keep) {
+          el.style.transform = step >= 2 ? 'translate(0px, 118px)' : 'translate(0px, 0px)';
+          el.style.opacity = step === 2 ? '0.28' : (step === 3 ? '0.12' : '1');
+        }
+      });
+
+      // Step 3：ばらのブロックが10ます枠の空きマス（残りブロックの直後）へすっと移動して合体
+      svg.querySelectorAll('.blk-ones').forEach(el => {
+        const oi = Number(el.dataset.oi);
+        const origR = Math.floor(oi / 5), origC = oi % 5;
+        const origX = rx + origC * (cs + gap);
+        const origY = ry + origR * (cs + gap);
+        const destIdx = keep + oi;
+        const destR = Math.floor(destIdx / 5), destC = destIdx % 5;
+        const destX = lx + destC * (cs + gap);
+        const destY = ly + destR * (cs + gap);
+        const dx = destX - origX;
+        const dy = destY - origY;
+        el.style.transform = step === 3 ? `translate(${dx}px, ${dy}px)` : 'translate(0px, 0px)';
+      });
+
+      const fb = svg.querySelector('.frame-bg');
+      if (fb) {
+        fb.setAttribute('fill', step === 3 ? '#FEFCE8' : (step === 2 ? '#E0F2FE' : '#FFFFFF'));
+        fb.setAttribute('stroke', step === 3 ? '#F59E0B' : (step === 2 ? '#0284C7' : '#94A3B8'));
+      }
+      const lbl = svg.querySelector('#left-sub-label');
+      if (lbl) {
+        if (step === 1) { lbl.textContent = '10'; lbl.setAttribute('fill', '#334155'); }
+        else if (step === 2) { lbl.textContent = 'のこり'; lbl.setAttribute('fill', '#0369A1'); }
+        else { lbl.textContent = 'あわせて いくつ？'; lbl.setAttribute('fill', '#B45309'); }
+      }
+      const rLbl = svg.querySelector('#right-sub-label');
+      if (rLbl) {
+        rLbl.style.opacity = step === 3 ? '0.3' : '1';
+      }
+      const outLbl = svg.querySelector('#out-sub-label');
+      if (outLbl) {
+        outLbl.style.opacity = step >= 2 ? '1' : '0';
+      }
+
+      const activeCardStep = state.qIdx <= 1
+        ? (state.completed[state.qIdx] ? 4 : (state.activeSlotId === 'ans' ? 3 : 2))
+        : step;
+
+      wrap.querySelectorAll('.step-card').forEach(cardEl => {
+        const s = Number(cardEl.dataset.step);
+        cardEl.classList.toggle('active', s === activeCardStep);
+        cardEl.classList.toggle('done-step', s < activeCardStep);
+      });
+
+      if (state.qIdx <= 1) {
+        const done = state.completed[state.qIdx];
+        wrap.querySelectorAll('.step-slot').forEach(inp => {
+          const id = inp.dataset.slot;
+          inp.value = state.slots[id] || '';
+          inp.classList.toggle('locked', done);
+          inp.classList.toggle('wrong', !done && !!state.wrongSlots[id]);
+          inp.classList.toggle('active', !done && state.activeSlotId === id);
+        });
+        const eRem = wrap.querySelector('#echo-rem10');
+        if (eRem) eRem.textContent = state.slots.rem10 || '？';
+      }
+    }
+
+    function setAnimStep(nextStep) {
+      state.animStep = nextStep;
+      updateTopActionButton();
+      renderDiagram();
+    }
+
+    function onStepCardClick(stepNum) {
+      if (state.qIdx <= 1 && !state.completed[state.qIdx]) {
+        if (stepNum === 2) state.activeSlotId = 'rem10';
+        else if (stepNum === 3) state.activeSlotId = 'ans';
+        else state.animStep = 1;
+        updateTopActionButton();
+        renderDiagram();
+        renderAnswerBar();
+      } else {
+        setAnimStep(stepNum);
+      }
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+
+      // Q1・Q2: 教科書p.78準拠 3ステップ解説カード＋2段階ブロックアニメーション
+      if (state.qIdx <= 1) {
+        const key = `take-q${state.qIdx}-v${state.vIdx[state.qIdx]}`;
+        const existing = card.querySelector(`.step-layout[data-key="${key}"]`);
+        if (existing) {
+          updateTakeAnimation(existing, q);
+          return;
+        }
+        const cs = 42, gap = 6;
+        const lx = 44, ly = 44;
+        const rx = 316, ry = 44;
+        const keep = 10 - q.b;
+        let blocks = '';
+
+        // 左：10のまとまり枠
+        blocks += `<text id="left-sub-label" x="${lx + (5 * cs + 4 * gap) / 2}" y="28" text-anchor="middle" font-size="19" font-weight="900" fill="#334155">10</text>`;
+        blocks += `<rect class="frame-bg" x="${lx - 10}" y="${ly - 8}" width="${5 * cs + 4 * gap + 20}" height="${2 * cs + gap + 16}" rx="14" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.6"/>`;
+        for (let i = 0; i < 10; i++) {
+          const r = Math.floor(i / 5), c = i % 5;
+          const x = lx + c * (cs + gap), y = ly + r * (cs + gap);
+          blocks += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+        }
+        for (let i = 0; i < 10; i++) {
+          const r = Math.floor(i / 5), c = i % 5;
+          const x = lx + c * (cs + gap), y = ly + r * (cs + gap);
+          const isTake = i >= keep;
+          blocks += `
+            <g class="${isTake ? 'blk-take' : ''}" data-idx="${i}" style="transform:translate(0px,0px);opacity:1;">
+              <rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="8" fill="#FFFFFF" stroke="${isTake ? '#0284C7' : '#EA580C'}" stroke-width="${isTake ? '2.6' : '2.2'}"/>
+              <circle cx="${x + cs / 2}" cy="${y + cs / 2}" r="14" fill="${isTake ? '#0EA5E9' : '#F97316'}"/>
+            </g>
+          `;
+        }
+        blocks += `<text id="out-sub-label" x="${lx + (5 * cs + 4 * gap) / 2}" y="274" text-anchor="middle" font-size="17" font-weight="900" fill="#0369A1" style="opacity:0;transition:opacity 0.35s ease;">− ${q.b} とった</text>`;
+
+        // 右：ばらのブロック枠
+        blocks += `<text id="right-sub-label" x="${rx + (5 * cs + 4 * gap) / 2}" y="28" text-anchor="middle" font-size="19" font-weight="900" fill="#EA580C" style="transition:opacity 0.35s ease;">${q.ones}</text>`;
+        blocks += `<rect x="${rx - 10}" y="${ry - 8}" width="${5 * cs + 4 * gap + 20}" height="${2 * cs + gap + 16}" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 4"/>`;
+        for (let i = 0; i < q.ones; i++) {
+          const r = Math.floor(i / 5), c = i % 5;
+          const x = rx + c * (cs + gap), y = ry + r * (cs + gap);
+          blocks += `
+            <g class="blk-ones" data-oi="${i}" style="transform:translate(0px,0px);">
+              <rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.2"/>
+              <circle cx="${x + cs / 2}" cy="${y + cs / 2}" r="14" fill="#F97316"/>
+            </g>
+          `;
+        }
+
+        const cardsHtml = `
+          <div class="step-card" data-step="1" role="button" tabindex="0">
+            <span class="step-head">① わける</span>
+            <span class="step-body">${q.a}を 10と ${q.ones}に<br>わけます。</span>
+          </div>
+          <div class="step-card" data-step="2" role="button" tabindex="0">
+            <span class="step-head">② 10から ひく</span>
+            <span class="step-body">10から ${q.b}を ひくと<br><input type="text" readonly inputmode="none" class="step-slot" data-slot="rem10" aria-label="10から ひいた のこり">に なります。</span>
+          </div>
+          <div class="step-card" data-step="3" role="button" tabindex="0">
+            <span class="step-head">③ あわせる</span>
+            <span class="step-body"><span id="echo-rem10" class="echo-num">？</span>と ${q.ones}を あわせて<br><input type="text" readonly inputmode="none" class="step-slot" data-slot="ans" aria-label="こたえ">に なります。</span>
+          </div>
+        `;
+
+        card.innerHTML = `
+          <div class="step-layout" data-key="${key}">
+            <div class="step-svg-wrap">
+              <svg viewBox="0 0 590 296" aria-label="10のまとまりから ひく ぶろっく">
+                <rect x="12" y="8" width="566" height="280" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2.2"/>
+                <g class="svg-tap" id="tap-take">${blocks}</g>
+              </svg>
+            </div>
+            <div class="step-cards">${cardsHtml}</div>
+          </div>
+        `;
+        const wrap = card.querySelector('.step-layout');
+        wrap.querySelector('#tap-take').addEventListener('click', () => setAnimStep(state.animStep < 3 ? state.animStep + 1 : 1));
+        wrap.querySelectorAll('.step-card').forEach(btn => {
+          btn.addEventListener('click', () => onStepCardClick(Number(btn.dataset.step)));
+        });
+        updateTakeAnimation(wrap, q);
+        return;
+      }
+
+      // Q3・Q4: さくらんぼず（減加法）
+      if (state.qIdx === 2 || state.qIdx === 3) {
+        const vOnes = state.slots.ones || '？';
+        const vRem = state.slots.rem10 || '？';
+        const vAns = state.slots.ans || '？';
+        const colOf = (id) => done ? '#15803D' : (state.wrongSlots[id] ? '#DC2626' : (state.activeSlotId === id ? '#0284C7' : '#334155'));
+        const bgOf = (id) => done ? '#DCFCE7' : (state.wrongSlots[id] ? '#FEE2E2' : (state.activeSlotId === id ? '#E0F2FE' : '#FFFFFF'));
+
+        card.innerHTML = `
+          <svg viewBox="0 0 780 300" aria-label="さくらんぼず">
+            <rect x="50" y="16" width="680" height="268" rx="22" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="2.6"/>
+
+            <!-- 10（右）と b を結ぶスッキリした対称アーチ（10 − b = rem10） -->
+            <path d="M 280 224 C 280 264, 308 266, 340 266 C 372 266, 400 264, 400 116" fill="none" stroke="#0284C7" stroke-width="3.6" stroke-dasharray="7 5"/>
+            <g class="svg-tap" data-svg-slot="rem10">
+              <rect x="302" y="238" width="76" height="40" rx="20" fill="${bgOf('rem10')}" stroke="${colOf('rem10')}" stroke-width="3.2"/>
+              <text x="340" y="266" text-anchor="middle" font-size="26" font-weight="900" fill="${colOf('rem10')}">${vRem}</text>
+            </g>
+
+            <text x="234" y="100" text-anchor="middle" font-size="52" font-weight="900" fill="#0F172A">${q.a}</text>
+            <text x="322" y="100" text-anchor="middle" font-size="46" font-weight="900" fill="#0284C7">－</text>
+            <text x="400" y="100" text-anchor="middle" font-size="52" font-weight="900" fill="#0F172A">${q.b}</text>
+            <text x="484" y="100" text-anchor="middle" font-size="46" font-weight="900" fill="#334155">＝</text>
+
+            <g class="svg-tap" data-svg-slot="ans">
+              <rect x="530" y="50" width="98" height="62" rx="14" fill="${bgOf('ans')}" stroke="${colOf('ans')}" stroke-width="3.4"/>
+              <text x="579" y="94" text-anchor="middle" font-size="40" font-weight="900" fill="${colOf('ans')}">${vAns}</text>
+            </g>
+
+            <!-- さくらんぼの枝 -->
+            <line x1="224" y1="112" x2="194" y2="158" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+            <line x1="244" y1="112" x2="274" y2="158" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- 左：ばらの数（スロット） -->
+            <g class="svg-tap" data-svg-slot="ones">
+              <circle cx="188" cy="190" r="32" fill="${bgOf('ones')}" stroke="${colOf('ones')}" stroke-width="3.4"/>
+              <text x="188" y="202" text-anchor="middle" font-size="32" font-weight="900" fill="${colOf('ones')}">${vOnes}</text>
+            </g>
+
+            <!-- 右：10（引く数の隣・固定） -->
+            <circle cx="280" cy="190" r="32" fill="#0284C7" stroke="#0369A1" stroke-width="3"/>
+            <text x="280" y="201" text-anchor="middle" font-size="28" font-weight="900" fill="#FFFFFF">10</text>
+          </svg>
+        `;
+        card.querySelectorAll('[data-svg-slot]').forEach(el => {
+          el.addEventListener('click', () => {
+            if (state.completed[state.qIdx]) return;
+            state.activeSlotId = el.dataset.svgSlot;
+            renderDiagram();
+            renderAnswerBar();
+          });
+        });
+        return;
+      }
+
+      // Q5: ちがいを求める おはなしもんだい（1対1対応の線）
+      const startX = 148, stepX = 39;
+      let items = '';
+      items += `<text x="130" y="102" text-anchor="end" font-size="16" font-weight="900" fill="#0F172A">${q.big}</text>`;
+      items += `<text x="130" y="206" text-anchor="end" font-size="16" font-weight="900" fill="#0F172A">${q.small}</text>`;
+
+      if (state.showPairs) {
+        for (let i = 0; i < q.b; i++) {
+          const x = startX + i * stepX;
+          items += `<line x1="${x}" y1="116" x2="${x}" y2="180" stroke="#94A3B8" stroke-width="2.6" stroke-dasharray="5 4"/>`;
+        }
+        const dx1 = startX + q.b * stepX - 16;
+        const dx2 = startX + (q.a - 1) * stepX + 16;
+        items += `<rect x="${dx1}" y="66" width="${dx2 - dx1}" height="60" rx="14" fill="rgba(254,240,138,0.45)" stroke="#F59E0B" stroke-width="2.6" stroke-dasharray="6 4"/>`;
+        items += `<text x="${(dx1 + dx2) / 2}" y="54" text-anchor="middle" font-size="17" font-weight="900" fill="#B45309">ちがい</text>`;
+      }
+
+      for (let i = 0; i < q.a; i++) {
+        const x = startX + i * stepX;
+        items += `<circle cx="${x}" cy="96" r="14" fill="${q.c1}" stroke="#FFFFFF" stroke-width="2"/>`;
+      }
+      for (let i = 0; i < q.b; i++) {
+        const x = startX + i * stepX;
+        items += `<circle cx="${x}" cy="200" r="14" fill="${q.c2}" stroke="#FFFFFF" stroke-width="2"/>`;
+      }
+
+      card.innerHTML = `
+        <svg viewBox="0 0 780 270" aria-label="ちがいを くらべる ず">
+          <rect x="26" y="16" width="728" height="238" rx="20" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2.4"/>
+          ${items}
+        </svg>
+      `;
+    }
+
+    function makeSlotHtml(id, sm = false) {
+      const done = state.completed[state.qIdx];
+      const val = state.slots[id] || '';
+      const cls = ['ans-slot'];
+      if (sm) cls.push('sm');
+      if (done) cls.push('locked');
+      else if (state.wrongSlots[id]) cls.push('wrong');
+      else if (state.activeSlotId === id) cls.push('active');
+      return `<input type="text" readonly inputmode="none" data-slot="${id}" class="${cls.join(' ')}" value="${val}" aria-label="こたえらん">`;
+    }
+
+    function renderAnswerBar() {
+      const bar = document.getElementById('answer-bar');
+      const q = currentQ();
+      let inner = '';
+      if (state.qIdx <= 1) {
+        bar.classList.remove('compact-left');
+        const done = state.completed[state.qIdx];
+        const unit = state.qIdx === 0 ? '<span class="ans-text">こ</span>' : '';
+        inner = `<span class="ans-text">${q.a} － ${q.b} ＝</span><span class="eq-ans-pill${done ? ' locked' : ''}">${state.slots.ans || '？'}</span>${unit}`;
+      } else if (state.qIdx === 2 || state.qIdx === 3) {
+        bar.classList.add('compact-left');
+        const act = (id) => (!state.completed[state.qIdx] && state.activeSlotId === id) ? ' active' : '';
+        inner = `
+          <span class="ans-chip${act('ones')}"><span class="chip-num">①</span>10と${makeSlotHtml('ones', true)}</span>
+          <span class="ans-arrow">▶</span>
+          <span class="ans-chip${act('rem10')}"><span class="chip-num">②</span>10－${q.b}＝${makeSlotHtml('rem10', true)}</span>
+          <span class="ans-arrow">▶</span>
+          <span class="ans-chip${act('ans')}"><span class="chip-num">③</span>こたえ${makeSlotHtml('ans', true)}</span>
+        `;
+      } else {
+        bar.classList.remove('compact-left');
+        inner = `<span class="ans-text">しき</span>${makeSlotHtml('a', true)}<span class="ans-op">－</span>${makeSlotHtml('b', true)}<span class="ans-op">＝</span>${makeSlotHtml('ans', true)}<span class="ans-text">${q.unit}</span>`;
+      }
+      bar.innerHTML = `${inner}<span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>`;
+      bar.querySelectorAll('[data-slot]').forEach(inp => {
+        inp.addEventListener('click', () => {
+          if (state.completed[state.qIdx]) return;
+          state.activeSlotId = inp.dataset.slot;
+          renderAnswerBar();
+          if (state.qIdx === 2 || state.qIdx === 3) renderDiagram();
+        });
+      });
+    }
+
+    document.getElementById('btn-action-top').addEventListener('click', () => {
+      if (state.qIdx <= 1) setAnimStep(state.animStep < 3 ? state.animStep + 1 : 1);
+      else if (state.qIdx === 4) {
+        state.showPairs = !state.showPairs;
+        updateTopActionButton();
+        renderDiagram();
+      }
+    });
+
+    function canCheck() {
+      return getSlotIds().every(id => (state.slots[id] || '') !== '');
+    }
+
+    function updateMainButton() {
+      const btn = document.getElementById('btn-main');
+      const done = state.completed[state.qIdx];
+      if (done) {
+        btn.className = 'mode-next';
+        btn.disabled = false;
+        btn.textContent = state.qIdx === TOTAL_Q - 1 ? 'けっかを みる 🎉' : 'つぎへ ▶';
+      } else {
+        btn.className = 'mode-check';
+        btn.disabled = !canCheck();
+        btn.textContent = 'まるつけ';
+      }
+      document.querySelectorAll('.num-key').forEach(k => { k.disabled = done; });
+    }
+
+    function updateAnimFromInputs() {
+      if (state.qIdx > 1) return;
+      const q = currentQ();
+      const remOk = state.slots.rem10 !== '' && state.slots.rem10 !== undefined && Number(state.slots.rem10) === q.rem10;
+      const ansOk = state.slots.ans !== '' && state.slots.ans !== undefined && Number(state.slots.ans) === q.ans;
+      if (remOk && ansOk) state.animStep = 3;
+      else if (remOk) state.animStep = 2;
+      else state.animStep = 1;
+      updateTopActionButton();
+    }
+
+    function inputDigit(d) {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.wrongSlots[id]) { state.slots[id] = ''; state.wrongSlots[id] = false; }
+      const cur = state.slots[id] || '';
+      if (cur.length >= 2) return;
+      state.slots[id] = cur + d;
+      state.resultKind = '';
+      state.resultText = '';
+      updateAnimFromInputs();
+      renderAnswerBar();
+      if (state.qIdx <= 3) renderDiagram();
+      updateMainButton();
+    }
+
+    function backspaceDigit() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      state.slots[id] = (state.slots[id] || '').slice(0, -1);
+      state.wrongSlots[id] = false;
+      state.resultKind = '';
+      state.resultText = '';
+      updateAnimFromInputs();
+      renderAnswerBar();
+      if (state.qIdx <= 3) renderDiagram();
+      updateMainButton();
+    }
+
+    function clearDigit() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      state.slots[id] = '';
+      state.wrongSlots[id] = false;
+      state.resultKind = '';
+      state.resultText = '';
+      updateAnimFromInputs();
+      renderAnswerBar();
+      if (state.qIdx <= 3) renderDiagram();
+      updateMainButton();
+    }
+
+    function checkAnswer() {
+      const q = currentQ();
+      if (state.completed[state.qIdx]) return;
+      let ok = false;
+      if (state.qIdx <= 1) {
+        const okR = Number(state.slots.rem10) === q.rem10;
+        const okA = Number(state.slots.ans) === q.ans;
+        state.wrongSlots.rem10 = !okR;
+        state.wrongSlots.ans = !okA;
+        ok = okR && okA;
+      } else if (state.qIdx === 2 || state.qIdx === 3) {
+        const okO = Number(state.slots.ones) === q.ones;
+        const okR = Number(state.slots.rem10) === q.rem10;
+        const okA = Number(state.slots.ans) === q.ans;
+        state.wrongSlots.ones = !okO;
+        state.wrongSlots.rem10 = !okR;
+        state.wrongSlots.ans = !okA;
+        ok = okO && okR && okA;
+      } else {
+        const okA = Number(state.slots.a) === q.a;
+        const okB = Number(state.slots.b) === q.b;
+        const okAns = Number(state.slots.ans) === q.ans;
+        state.wrongSlots.a = !okA;
+        state.wrongSlots.b = !okB;
+        state.wrongSlots.ans = !okAns;
+        ok = okA && okB && okAns;
+      }
+
+      if (ok) {
+        state.completed[state.qIdx] = true;
+        state.resultKind = 'ok';
+        state.resultText = '〇 せいかい！';
+        if (typeof confetti === 'function') confetti({ particleCount: 28, spread: 50, origin: { y: 0.72 } });
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        state.resultKind = 'ng';
+        state.resultText = 'もういちど！';
+      }
+      renderProgressDots();
+      if (state.qIdx <= 3) renderDiagram();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function goNext() {
+      if (state.qIdx < TOTAL_Q - 1) loadQuestion(state.qIdx + 1);
+      else {
+        const firstCorrect = state.firstTryCorrect.filter(Boolean).length;
+        const elapsed = LearningApp.getElapsedSeconds();
+        document.getElementById('clear-score-text').textContent = `5もん クリア！（1かいで せいかい：${firstCorrect} / 5もん）`;
+        document.getElementById('clear-overlay').classList.add('show');
+        try {
+          LearningApp.reportScore(firstCorrect, TOTAL_Q, { elapsedSeconds: elapsed, mistakes: state.mistakeCount });
+          LearningApp.reportClear({ score: firstCorrect, total: TOTAL_Q, elapsedSeconds: elapsed });
+        } catch (_) {}
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    // top action listener registered above
+
+    document.querySelectorAll('.num-key[data-digit]').forEach(btn => btn.addEventListener('click', () => inputDigit(btn.dataset.digit)));
+    document.querySelector('.num-key[data-action="bs"]').addEventListener('click', backspaceDigit);
+    document.querySelector('.num-key[data-action="clear"]').addEventListener('click', clearDigit);
+    document.getElementById('btn-main').addEventListener('click', () => state.completed[state.qIdx] ? goNext() : checkAnswer());
+    document.getElementById('btn-reset').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-retry').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      try { LearningApp.finishPlay(); } catch (_) {}
+      document.getElementById('clear-overlay').classList.remove('show');
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-nav').classList.add('show');
+      document.getElementById('btn-prev-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] - 1 + len) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+      document.getElementById('btn-next-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] + 1) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    function syncAnimToActiveSlot() {
+      // ブロックは正しい答えが入力されたときに動く（updateAnimFromInputs）
+    }
+
+    function moveSlot(dir) {
+      if (state.completed[state.qIdx]) return;
+      const ids = getSlotIds();
+      const ci = ids.indexOf(state.activeSlotId);
+      const ni = Math.max(0, Math.min(ids.length - 1, ci + dir));
+      if (ni !== ci) {
+        state.activeSlotId = ids[ni];
+        syncAnimToActiveSlot();
+        renderAnswerBar();
+        if (state.qIdx <= 3) renderDiagram();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSlot(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); moveSlot(1); }
+      else if (e.key === 'Backspace') {
+        e.preventDefault();
+        if (!state.completed[state.qIdx] && (state.slots[state.activeSlotId] || '') === '') moveSlot(-1);
+        else backspaceDigit();
+      }
+      else if (e.key === 'Escape') { e.preventDefault(); clearDigit(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!state.completed[state.qIdx]) {
+          const ids = getSlotIds();
+          const ci = ids.indexOf(state.activeSlotId);
+          if (ci >= 0 && ci < ids.length - 1 && (state.slots[ids[ci]] || '') !== '') {
+            const nextEmpty = ids.slice(ci + 1).find(id => (state.slots[id] || '') === '');
+            if (nextEmpty) {
+              state.activeSlotId = nextEmpty;
+              syncAnimToActiveSlot();
+              renderAnswerBar();
+              if (state.qIdx <= 3) renderDiagram();
+              return;
+            }
+          }
+        }
+        const btn = document.getElementById('btn-main');
+        if (!btn.disabled) btn.click();
+      }
+    });
+
+    initSession(true);
+  </script>
+</body>
+</html>

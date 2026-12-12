@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>とけいの よみかた</title>
+  
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "とけいの よみかた",
+      description: "とけいを よんで、なんじ なんぷんか あてよう！ぜんぶで 5もん、がんばってね！",
+      grade: "小1",
+      subject: "算数",
+      unit: "なんじなんぷん",
+tags: "しくみ理解,ランダム問題"
+    };
+
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _start: Date.now(),
+        startTimer: function() { this._start = Date.now(); },
+        getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+        getStudentName: function() { return Promise.resolve("テスト太郎"); },
+        getStats: function() { return Promise.resolve({ highScore: 100, clearCount: 12, todayClears: 3 }); },
+        saveStats: function(s) { console.log("[SDK] 保存:", s); },
+        reportScore: function(s) { console.log("[SDK] スコア:", s); },
+        reportClear: function(s) { console.log("[SDK] クリア:", s); },
+        finishPlay: function() { console.log("[SDK] 終了"); },
+        log: function(m) { console.log("[SDK]", m); }
+      };
+    }
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      height: 100svh;
+      overflow: hidden;
+      user-select: none;
+    }
+    /* アクティブな入力枠のハイライト（ピスタチオグリーン） */
+    .active-input {
+      border-color: #0d9488 !important;
+      background-color: #f0fdfa !important;
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.3);
+    }
+    .timer-font {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="max-w-xl mx-auto bg-gradient-to-b from-teal-50 to-neutral-100 relative border-x border-neutral-200 shadow-2xl flex flex-col justify-between">
+
+  <div id="start-screen" class="h-full flex flex-col justify-between items-center py-8 px-6 text-center">
+    <div>
+      <h1 class="text-sm font-bold text-teal-800 tracking-wider bg-teal-200/60 px-4 py-1 rounded-full inline-block">なんじなんぷん</h1>
+      <h2 class="text-4xl font-black text-slate-800 mt-4 tracking-tight leading-tight">とけいの よみかた</h2>
+      <p class="text-base font-bold text-slate-600 mt-6 max-w-[440px] mx-auto bg-white/80 p-5 rounded-2xl border border-neutral-200 shadow-sm leading-relaxed">
+        とけいの はりを みて、なんじ なんぷんか あてよう！<br>
+        <span class="text-teal-600 font-black">0.1びょうまで はかれる ストップウォッチ</span>がついているよ。ぜんもん せいかいを めざそう！
+      </p>
+    </div>
+
+    <div id="start-stats" class="bg-white/95 border border-neutral-200 rounded-2xl p-5 w-full max-w-sm shadow-md space-y-2.5">
+      <div class="text-slate-400 text-xs font-bold tracking-wider">これまでの きろく</div>
+      <div class="flex justify-between border-b border-slate-100 pb-1.5 text-sm"><span class="text-slate-500 font-bold">さいこうてん:</span><span id="start-stat-highscore" class="font-black text-orange-500">0 てん</span></div>
+      <div class="flex justify-between border-b border-slate-100 pb-1.5 text-sm"><span class="text-slate-500 font-bold">ごうけい クリア:</span><span id="start-stat-clearcount" class="font-black text-teal-600">0 かい</span></div>
+      <div class="flex justify-between text-sm"><span class="text-slate-500 font-bold">きょうの クリア:</span><span id="start-stat-todayclears" class="font-black text-purple-600">0 かい</span></div>
+    </div>
+
+    <button onclick="startGame()" class="w-full max-w-sm py-4 bg-teal-600 hover:bg-teal-700 active:scale-95 transition-transform text-white text-2xl font-black rounded-2xl shadow-lg shadow-teal-200 tracking-wider">
+      スタート
+    </button>
+  </div>
+
+
+  <div id="game-screen" class="h-full flex flex-col justify-between p-3.5 hidden">
+    <div class="flex justify-between items-center bg-white/90 p-2 rounded-xl border border-neutral-200 shadow-sm">
+      <div class="pl-1">
+        <span id="progress-text" class="text-xs font-black text-slate-500 block">1 / 5 もんめ</span>
+        <div class="w-24 bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1">
+          <div id="progress-bar" class="bg-teal-600 h-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+      </div>
+      <div class="text-right bg-slate-800 text-yellow-400 px-3.5 py-0.5 rounded-lg border border-slate-700 shadow-inner">
+        <span class="text-[8px] font-bold text-slate-400 block uppercase tracking-wider text-center">じかん</span>
+        <span id="stopwatch-display" class="text-xl font-bold timer-font tracking-thin">0.0<span class="text-xs ml-0.5 text-slate-400">びょう</span></span>
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center min-h-0 my-1 gap-3 overflow-hidden">
+      
+      <div id="clock-container" class="w-full max-w-[220px] max-h-[32vh] aspect-square flex items-center justify-center flex-shrink min-h-0">
+        </div>
+
+      <div class="flex flex-col items-center gap-0.5 w-full flex-shrink-0">
+        <div class="flex items-center gap-2 text-2xl font-black text-slate-700">
+          <div id="box-hour" onclick="selectField('hour')" class="w-16 h-12 bg-white border-2 border-slate-200 rounded-xl flex items-center justify-center text-3xl cursor-pointer transition active-input">
+            <span id="text-hour"></span>
+          </div>
+          <div class="text-base text-slate-500 font-bold">じ</div>
+          
+          <div id="minute-input-wrapper" class="flex items-center gap-2">
+            <div id="box-minute" onclick="selectField('minute')" class="w-16 h-12 bg-white border-2 border-slate-200 rounded-xl flex items-center justify-center text-3xl cursor-pointer transition">
+              <span id="text-minute"></span>
+            </div>
+            <div class="text-base text-slate-500 font-bold">ふん</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="w-full max-w-sm mx-auto grid grid-cols-3 gap-1.5 pb-1 flex-shrink-0">
+      <button onclick="inputNumber('1')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">1</button>
+      <button onclick="inputNumber('2')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">2</button>
+      <button onclick="inputNumber('3')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">3</button>
+      <button onclick="inputNumber('4')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">4</button>
+      <button onclick="inputNumber('5')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">5</button>
+      <button onclick="inputNumber('6')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">6</button>
+      <button onclick="inputNumber('7')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">7</button>
+      <button onclick="inputNumber('8')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">8</button>
+      <button onclick="inputNumber('9')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">9</button>
+      <button onclick="deleteNumber()" class="py-2.5 bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-600 text-base font-bold rounded-xl border border-red-200 shadow-sm">けす</button>
+      <button onclick="inputNumber('0')" class="py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-xl font-black rounded-xl border border-slate-200 shadow-sm text-slate-700">0</button>
+      <button onclick="checkAnswer()" class="py-2.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-base font-black rounded-xl shadow-md shadow-teal-100">おっけー</button>
+    </div>
+  </div>
+
+
+  <div id="result-screen" class="h-full flex flex-col justify-between items-center py-8 px-8 text-center hidden">
+    <div>
+      <h2 class="text-4xl font-black text-slate-800 tracking-tight">おしまい！</h2>
+      <p id="result-status" class="text-lg font-bold text-teal-600 mt-1">クリアおめでとう！</p>
+    </div>
+
+    <div class="bg-white/95 border border-neutral-200 rounded-2xl p-5 w-full max-w-sm shadow-xl space-y-4">
+      <div class="flex justify-around items-center border-b border-slate-100 pb-3">
+        <div>
+          <div class="text-slate-400 text-xs font-bold tracking-wider">てんすう</div>
+          <div id="result-score" class="text-5xl font-black text-orange-500">100<span class="text-lg ml-0.5">てん</span></div>
+        </div>
+        <div class="border-l border-slate-200 h-12"></div>
+        <div>
+          <div class="text-slate-400 text-xs font-bold tracking-wider">かかった じかん</div>
+          <div id="result-time" class="text-4xl font-black text-slate-800 timer-font">0.0<span class="text-lg ml-0.5">びょう</span></div>
+        </div>
+      </div>
+
+      <div class="text-left bg-slate-50 p-3 rounded-xl space-y-1.5 text-sm">
+        <div class="flex justify-between"><span class="text-slate-500 font-bold">ごうけい クリア:</span><span id="result-stat-clearcount" class="font-black text-teal-600">-- かい</span></div>
+        <div class="flex justify-between"><span class="text-slate-500 font-bold">きょうの クリア:</span><span id="result-stat-todayclears" class="font-black text-purple-600">-- かい</span></div>
+      </div>
+    </div>
+
+    <div class="w-full max-w-sm space-y-3">
+      <button onclick="restartGame()" class="w-full py-4 bg-teal-600 hover:bg-teal-700 active:scale-95 transition-transform text-white text-xl font-black rounded-xl shadow-md shadow-teal-100">
+        もういちど
+      </button>
+      <button onclick="finishGame()" class="w-full py-3 bg-slate-200 hover:bg-slate-300 active:scale-95 transition-transform text-slate-600 text-base font-bold rounded-xl">
+        おわる
+      </button>
+    </div>
+  </div>
+
+
+  <div id="feedback-overlay" class="absolute inset-0 bg-black/10 flex flex-col items-center justify-center z-50 hidden">
+    <div id="feedback-text" class="text-center flex flex-col items-center justify-center transform scale-100 transition-transform select-none"></div>
+  </div>
+
+  
+  <script>
+    let questions = [];
+
+    let currentScreen = 'start';
+    let currentQuestionIndex = 0;
+    let correctCount = 0;
+    let score = 0;
+    
+    let activeField = 'hour';
+    let hourValue = '';
+    let minuteValue = '';
+    let isChecking = false;
+
+    let stopwatchTimer = null;
+    let startTimeMillis = 0;
+    let finalElapsedTimeStr = "0.0";
+
+    window.onload = () => {
+      document.getElementById('clock-container').innerHTML = generateClockSVG();
+      refreshStatsDisplays();
+    };
+
+    function generateClockSVG() {
+      let svg = `
+        <svg viewBox="0 0 200 200" class="w-full h-full">
+          <circle cx="100" cy="100" r="92" fill="#ffffff" stroke="#115e59" stroke-width="4.5"/>
+          <circle cx="100" cy="100" r="86" fill="none" stroke="#ccfbf1" stroke-width="1.5"/>
+      `;
+
+      for (let i = 0; i < 60; i++) {
+        let angle = i * 6;
+        let rad = (angle * Math.PI) / 180;
+        let isFive = (i % 5 === 0);
+        let rStart = isFive ? 75 : 81;
+        let rEnd = 85;
+        let x1 = 100 + rStart * Math.sin(rad);
+        let y1 = 100 - rStart * Math.cos(rad);
+        let x2 = 100 + rEnd * Math.sin(rad);
+        let y2 = 100 - rEnd * Math.cos(rad);
+        
+        let strokeColor = "#1e293b"; 
+        let strokeWidth = isFive ? "2.5" : "1.2";
+        svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linecap="round"/>`;
+      }
+
+      for (let i = 1; i <= 12; i++) {
+        let angle = i * 30;
+        let rad = (angle * Math.PI) / 180;
+        let x = 100 + 61 * Math.sin(rad);
+        let y = 100 - 61 * Math.cos(rad); 
+        svg += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="900" fill="#1e293b">${i}</text>`;
+      }
+
+      svg += `<line id="hour-hand" x1="100" y1="100" x2="100" y2="56" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />`;
+      svg += `<line id="minute-hand" x1="100" y1="100" x2="100" y2="24" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round" />`;
+      svg += `<circle cx="100" cy="100" r="5.5" fill="#1e293b"/>`;
+      svg += `<circle cx="100" cy="100" r="2" fill="#ffffff"/>`;
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function setClockTime(h, m) {
+      const hourHand = document.getElementById('hour-hand');
+      const minuteHand = document.getElementById('minute-hand');
+      const mDeg = m * 6;
+      const hDeg = (h % 12) * 30 + m * 0.5;
+      hourHand.setAttribute('transform', `rotate(${hDeg}, 100, 100)`);
+      minuteHand.setAttribute('transform', `rotate(${mDeg}, 100, 100)`);
+    }
+
+    function showScreen(screenId) {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById(screenId).classList.remove('hidden');
+      currentScreen = screenId.replace('-screen', '');
+    }
+
+    async function refreshStatsDisplays() {
+      try {
+        const stats = await LearningApp.getStats();
+        const high = (stats && stats.highScore) ? stats.highScore : 0;
+        const count = (stats && stats.clearCount) ? stats.clearCount : 0;
+        const today = (stats && stats.todayClears) ? stats.todayClears : 0;
+
+        document.getElementById('start-stat-highscore').innerText = `${high} てん`;
+        document.getElementById('start-stat-clearcount').innerText = `${count} かい`;
+        document.getElementById('start-stat-todayclears').innerText = `${today} かい`;
+
+        document.getElementById('result-stat-clearcount').innerText = `${count} かい`;
+        document.getElementById('result-stat-todayclears').innerText = `${today} かい`;
+      } catch (e) {
+        console.error("Stats of platform could not be loaded:", e);
+      }
+    }
+
+    function startStopwatch() {
+      startTimeMillis = Date.now();
+      stopwatchTimer = setInterval(() => {
+        const diff = Date.now() - startTimeMillis;
+        const tenths = Math.floor(diff / 100) / 10;
+        finalElapsedTimeStr = tenths.toFixed(1);
+        document.getElementById('stopwatch-display').innerHTML = `${finalElapsedTimeStr}<span class="text-xs ml-0.5 text-slate-400">びょう</span>`;
+      }, 50);
+    }
+
+    function stopStopwatch() {
+      if (stopwatchTimer) {
+        clearInterval(stopwatchTimer);
+        stopwatchTimer = null;
+      }
+    }
+
+    function startGame() {
+      stopStopwatch();
+      questions = Array.from({ length: 5 }, () => ({
+        h: Math.floor(Math.random() * 12) + 1, 
+        m: Math.floor(Math.random() * 60)      
+      }));
+
+      LearningApp.startTimer();
+      startStopwatch();
+      currentQuestionIndex = 0;
+      correctCount = 0;
+      score = 0;
+      showScreen('game-screen');
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      isChecking = false;
+
+      const q = questions[currentQuestionIndex];
+      document.getElementById('progress-text').innerText = `${currentQuestionIndex + 1} / ${questions.length} もんめ`;
+      document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+      
+      setClockTime(q.h, q.m);
+      hourValue = '';
+      minuteValue = '';
+      document.getElementById('text-hour').innerText = '';
+      document.getElementById('text-minute').innerText = '';
+      
+      const minuteWrapper = document.getElementById('minute-input-wrapper');
+      if (q.m === 0) {
+        minuteWrapper.classList.add('hidden');
+      } else {
+        minuteWrapper.classList.remove('hidden');
+      }
+      
+      selectField('hour');
+    }
+
+    function selectField(field) {
+      if (isChecking) return;
+      activeField = field;
+      document.getElementById('box-hour').classList.remove('active-input');
+      document.getElementById('box-minute').classList.remove('active-input');
+      if (field === 'hour') {
+        document.getElementById('box-hour').classList.add('active-input');
+      } else {
+        document.getElementById('box-minute').classList.add('active-input');
+      }
+    }
+
+    function inputNumber(num) {
+      if (isChecking) return;
+      if (activeField === 'hour') {
+        if (hourValue.length < 2) {
+          hourValue += num;
+          document.getElementById('text-hour').innerText = hourValue;
+        }
+        const q = questions[currentQuestionIndex];
+        if (q.m === 0) {
+          if (parseInt(hourValue, 10) > 1 || hourValue.length === 2) {
+            setTimeout(() => checkAnswer(), 120);
+          }
+        } else {
+          if (parseInt(hourValue, 10) > 1 || hourValue.length === 2) {
+            setTimeout(() => selectField('minute'), 120);
+          }
+        }
+      } else {
+        const q = questions[currentQuestionIndex];
+        if (q.m !== 0) {
+          if (minuteValue.length < 2) {
+            minuteValue += num;
+            document.getElementById('text-minute').innerText = minuteValue;
+          }
+        }
+      }
+    }
+
+    function deleteNumber() {
+      if (isChecking) return;
+      if (activeField === 'hour') {
+        hourValue = hourValue.slice(0, -1);
+        document.getElementById('text-hour').innerText = hourValue;
+      } else {
+        if (minuteValue === '') {
+          selectField('hour');
+        } else {
+          minuteValue = minuteValue.slice(0, -1);
+          document.getElementById('text-minute').innerText = minuteValue;
+        }
+      }
+    }
+
+    function checkAnswer() {
+      if (isChecking) return;
+
+      const currentQ = questions[currentQuestionIndex];
+      
+      if (hourValue === '') return;
+      if (currentQ.m !== 0 && minuteValue === '') return;
+      
+      isChecking = true;
+
+      const hAns = parseInt(convertFullToHalf(hourValue), 10);
+      const mAns = currentQ.m === 0 ? 0 : parseInt(convertFullToHalf(minuteValue), 10);
+      const isCorrect = (hAns === currentQ.h && mAns === currentQ.m);
+      
+      const overlay = document.getElementById('feedback-overlay');
+      const feedbackText = document.getElementById('feedback-text');
+      overlay.classList.remove('hidden');
+      
+      // 【修正】線の太さ(stroke-width)を完全に揃えたシンプルなインラインSVG方式へ変更
+      if (isCorrect) {
+        correctCount++;
+        feedbackText.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-44 h-44 text-green-500 drop-shadow-[0_8px_24px_rgba(0,0,0,0.15)] animate-bounce">
+            <circle cx="50" cy="50" r="38" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round" />
+          </svg>
+        `;
+        LearningApp.reportScore(Math.round((correctCount / questions.length) * 100));
+      } else {
+        let correctText = currentQ.m === 0 ? `${currentQ.h}じ` : `${currentQ.h}じ ${currentQ.m}ふん`;
+        feedbackText.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-40 h-40 text-red-500 drop-shadow-[0_8px_24px_rgba(0,0,0,0.15)]">
+            <line x1="18" y1="18" x2="82" y2="82" stroke="currentColor" stroke-width="9" stroke-linecap="round" />
+            <line x1="82" y1="18" x2="18" y2="82" stroke="currentColor" stroke-width="9" stroke-linecap="round" />
+          </svg>
+          <div class="bg-white/95 border border-red-100 shadow-2xl px-6 py-4 rounded-3xl text-sm text-slate-700 font-bold leading-relaxed mt-2 max-w-[260px] relative z-10">
+            せいかいは<br>
+            <span class="text-2xl text-orange-500 font-black tracking-tight">${correctText}</span><br>
+            だよ
+          </div>
+        `;
+      }
+      
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        isChecking = false; 
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+          loadQuestion();
+        } else {
+          showResult();
+        }
+      }, isCorrect ? 900 : 2200);
+    }
+
+    async function showResult() {
+      stopStopwatch();
+      showScreen('result-screen');
+      
+      score = Math.round((correctCount / questions.length) * 100);
+      document.getElementById('result-score').innerHTML = `${score}<span class="text-base ml-0.5">てん</span>`;
+      document.getElementById('result-time').innerHTML = `${finalElapsedTimeStr}<span class="text-base ml-0.5">びょう</span>`;
+      
+      const isCleared = score >= 80;
+      if (isCleared) {
+        document.getElementById('result-status').innerText = 'クリアおめでとう！';
+        document.getElementById('result-status').className = 'text-base font-black text-teal-600 mt-1';
+        
+        confetti({ particleCount: 100, spread: 50, origin: { y: 0.6 } });
+        LearningApp.reportClear(score);
+      } else {
+        document.getElementById('result-status').innerText = 'もうすこしで クリアだよ！つぎは がんばろう！';
+        document.getElementById('result-status').className = 'text-base font-black text-amber-500 mt-1';
+      }
+      
+      try {
+        const stats = await LearningApp.getStats();
+        const prevHigh = (stats && stats.highScore) ? stats.highScore : 0;
+        const prevCount = (stats && stats.clearCount) ? stats.clearCount : 0;
+        const prevToday = (stats && stats.todayClears) ? stats.todayClears : 0;
+        const newStats = {};
+        if (score > prevHigh) newStats.highScore = score;
+        if (isCleared) {
+          newStats.clearCount = prevCount + 1;
+          newStats.todayClears = prevToday + 1;
+        }
+        if (Object.keys(newStats).length > 0) {
+          await LearningApp.saveStats(newStats);
+        }
+      } catch (e) {
+        const newStats = { highScore: score };
+        if (isCleared) { newStats.clearCount = 1; newStats.todayClears = 1; }
+        await LearningApp.saveStats(newStats);
+      }
+
+      await refreshStatsDisplays();
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    function finishGame() {
+      LearningApp.finishPlay();
+    }
+
+    function convertFullToHalf(str) {
+      return str.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (currentScreen === 'start' && e.key === 'Enter') {
+        startGame();
+      } else if (currentScreen === 'game') {
+        if (isChecking) return; 
+
+        if (e.key >= '0' && e.key <= '9') {
+          inputNumber(e.key);
+        } else if (e.key === 'Backspace') {
+          deleteNumber();
+        } else if (e.key === 'Enter') {
+          checkAnswer();
+        } else if (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const q = questions[currentQuestionIndex];
+          if (q.m !== 0) {
+            selectField(activeField === 'hour' ? 'minute' : 'hour');
+          }
+        }
+      } else if (currentScreen === 'result' && e.key === 'Enter') {
+        restartGame();
+      }
+    });
+  </script>
+
+  <script>
+    function initApp() {
+      if (typeof showScreen === 'function') {
+        showScreen('screen-start');
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,3131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>そろばん 計算パターン マスター（たし算・ひき算）</title>
+  <meta name="description" content="そろばんの たし算・ひき算の 5つのきほんパターンを、お手本アニメと 1手ずつの やじるしガイドで じゅんに まなべる アプリです。（下p.99〜101）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "そろばん 計算パターン マスター（たし算・ひき算）",
+    description: "そろばんの たし算・ひき算の 5つのきほんパターンを、お手本アニメと 1手ずつの やじるしガイドで じゅんに まなべる アプリです。（下p.99〜101）",
+    grade: "小3",
+    subject: "算数",
+    unit: "●そろばん",
+    subUnit: "そろばんのたし算とひき算",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林下p99-101"
+  };
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve("テスト児童"); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #EEF2FF;
+      --c-panel: #FFFFFF;
+      --c-primary: #4F46E5;
+      --c-primary-dark: #3730A3;
+      --c-primary-light: #E0E7FF;
+      --c-primary-border: #A5B4FC;
+      --c-accent: #D97706;
+      --c-accent-light: #FEF3C7;
+      --c-correct: #16A34A;
+      --c-wrong: #DC2626;
+      --c-text: #0F172A;
+      --c-muted: #475569;
+      --font-main: "M PLUS Rounded 1c", sans-serif;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: var(--c-bg);
+      color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 14px;
+      display: grid;
+      grid-template-rows: 40px 34px 1fr;
+      gap: 6px;
+      position: relative;
+    }
+
+    /* オーバーレイ（スタート／リザルト） */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(238, 242, 255, 0.96);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-primary-border);
+      border-radius: 24px;
+      padding: 18px 28px;
+      max-width: 740px; width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block;
+      background: var(--c-primary-light);
+      color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.84rem;
+      padding: 3px 14px; border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .overlay-title {
+      font-size: 1.48rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      margin: 3px 0 6px;
+    }
+    .overlay-desc {
+      font-size: 0.92rem; font-weight: 700;
+      color: #334155; line-height: 1.5;
+      margin: 0 0 10px;
+    }
+    .point-box {
+      background: #FFFBEB;
+      border: 2px dashed #FCD34D;
+      border-radius: 14px;
+      padding: 9px 15px;
+      text-align: left;
+      margin-bottom: 12px;
+      font-size: 0.86rem; font-weight: 700;
+      color: #1E293B; line-height: 1.62;
+    }
+    .stats-row {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      background: #FFFBEB; border: 2px solid #FDE68A;
+      border-radius: 12px; padding: 5px 14px;
+      font-size: 0.84rem; font-weight: 800; color: #92400E;
+    }
+    .stat-pill b { font-size: 1.12rem; color: #D97706; margin-left: 4px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366F1, #4F46E5);
+      color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 10px 34px;
+      font-family: var(--font-main);
+      font-size: 1.12rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #3730A3;
+      transition: transform 0.08s;
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #3730A3; }
+    .btn-secondary {
+      background: #64748B; color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 10px 24px;
+      font-family: var(--font-main);
+      font-size: 1.02rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #334155;
+    }
+    .btn-secondary:active { transform: translateY(3px); box-shadow: 0 1px 0 #334155; }
+
+    /* ヘッダー */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 13px;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .top-title {
+      font-size: 0.96rem; font-weight: 900;
+      color: var(--c-primary-dark); white-space: nowrap;
+    }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-size: 0.72rem; font-weight: 800;
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .progress-dots { display: flex; gap: 5px; align-items: center; }
+    .p-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #E2E8F0; border: 2px solid #CBD5E1;
+      transition: all 0.2s; cursor: default;
+    }
+    .p-dot.dev-warp { cursor: pointer; }
+    .p-dot.active { background: var(--c-primary); border-color: var(--c-primary-dark); transform: scale(1.18); }
+    .p-dot.done { background: var(--c-correct); border-color: #15803D; }
+
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 2px 10px; font-family: var(--font-main);
+      font-size: 0.74rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .btn-mini-reset:hover { background: #E2E8F0; }
+
+    /* localhost開発バー */
+    .dev-bar { display: none; gap: 4px; align-items: center; }
+    .dev-bar.show { display: flex; }
+    .dev-btn {
+      background: #1E293B; color: #F8FAFC;
+      border: 1px solid #475569; border-radius: 999px;
+      padding: 2px 8px; font-family: var(--font-main);
+      font-size: 0.68rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .dev-btn:hover { background: #334155; }
+
+    /* 5パターン切り替えタブ */
+    .pattern-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .pat-tab {
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 10px;
+      font-family: var(--font-main);
+      font-size: 0.78rem; font-weight: 900;
+      color: #475569;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      transition: all 0.14s;
+      white-space: nowrap;
+      padding: 0 6px;
+    }
+    .pat-tab:hover:not(.active) { border-color: var(--c-primary-border); background: #F8FAFC; }
+    .pat-tab.active {
+      background: var(--c-primary); color: #FFFFFF;
+      border-color: var(--c-primary-dark);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    }
+    .pat-tab.cleared:not(.active) {
+      background: #F0FDF4; border-color: #4ADE80; color: #166534;
+    }
+
+    /* メイン2カラム */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 0.98fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* 左カラム：そろばんステージ */
+    .visual-card {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 9px 13px;
+      display: flex; flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .stage-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px;
+    }
+    .rule-banner-pill {
+      background: #FFFBEB; color: #92400E;
+      border: 1.5px solid #F59E0B;
+      font-size: 0.8rem; font-weight: 900;
+      padding: 3px 11px; border-radius: 999px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .demo-status-pill {
+      font-size: 0.74rem; font-weight: 900;
+      color: var(--c-primary-dark); background: var(--c-primary-light);
+      border: 1px solid var(--c-primary-border);
+      padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .demo-status-pill.playing {
+      background: #FEF3C7; color: #B45309; border-color: #F59E0B;
+    }
+    .demo-status-pill.done {
+      background: #DCFCE7; color: #166534; border-color: #4ADE80;
+    }
+
+    .svg-wrap {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: #FFFDF7;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 5px;
+      min-height: 0;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .svg-wrap.solved-glow {
+      border-color: var(--c-correct);
+      background: #F0FDF4;
+    }
+    .svg-wrap.demo-glow {
+      border-color: #F59E0B;
+      background: #FFFBEB;
+    }
+    .svg-wrap svg {
+      width: 100%; height: 100%;
+      max-height: 248px;
+      display: block;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    .why-strip {
+      background: #FFFBEB;
+      border: 1.5px solid #FCD34D;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.78rem; font-weight: 800;
+      color: #92400E;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .why-strip.muted {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+      color: #64748B;
+    }
+
+    /* そろばんSVG玉＋ガイド矢印アニメ */
+    .soroban-bead-grp {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .soroban-bead-grp.clickable { cursor: pointer; }
+    .soroban-bead-grp.clickable:hover .bead-body { filter: brightness(1.09); }
+    .soroban-bead-grp.bead-inactive .bead-body { opacity: 0.88; }
+    .soroban-bead-grp.bead-active .bead-outline { stroke: #78350F; stroke-width: 2.2; }
+
+    @keyframes guideBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .guide-arrow-grp {
+      pointer-events: none;
+      animation: guideBounce 1.0s ease-in-out infinite;
+    }
+
+    .stage-tools {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; flex-wrap: nowrap;
+    }
+    .tool-left { display: flex; gap: 6px; align-items: center; }
+    .btn-demo {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #FFFFFF; border: none; border-radius: 10px;
+      padding: 6px 13px; font-family: var(--font-main);
+      font-size: 0.82rem; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+      box-shadow: 0 2px 0 #92400E;
+    }
+    .btn-demo:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .btn-demo:disabled { opacity: 0.55; cursor: default; }
+
+    .btn-guide-toggle {
+      background: #E0E7FF; color: #3730A3;
+      border: 2px solid #818CF8; border-radius: 10px;
+      padding: 4px 11px; font-family: var(--font-main);
+      font-size: 0.8rem; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-guide-toggle.off {
+      background: #F1F5F9; color: #64748B; border-color: #CBD5E1;
+    }
+
+    .btn-reset-beads {
+      background: #F8FAFC; color: #334155;
+      border: 2px solid #CBD5E1; border-radius: 10px;
+      padding: 4px 10px; font-family: var(--font-main);
+      font-size: 0.78rem; font-weight: 900;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-reset-beads:hover:not(:disabled) { background: #E2E8F0; }
+    .btn-reset-beads:disabled { opacity: 0.45; cursor: default; }
+
+    /* 右カラム（1枚の白カード） */
+    .control-col {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 10px 13px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      display: flex; flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .expr-banner {
+      background: #EEF2FF;
+      border: 2px solid var(--c-primary-border);
+      border-radius: 12px;
+      padding: 5px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .expr-text {
+      font-size: 1.45rem; font-weight: 900;
+      color: #0F172A; letter-spacing: 2px;
+    }
+    .btn-next-variant {
+      background: #FFFFFF; color: var(--c-primary-dark);
+      border: 1.5px solid var(--c-primary-border);
+      border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main);
+      font-size: 0.74rem; font-weight: 900; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-next-variant:hover { background: var(--c-primary-light); }
+
+    /* 1手ずつステップリスト */
+    .steps-list {
+      display: flex; flex-direction: column;
+      gap: 5px;
+    }
+    .move-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 0.84rem; font-weight: 800; color: #475569;
+      transition: all 0.18s;
+    }
+    .move-step.current {
+      background: #EEF2FF;
+      border-color: var(--c-primary);
+      color: #0F172A;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+    }
+    .move-step.demo-active {
+      background: #FFFBEB;
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+    .move-step.done {
+      background: #F0FDF4;
+      border-color: #4ADE80;
+      color: #166534;
+    }
+    .move-step-left { display: flex; align-items: center; gap: 7px; }
+    .ms-num {
+      width: 21px; height: 21px; border-radius: 50%;
+      background: #94A3B8; color: #FFFFFF;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.74rem; font-weight: 900; flex-shrink: 0;
+    }
+    .move-step.current .ms-num { background: var(--c-primary); }
+    .move-step.demo-active .ms-num { background: #D97706; }
+    .move-step.done .ms-num { background: var(--c-correct); }
+    .ms-tag {
+      font-size: 0.72rem; font-weight: 900;
+      padding: 2px 7px; border-radius: 999px;
+      background: #E2E8F0; color: #334155; white-space: nowrap;
+    }
+    .move-step.done .ms-tag { background: #DCFCE7; color: #166534; }
+    .move-step.current .ms-tag { background: #C7D2FE; color: #312E81; }
+
+    /* 答え入力行 */
+    .ans-row {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: #F8FAFC; border: 2px solid #E2E8F0;
+      border-radius: 12px; padding: 6px 10px;
+    }
+    .ans-row.ready {
+      background: #EEF2FF; border-color: var(--c-primary);
+    }
+    .ans-row.done {
+      background: #F0FDF4; border-color: #4ADE80;
+    }
+    .eq-label { font-size: 1.0rem; font-weight: 900; color: #1E293B; }
+    .num-slot {
+      width: 96px; height: 38px;
+      border: 2.5px solid #94A3B8;
+      border-radius: 10px;
+      background: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.35rem; font-weight: 900;
+      color: #0F172A; text-align: center;
+      outline: none;
+    }
+    .num-slot.active-slot {
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
+    }
+    .num-slot.correct { border-color: var(--c-correct); background: #DCFCE7; color: #166534; }
+    .num-slot.wrong { border-color: var(--c-wrong); background: #FEE2E2; color: #991B1B; }
+
+    /* フィードバック */
+    .feedback-box {
+      min-height: 36px;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.8rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; line-height: 1.35;
+      background: #F8FAFC; border: 1.5px solid #E2E8F0; color: #475569;
+    }
+    .feedback-box.ok { background: #DCFCE7; border-color: #4ADE80; color: #166534; }
+    .feedback-box.ng { background: #FEF2F2; border-color: #FCA5A5; color: #991B1B; }
+
+    /* テンキー＋まるつけ */
+    .keypad-panel {
+      border-top: 2px dashed #E2E8F0;
+      padding-top: 7px;
+      display: flex; flex-direction: column;
+      gap: 5px;
+    }
+    .num-bar-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) 1.4fr;
+      gap: 5px;
+    }
+    .k-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 1.12rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn { background: #F1F5F9; font-size: 0.78rem; color: #334155; }
+    .k-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+
+    .btn-check-main {
+      width: 100%; height: 42px;
+      border-radius: 11px; border: none;
+      background: linear-gradient(135deg, #6366F1, #4F46E5);
+      color: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.02rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #3730A3;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 #3730A3; }
+    .btn-check-main.next-mode {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      box-shadow: 0 3px 0 #15803D;
+    }
+
+    @media (max-height: 545px) {
+      .app-shell { grid-template-rows: 38px 30px 1fr; gap: 4px; padding: 4px 12px; }
+      .k-btn { height: 32px; font-size: 1.04rem; }
+      .btn-check-main { height: 38px; }
+      .move-step { padding: 4px 9px; font-size: 0.78rem; }
+    }
+
+    /* 📖 やり方ヒントボタン＆2モードうごくアニメ＋🎬 コマ送りお手本コーチ */
+    .v-hl-active {
+      background: #FEF08A; color: #9A3412; border-radius: 4px;
+      box-shadow: 0 0 0 2.5px #F59E0B;
+    }
+    .v-hl-dim { opacity: 0.35; }
+
+    .coach-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 11px;
+      padding: 3px 8px;
+    }
+    .coach-bar.hidden { display: none !important; }
+    .stage-tools.hidden { display: none !important; }
+    .coach-step-badge {
+      font-size: 0.74rem; font-weight: 900; color: #92400E;
+      background: #FEF3C7; border: 1px solid #FCD34D;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .coach-btns { display: flex; align-items: center; gap: 5px; flex: 1; justify-content: flex-end; }
+    .c-btn {
+      border-radius: 9px; font-family: var(--font-main); font-size: 0.78rem; font-weight: 900;
+      padding: 4px 10px; cursor: pointer; border: none; white-space: nowrap;
+    }
+    .c-btn:disabled { opacity: 0.4; cursor: default; }
+    .c-btn-prev { background: #F1F5F9; color: #334155; border: 1.5px solid #CBD5E1; }
+    .c-btn-next { background: linear-gradient(135deg, #F97316, #EA580C); color: #FFFFFF; box-shadow: 0 2px 0 #9A3412; padding: 4px 14px; }
+    .c-btn-next.finish-try { background: linear-gradient(135deg, #22C55E, #16A34A); box-shadow: 0 2px 0 #15803D; }
+    .c-btn-auto { background: #FEF3C7; color: #92400E; border: 1.5px solid #F59E0B; }
+    .c-btn-auto.playing { background: #FEE2E2; color: #991B1B; border-color: #EF4444; }
+    .c-btn-exit { background: #64748B; color: #FFFFFF; }
+
+    @keyframes coachSpotPulse {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.45; }
+    }
+    .coach-spot-rect { animation: coachSpotPulse 1s ease-in-out infinite; }
+
+    .btn-howto-open {
+      background: #FEF3C7; color: #92400E;
+      border: 1.5px solid #F59E0B; border-radius: 999px;
+      padding: 3px 11px; font-family: var(--font-main);
+      font-size: 0.75rem; font-weight: 900; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 1px 0 #D97706;
+    }
+    .btn-howto-open:hover { background: #FDE68A; }
+    .btn-howto-start {
+      background: #FEF3C7; color: #92400E;
+      border: 2px solid #F59E0B; border-radius: 999px;
+      padding: 10px 22px; font-family: var(--font-main);
+      font-size: 1.0rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 4px 0 #D97706;
+    }
+    .btn-howto-start:active { transform: translateY(3px); box-shadow: 0 1px 0 #D97706; }
+
+    .howto-modal {
+      position: fixed; inset: 0; z-index: 320;
+      background: rgba(15, 23, 42, 0.52);
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px 14px;
+    }
+    .howto-modal.hidden { display: none !important; }
+    .howto-dialog {
+      background: #FFFBEB;
+      border: 3px solid #F59E0B;
+      border-radius: 20px;
+      width: 100%; max-width: 1030px;
+      max-height: 96vh;
+      padding: 8px 12px 10px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+    }
+    .howto-head {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FFFFFF; border: 2px solid #FDE68A;
+      border-radius: 12px; padding: 4px 12px; gap: 8px;
+    }
+    .howto-head-title { font-size: 0.92rem; font-weight: 900; color: #92400E; white-space: nowrap; }
+    .ht-mode-switch {
+      display: inline-flex; background: #F1F5F9; border: 2px solid #CBD5E1;
+      border-radius: 999px; padding: 2px; gap: 2px;
+    }
+    .ht-mode-btn {
+      border: none; background: transparent; font-family: var(--font-main);
+      font-size: 0.74rem; font-weight: 900; color: #475569;
+      padding: 2px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .ht-mode-btn.active { background: #EA580C; color: #FFFFFF; }
+    .btn-howto-close {
+      background: #EA580C; color: #FFFFFF; border: none;
+      border-radius: 999px; padding: 4px 13px;
+      font-family: var(--font-main); font-size: 0.76rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 2px 0 #9A3412; white-space: nowrap;
+    }
+
+    .ht-pat-tabs { display: grid; gap: 5px; }
+    .ht-pat-tabs.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    .ht-pat-tabs.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .ht-pat-tab {
+      background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 10px;
+      font-family: var(--font-main); font-size: 0.74rem; font-weight: 900;
+      color: #475569; cursor: pointer; padding: 4px 4px; white-space: nowrap; text-align: center;
+    }
+    .ht-pat-tab.active[data-ht-theme="blue"] { background: #0284C7; color: #FFFFFF; border-color: #0369A1; }
+    .ht-pat-tab.active[data-ht-theme="orange"] { background: #EA580C; color: #FFFFFF; border-color: #9A3412; }
+    .ht-pat-tab.active[data-ht-theme="purple"] { background: #7C3AED; color: #FFFFFF; border-color: #5B21B6; }
+
+    .ht-stage-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 8px; min-height: 0; }
+    .ht-soroban-card {
+      background: #FFFFFF; border: 2px solid #FDE68A; border-radius: 15px;
+      padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; min-height: 0;
+    }
+    .ht-soroban-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ht-val-badge {
+      background: #FFF7ED; border: 1.5px solid #FDBA74; color: #9A3412;
+      border-radius: 999px; padding: 1px 10px; font-size: 0.78rem; font-weight: 900;
+    }
+    .ht-val-badge b { font-size: 0.98rem; margin-left: 3px; }
+    .ht-btn-alt {
+      background: #F1F5F9; border: 1.5px solid #CBD5E1; color: #334155;
+      border-radius: 999px; padding: 2px 10px; font-family: var(--font-main);
+      font-size: 0.72rem; font-weight: 900; cursor: pointer;
+    }
+    .ht-svg-box {
+      flex: 1; min-height: 0; background: #FFFDF7; border: 1.5px solid #E2E8F0;
+      border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 2px;
+    }
+    #ht-anim-svg { width: 100%; height: 100%; max-height: 238px; }
+    .ht-anim-bead { transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes htPulseSpot {
+      0%, 100% { stroke-opacity: 1; transform: scale(1); }
+      50% { stroke-opacity: 0.55; transform: scale(1.02); }
+    }
+    .ht-spot-rect { transform-box: fill-box; transform-origin: center; animation: htPulseSpot 1.1s ease-in-out infinite; }
+    .ht-nakama-bar {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 9px;
+      padding: 3px 8px; font-size: 0.7rem; font-weight: 900; color: #334155; flex-wrap: wrap;
+    }
+    .ht-nk-chip { padding: 1px 6px; border-radius: 6px; font-weight: 900; }
+    .ht-nk-chip.go { background: #FFEDD5; color: #9A3412; border: 1px solid #FDBA74; }
+    .ht-nk-chip.ju { background: #EDE9FE; color: #5B21B6; border: 1px solid #C4B5FD; }
+
+    .ht-story-card {
+      background: #FFFFFF; border: 2px solid #FDE68A; border-radius: 15px;
+      padding: 8px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; min-height: 0;
+    }
+    .ht-expr-box {
+      background: #F8FAFC; border: 2px solid #CBD5E1; border-radius: 12px;
+      padding: 5px 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .ht-expr-box.done { background: #DCFCE7; border-color: #22C55E; }
+    .ht-expr-main { font-size: 1.42rem; font-weight: 900; color: #0F172A; letter-spacing: 1.5px; }
+    .ht-expr-box.done .ht-expr-main { color: #166534; }
+
+    .ht-v-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .ht-v-box { width: 100px; display: flex; flex-direction: column; gap: 5px; }
+    .ht-v-grid {
+      display: grid; grid-template-columns: 26px 1fr;
+      row-gap: 5px;
+      font-size: 1.24rem; font-weight: 900; line-height: 1.18;
+      text-align: right; border-bottom: 2.5px solid #1E293B;
+      padding: 2px 5px 5px 2px; font-variant-numeric: tabular-nums;
+    }
+    .ht-v-op { text-align: center; color: #9A3412; }
+    .ht-v-pair { display: inline-flex; justify-content: flex-end; gap: 7px; border-radius: 5px; }
+    .ht-v-d { display: inline-block; min-width: 1.05ch; text-align: center; border-radius: 4px; }
+    .ht-v-ans {
+      height: 26px; border-radius: 7px; border: 2px solid #CBD5E1;
+      background: #FFFFFF; display: flex; align-items: center; justify-content: flex-end;
+      padding: 0 3px; font-size: 1.18rem; font-weight: 900;
+      font-variant-numeric: tabular-nums; color: #94A3B8;
+    }
+    .ht-v-ans.ans-done { background: #DCFCE7; border-color: #16A34A; color: #166534; }
+    .ht-v-hint { font-size: 0.76rem; font-weight: 900; color: #78350F; text-align: left; line-height: 1.35; }
+
+    .ht-step-track { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    .ht-st-pill {
+      padding: 2px 7px; border-radius: 999px; border: 1.5px solid #CBD5E1;
+      background: #F8FAFC; color: #64748B; font-family: var(--font-main);
+      font-size: 0.67rem; font-weight: 900; cursor: pointer;
+    }
+    .ht-st-pill.active { background: #F59E0B; color: #FFFFFF; border-color: #B45309; transform: scale(1.05); }
+    .ht-st-pill.passed { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .ht-speech-box {
+      flex: 1; background: #FFFBEB; border: 2.5px solid #F59E0B; border-radius: 14px;
+      padding: 8px 11px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 5px;
+    }
+    .ht-speech-box.st-ng { background: #FEF2F2; border-color: #F87171; }
+    .ht-speech-box.st-ok { background: #F0FDF4; border-color: #4ADE80; }
+    .ht-speech-box.st-move { background: #FFF7ED; border-color: #FB923C; }
+    .ht-speech-tag {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 900; background: #FEF3C7; color: #92400E;
+    }
+    .ht-speech-box.st-ng .ht-speech-tag { background: #FEE2E2; color: #991B1B; }
+    .ht-speech-box.st-ok .ht-speech-tag { background: #DCFCE7; color: #166534; }
+    .ht-speech-box.st-move .ht-speech-tag { background: #FFEDD5; color: #9A3412; }
+    .ht-speech-text { font-size: 0.95rem; font-weight: 900; color: #0F172A; line-height: 1.48; white-space: pre-line; }
+    .ht-speech-sub {
+      font-size: 0.73rem; font-weight: 800; color: #475569; background: #FFFFFF;
+      border: 1.5px dashed #CBD5E1; border-radius: 8px; padding: 2px 8px;
+    }
+    .ht-speech-sub:empty { display: none; }
+    .ht-ctrl-row { display: grid; grid-template-columns: 0.85fr 1.45fr 0.95fr; gap: 6px; }
+    .ht-ctrl-btn {
+      height: 38px; border-radius: 11px; font-family: var(--font-main);
+      font-weight: 900; cursor: pointer; border: none;
+      display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    }
+    .ht-ctrl-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none !important; }
+    .ht-btn-prev { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; font-size: 0.84rem; box-shadow: 0 2px 0 #94A3B8; }
+    .ht-btn-next { background: linear-gradient(135deg, #F97316, #EA580C); color: #FFFFFF; font-size: 0.96rem; box-shadow: 0 2px 0 #9A3412; }
+    .ht-btn-next.replay { background: linear-gradient(135deg, #0EA5E9, #0284C7); box-shadow: 0 2px 0 #0369A1; }
+    .ht-btn-auto { background: #FEF3C7; color: #92400E; border: 2px solid #F59E0B; font-size: 0.78rem; box-shadow: 0 2px 0 #D97706; }
+    .ht-btn-auto.playing { background: #FEE2E2; color: #991B1B; border-color: #EF4444; box-shadow: 0 2px 0 #B91C1C; }
+
+    @media (max-height: 545px) {
+      .howto-dialog { padding: 5px 10px 7px; gap: 4px; }
+      #ht-anim-svg { max-height: 204px; }
+      .ht-ctrl-btn { height: 34px; }
+      .ht-speech-text { font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小3 算数・下 p.99〜101</span>
+      <h1 class="overlay-title">そろばん 計算パターン マスター</h1>
+      <p class="overlay-desc">
+        そろばんが はじめてでも だいじょうぶ！<br />
+        たし算・ひき算の <strong>5つのきほんパターン</strong> を、<strong>お手本アニメ</strong> と <strong>1手ずつガイド</strong> で マスターしよう！
+      </p>
+      <div class="point-box">
+        💡 <strong>5つの 計算パターン</strong><br />
+        1️⃣ <b>そのまま</b> たし算・ひき算 ／ 2️⃣ <b>5をまたぐ</b> たし算（5を入れて はらう）<br />
+        3️⃣ <b>5をまたぐ</b> ひき算（1だまを入れて 5をはらう）<br />
+        4️⃣ <b>10の くり上がり</b>（一をはらって 十に1入れる） ／ 5️⃣ <b>10の くり下がり</b>（十から1はらって 一に入れる）<br />
+        ▶ まよったら <b>「▶ お手本アニメ」</b> を おすと、玉の うごき方を じゅんに 見られるよ！
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">🏆 さいこうてん <b id="start-best">0</b>てん</div>
+        <div class="stat-pill">✨ クリア回数 <b id="start-clears">0</b>回</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button type="button" id="btn-start" class="btn-primary">🚀 スタート！ [Enter]</button><button type="button" id="btn-start-howto" class="btn-howto-start">📖 やり方を見る</button></div>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">🎉 5つのパターン ぜんぶ クリア！ 🎉</span>
+      <div id="res-stars" style="font-size: 2.2rem; color: #F59E0B; letter-spacing: 5px; margin: 4px 0;">★★★★★</div>
+      <div style="font-size: 2rem; font-weight: 900; color: var(--c-primary-dark); margin: 2px 0;">
+        <span id="res-score">100</span><span style="font-size: 1.1rem;">てん</span>
+      </div>
+      <div id="res-detail" style="font-size: 0.92rem; font-weight: 800; color: #475569; margin-bottom: 14px;">
+        タイム: 0秒 / まちがい: 0回
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">🏆 さいこうてん <b id="res-best">100</b>てん</div>
+        <div class="stat-pill">✨ クリア回数 <b id="res-clears">1</b>回</div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <button type="button" id="btn-retry" class="btn-primary">🔄 もういちど！ [Enter]</button>
+        <button type="button" id="btn-finish" class="btn-secondary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-title">そろばん 計算パターン マスター</span>
+        <span class="badge-page">下 p.99〜101</span>
+        <div id="dev-bar" class="dev-bar">
+          <button type="button" id="dev-q-btn" class="dev-btn">📂 問題 1/5 ▶</button>
+          <button type="button" id="dev-v-btn" class="dev-btn">🎲 数字 1/4 ▶</button>
+        </div>
+      </div>
+      <div class="top-right">
+        <div id="progress-dots" class="progress-dots"></div>
+        <button type="button" id="btn-howto" class="btn-howto-open">📖 やり方</button>
+        <button type="button" id="btn-reset" class="btn-mini-reset">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <!-- 5パターン選択タブ -->
+    <nav id="pattern-tabs" class="pattern-tabs" aria-label="パターンえらび"></nav>
+
+    <main class="main-grid">
+      <!-- 左：そろばん＋お手本アニメ／ガイド操作 -->
+      <section class="visual-card">
+        <div class="stage-head">
+          <span id="rule-banner" class="rule-banner-pill">💡 あいことば：そのまま 玉を 動かそう！</span>
+          <span id="demo-status" class="demo-status-pill">👆 玉を タップ！</span>
+        </div>
+
+        <div id="svg-wrap" class="svg-wrap">
+          <svg id="soroban-svg" viewBox="0 0 560 286" aria-label="そろばん"></svg>
+        </div>
+
+        <div id="why-strip" class="why-strip">
+          💡 考え方：たりている 玉を そのまま 動かそう！
+        </div>
+
+        <div class="stage-tools">
+          <div class="tool-left">
+            <button type="button" id="btn-demo" class="btn-demo">▶ お手本アニメ</button>
+            <button type="button" id="btn-guide" class="btn-guide-toggle">💡 ガイド ON</button>
+          </div>
+        <div id="coach-bar" class="coach-bar hidden">
+          <span id="coach-step-badge" class="coach-step-badge">お手本 1/5</span>
+          <div class="coach-btns">
+            <button type="button" id="btn-coach-prev" class="c-btn c-btn-prev">◀ まえ</button>
+            <button type="button" id="btn-coach-next" class="c-btn c-btn-next">つぎへ ▶</button>
+            <button type="button" id="btn-coach-auto" class="c-btn c-btn-auto">▶ じどう</button>
+            <button type="button" id="btn-coach-exit" class="c-btn c-btn-exit">✖ とじる</button>
+          </div>
+        </div>
+          <button type="button" id="btn-reset-beads" class="btn-reset-beads">🧹 0にもどす</button>
+        </div>
+      </section>
+
+      <!-- 右：1手ずつチェックリスト＋答え入力＋テンキー -->
+      <section class="control-col">
+        <div class="expr-banner">
+          <span id="expr-text" class="expr-text">3 ＋ 4 ＝ ?</span>
+          <button type="button" id="btn-next-variant" class="btn-next-variant">🎲 べつの数</button>
+        </div>
+
+        <div id="steps-list" class="steps-list"></div>
+
+        <div id="ans-row" class="ans-row">
+          <span class="eq-label">答え ＝</span>
+          <input type="text" inputmode="none" readonly id="slot-ans" class="num-slot" placeholder="?" maxlength="3" />
+        </div>
+
+        <div id="feedback-box" class="feedback-box">
+          ①から じゅんに 玉を 動かしてみよう！（「▶ お手本アニメ」も 見られるよ）
+        </div>
+
+        <div class="keypad-panel">
+          <div class="num-bar-row">
+            <button type="button" class="k-btn" data-k="1">1</button>
+            <button type="button" class="k-btn" data-k="2">2</button>
+            <button type="button" class="k-btn" data-k="3">3</button>
+            <button type="button" class="k-btn" data-k="4">4</button>
+            <button type="button" class="k-btn" data-k="5">5</button>
+            <button type="button" class="k-btn fn" data-k="BS">⌫ 消す</button>
+          </div>
+          <div class="num-bar-row">
+            <button type="button" class="k-btn" data-k="6">6</button>
+            <button type="button" class="k-btn" data-k="7">7</button>
+            <button type="button" class="k-btn" data-k="8">8</button>
+            <button type="button" class="k-btn" data-k="9">9</button>
+            <button type="button" class="k-btn" data-k="0">0</button>
+            <button type="button" class="k-btn fn" data-k="CLR">クリア</button>
+          </div>
+          <button type="button" id="btn-check" class="btn-check-main">💮 まるつけ（Enter）</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+  <!-- 📖 やり方かんたんガイド（うごくアニメ）ポップアップ -->
+  <div id="howto-modal" class="howto-modal hidden" role="dialog" aria-modal="true" aria-label="そろばんのやり方ガイド">
+    <div class="howto-dialog">
+      <div class="howto-head">
+        <span class="howto-head-title">📖 そろばんの やり方（うごくアニメ）</span>
+        <div class="ht-mode-switch">
+          <button type="button" class="ht-mode-btn" data-ht-mode="basic">🌱 1けたの きほん</button>
+          <button type="button" class="ht-mode-btn active" data-ht-mode="two">🚀 2けたの 計算</button>
+        </div>
+        <button type="button" id="btn-howto-close" class="btn-howto-close">✖ もんだいに もどる [Esc]</button>
+      </div>
+
+      <nav id="ht-pat-tabs" class="ht-pat-tabs cols-4" aria-label="計算パターンえらび"></nav>
+
+      <div class="ht-stage-grid">
+        <div class="ht-soroban-card">
+          <div class="ht-soroban-top">
+            <span class="ht-val-badge">いまの そろばんの数：<b id="ht-cur-val">34</b></span>
+            <button type="button" id="ht-btn-alt" class="ht-btn-alt">🎲 べつの式で 見る</button>
+          </div>
+          <div class="ht-svg-box">
+            <svg id="ht-anim-svg" viewBox="0 0 540 276" aria-label="うごくそろばん"></svg>
+          </div>
+          <div class="ht-nakama-bar">
+            <span>🖐️ 5のなかま：</span>
+            <span class="ht-nk-chip go">1 ↔ 4</span>
+            <span class="ht-nk-chip go">2 ↔ 3</span>
+            <span style="margin-left:4px;">🔟 10のなかま：</span>
+            <span class="ht-nk-chip ju">1↔9</span>
+            <span class="ht-nk-chip ju">2↔8</span>
+            <span class="ht-nk-chip ju">3↔7</span>
+            <span class="ht-nk-chip ju">4↔6</span>
+            <span class="ht-nk-chip ju">5↔5</span>
+          </div>
+        </div>
+
+        <div class="ht-story-card">
+          <div id="ht-expr-box" class="ht-expr-box"></div>
+          <div id="ht-step-track" class="ht-step-track"></div>
+          <div id="ht-speech-box" class="ht-speech-box">
+            <span id="ht-speech-tag" class="ht-speech-tag">はじめ</span>
+            <div id="ht-speech-text" class="ht-speech-text"></div>
+            <div id="ht-speech-sub" class="ht-speech-sub"></div>
+          </div>
+          <div class="ht-ctrl-row">
+            <button type="button" id="ht-btn-prev" class="ht-ctrl-btn ht-btn-prev">◀ まえ</button>
+            <button type="button" id="ht-btn-next" class="ht-ctrl-btn ht-btn-next">つぎへ ▶</button>
+            <button type="button" id="ht-btn-auto" class="ht-ctrl-btn ht-btn-auto">🎬 とおしで見る</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_3nen_20_101_pattern_stats';
+    const PLACE_WEIGHTS = [10000, 1000, 100, 10, 1];
+    const PLACE_LABELS = ['一万', '千', '百', '十', '一'];
+
+    // 5つの基本パターン（すべて正確なそろばん運珠のじゅんばん＋純粋な2手ステップ）
+    const PATTERNS = [
+      {
+        id: 'p1_direct',
+        tabLabel: '1. そのまま',
+        rule: '💡 たりている 玉を そのまま 入れたり はらったり しよう！',
+        variants: [
+          {
+            a: 2, op: '+', b: 1, ans: 3,
+            why: '💡 考え方：1だまが たりているので、そのまま 1つ 入れるだけ！',
+            moves: [
+              { label: 'まず「2」を おく', targetVal: 2, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '2' } },
+              { label: '1だまを 1つ 入れる（＋1）', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+1' } }
+            ]
+          },
+          {
+            a: 3, op: '+', b: 5, ans: 8,
+            why: '💡 考え方：5だまが あいているので、そのまま 5だまを 入れるだけ！',
+            moves: [
+              { label: 'まず「3」を おく', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '3' } },
+              { label: '5だまを 下へ 入れる（＋5）', targetVal: 8, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } }
+            ]
+          },
+          {
+            a: 8, op: '-', b: 3, ans: 5,
+            why: '💡 考え方：1だまが 3つ あるので、そのまま 3つ はらうだけ！',
+            moves: [
+              { label: 'まず「8」を おく（5と3）', targetVal: 8, arrow: { col: 4, deck: 'top', dir: 'down', badge: '8' } },
+              { label: '1だまを 3つ 下へ はらう（−3）', targetVal: 5, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-3' } }
+            ]
+          },
+          {
+            a: 9, op: '-', b: 5, ans: 4,
+            why: '💡 考え方：5だまが 入っているので、そのまま 5だまを はらうだけ！',
+            moves: [
+              { label: 'まず「9」を おく（5と4）', targetVal: 9, arrow: { col: 4, deck: 'top', dir: 'down', badge: '9' } },
+              { label: '5だまを 上へ はらう（−5）', targetVal: 4, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'p2_five_add',
+        tabLabel: '2. 5をまたぐ＋',
+        rule: '💡 5だまを 入れて（↓）→ いらない分を はらう（↓）！',
+        variants: [
+          {
+            a: 3, op: '+', b: 4, ans: 7,
+            why: '💡 5のなかま：4 と 1 で 5！（＋4 ＝ ＋5 − 1 → 5を入れて 1をはらう）',
+            moves: [
+              { label: 'まず「3」を おく', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '3' } },
+              { label: '5だまを 下へ 入れる（＋5）', targetVal: 8, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } },
+              { label: '1だまを 1つ 下へ はらう（−1）', targetVal: 7, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-1' } }
+            ]
+          },
+          {
+            a: 4, op: '+', b: 2, ans: 6,
+            why: '💡 5のなかま：2 と 3 で 5！（＋2 ＝ ＋5 − 3 → 5を入れて 3をはらう）',
+            moves: [
+              { label: 'まず「4」を おく', targetVal: 4, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '4' } },
+              { label: '5だまを 下へ 入れる（＋5）', targetVal: 9, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } },
+              { label: '1だまを 3つ 下へ はらう（−3）', targetVal: 6, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-3' } }
+            ]
+          },
+          {
+            a: 2, op: '+', b: 3, ans: 5,
+            why: '💡 5のなかま：3 と 2 で 5！（＋3 ＝ ＋5 − 2 → 5を入れて 2をはらう）',
+            moves: [
+              { label: 'まず「2」を おく', targetVal: 2, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '2' } },
+              { label: '5だまを 下へ 入れる（＋5）', targetVal: 7, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } },
+              { label: '1だまを 2つ 下へ はらう（−2）', targetVal: 5, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-2' } }
+            ]
+          },
+          {
+            a: 4, op: '+', b: 3, ans: 7,
+            why: '💡 5のなかま：3 と 2 で 5！（＋3 ＝ ＋5 − 2 → 5を入れて 2をはらう）',
+            moves: [
+              { label: 'まず「4」を おく', targetVal: 4, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '4' } },
+              { label: '5だまを 下へ 入れる（＋5）', targetVal: 9, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } },
+              { label: '1だまを 2つ 下へ はらう（−2）', targetVal: 7, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-2' } }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'p3_five_sub',
+        tabLabel: '3. 5をまたぐ−',
+        rule: '💡 1だまを 入れて（↑）→ 5だまを はらう（↑）！',
+        variants: [
+          {
+            a: 6, op: '-', b: 2, ans: 4,
+            why: '💡 5のなかま：2 と 3 で 5！（−2 ＝ ＋3 − 5 → 3を入れて 5をはらう）',
+            moves: [
+              { label: 'まず「6」を おく（5と1）', targetVal: 6, arrow: { col: 4, deck: 'top', dir: 'down', badge: '6' } },
+              { label: '1だまを 3つ 上へ 入れる（＋3）', targetVal: 9, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+3' } },
+              { label: '5だまを 上へ はらう（−5）', targetVal: 4, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } }
+            ]
+          },
+          {
+            a: 7, op: '-', b: 4, ans: 3,
+            why: '💡 5のなかま：4 と 1 で 5！（−4 ＝ ＋1 − 5 → 1を入れて 5をはらう）',
+            moves: [
+              { label: 'まず「7」を おく（5と2）', targetVal: 7, arrow: { col: 4, deck: 'top', dir: 'down', badge: '7' } },
+              { label: '1だまを 1つ 上へ 入れる（＋1）', targetVal: 8, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+1' } },
+              { label: '5だまを 上へ はらう（−5）', targetVal: 3, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } }
+            ]
+          },
+          {
+            a: 5, op: '-', b: 3, ans: 2,
+            why: '💡 5のなかま：3 と 2 で 5！（−3 ＝ ＋2 − 5 → 2を入れて 5をはらう）',
+            moves: [
+              { label: 'まず「5」を おく（5だま）', targetVal: 5, arrow: { col: 4, deck: 'top', dir: 'down', badge: '5' } },
+              { label: '1だまを 2つ 上へ 入れる（＋2）', targetVal: 7, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+2' } },
+              { label: '5だまを 上へ はらう（−5）', targetVal: 2, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } }
+            ]
+          },
+          {
+            a: 6, op: '-', b: 4, ans: 2,
+            why: '💡 5のなかま：4 と 1 で 5！（−4 ＝ ＋1 − 5 → 1を入れて 5をはらう）',
+            moves: [
+              { label: 'まず「6」を おく（5と1）', targetVal: 6, arrow: { col: 4, deck: 'top', dir: 'down', badge: '6' } },
+              { label: '1だまを 1つ 上へ 入れる（＋1）', targetVal: 7, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+1' } },
+              { label: '5だまを 上へ はらう（−5）', targetVal: 2, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'p4_ten_add',
+        tabLabel: '4. くり上がり',
+        rule: '💡 一のくらいから はらって → 十のくらいに 1（10）を 入れる！',
+        variants: [
+          {
+            a: 8, op: '+', b: 5, ans: 13,
+            why: '💡 10のなかま：5 と 5 で 10！（＋5 ＝ −5 ＋ 10 → 5をはらって 10を入れる）',
+            moves: [
+              { label: 'まず「8」を おく（5と3）', targetVal: 8, arrow: { col: 4, deck: 'top', dir: 'down', badge: '8' } },
+              { label: '一の 5だまを はらう（−5）', targetVal: 3, arrow: { col: 4, deck: 'top', dir: 'up', badge: '-5' } },
+              { label: '十のくらいに 1 入れる（＋10）', targetVal: 13, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '+10' } }
+            ]
+          },
+          {
+            a: 9, op: '+', b: 7, ans: 16,
+            why: '💡 10のなかま：7 と 3 で 10！（＋7 ＝ −3 ＋ 10 → 3をはらって 10を入れる）',
+            moves: [
+              { label: 'まず「9」を おく（5と4）', targetVal: 9, arrow: { col: 4, deck: 'top', dir: 'down', badge: '9' } },
+              { label: '一の 1だまを 3つ はらう（−3）', targetVal: 6, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-3' } },
+              { label: '十のくらいに 1 入れる（＋10）', targetVal: 16, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '+10' } }
+            ]
+          },
+          {
+            a: 4, op: '+', b: 9, ans: 13,
+            why: '💡 10のなかま：9 と 1 で 10！（＋9 ＝ −1 ＋ 10 → 1をはらって 10を入れる）',
+            moves: [
+              { label: 'まず「4」を おく', targetVal: 4, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '4' } },
+              { label: '一の 1だまを 1つ はらう（−1）', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-1' } },
+              { label: '十のくらいに 1 入れる（＋10）', targetVal: 13, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '+10' } }
+            ]
+          },
+          {
+            a: 3, op: '+', b: 8, ans: 11,
+            why: '💡 10のなかま：8 と 2 で 10！（＋8 ＝ −2 ＋ 10 → 2をはらって 10を入れる）',
+            moves: [
+              { label: 'まず「3」を おく', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '3' } },
+              { label: '一の 1だまを 2つ はらう（−2）', targetVal: 1, arrow: { col: 4, deck: 'bot', dir: 'down', badge: '-2' } },
+              { label: '十のくらいに 1 入れる（＋10）', targetVal: 11, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '+10' } }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'p5_ten_sub',
+        tabLabel: '5. くり下がり',
+        rule: '💡 十のくらいから 1（10）を はらって → 一のくらいに 入れる！',
+        variants: [
+          {
+            a: 12, op: '-', b: 5, ans: 7,
+            why: '💡 10のなかま：5 と 5 で 10！（−5 ＝ −10 ＋ 5 → 10をはらって 5を入れる）',
+            moves: [
+              { label: 'まず「12」を おく（十1・一2）', targetVal: 12, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '12' } },
+              { label: '十から 1 はらう（−10）', targetVal: 2, arrow: { col: 3, deck: 'bot', dir: 'down', badge: '-10' } },
+              { label: '一に 5だまを 入れる（＋5）', targetVal: 7, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } }
+            ]
+          },
+          {
+            a: 13, op: '-', b: 5, ans: 8,
+            why: '💡 10のなかま：5 と 5 で 10！（−5 ＝ −10 ＋ 5 → 10をはらって 5を入れる）',
+            moves: [
+              { label: 'まず「13」を おく（十1・一3）', targetVal: 13, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '13' } },
+              { label: '十から 1 はらう（−10）', targetVal: 3, arrow: { col: 3, deck: 'bot', dir: 'down', badge: '-10' } },
+              { label: '一に 5だまを 入れる（＋5）', targetVal: 8, arrow: { col: 4, deck: 'top', dir: 'down', badge: '+5' } }
+            ]
+          },
+          {
+            a: 11, op: '-', b: 8, ans: 3,
+            why: '💡 10のなかま：8 と 2 で 10！（−8 ＝ −10 ＋ 2 → 10をはらって 2を入れる）',
+            moves: [
+              { label: 'まず「11」を おく（十1・一1）', targetVal: 11, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '11' } },
+              { label: '十から 1 はらう（−10）', targetVal: 1, arrow: { col: 3, deck: 'bot', dir: 'down', badge: '-10' } },
+              { label: '一に 1だまを 2つ 入れる（＋2）', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+2' } }
+            ]
+          },
+          {
+            a: 12, op: '-', b: 9, ans: 3,
+            why: '💡 10のなかま：9 と 1 で 10！（−9 ＝ −10 ＋ 1 → 10をはらって 1を入れる）',
+            moves: [
+              { label: 'まず「12」を おく（十1・一2）', targetVal: 12, arrow: { col: 3, deck: 'bot', dir: 'up', badge: '12' } },
+              { label: '十から 1 はらう（−10）', targetVal: 2, arrow: { col: 3, deck: 'bot', dir: 'down', badge: '-10' } },
+              { label: '一に 1だまを 1つ 入れる（＋1）', targetVal: 3, arrow: { col: 4, deck: 'bot', dir: 'up', badge: '+1' } }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // 合成木玉音＆効果音
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playBeadClick() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1050, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = kind === 'step' ? [660, 880] : (kind === 'ok' ? [523.25, 659.25, 783.99] : [220, 175]);
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = kind === 'ng' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.065);
+          g.gain.setValueAtTime(kind === 'step' ? 0.06 : 0.08, now + idx * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.2);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.22);
+        });
+      } catch (e) {}
+    }
+
+    function valueToCols(val) {
+      return PLACE_WEIGHTS.map(w => {
+        const d = Math.floor(val / w) % 10;
+        return { top: d >= 5 ? 1 : 0, bot: d % 5 };
+      });
+    }
+
+    function colsToValue(cols) {
+      return cols.reduce((sum, c, idx) => sum + (c.top * 5 + c.bot) * PLACE_WEIGHTS[idx], 0);
+    }
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const COL_XS = [78.4, 179.2, 280.0, 380.8, 481.6];
+    const TOP_Y_INACTIVE = 52.8;
+    const TOP_Y_ACTIVE = 88.2;
+    const BOT_YS_ACTIVE = [137.8, 168.6, 199.4, 230.2];
+    const BOT_YS_INACTIVE = [165.8, 196.6, 227.4, 258.2];
+
+    const state = {
+      pIdx: 0,
+      variantIdxs: PATTERNS.map(p => Math.floor(Math.random() * p.variants.length)),
+      solvedPatterns: Array(PATTERNS.length).fill(false),
+      mistakes: 0,
+      startAt: 0,
+      clearedAt: 0,
+      guideOn: true,
+      currentMoveIdx: 0, // 0 .. moves.length (=== moves.length で玉操作完了)
+      questionSolved: false,
+      solvedAt: 0,
+      slotWrong: false,
+      slotOverwrite: false,
+      demoTimers: [],
+      isDemoPlaying: false,
+      demoStepIdx: -1,
+      cols: valueToCols(0)
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elDots = document.getElementById('progress-dots');
+    const elTabs = document.getElementById('pattern-tabs');
+    const elRuleBanner = document.getElementById('rule-banner');
+    const elDemoStatus = document.getElementById('demo-status');
+    const elSvgWrap = document.getElementById('svg-wrap');
+    const elSvg = document.getElementById('soroban-svg');
+    const elWhyStrip = document.getElementById('why-strip');
+    const elBtnDemo = document.getElementById('btn-demo');
+    const elBtnGuide = document.getElementById('btn-guide');
+    const elBtnResetBeads = document.getElementById('btn-reset-beads');
+    const elExprText = document.getElementById('expr-text');
+    const elStepsList = document.getElementById('steps-list');
+    const elAnsRow = document.getElementById('ans-row');
+    const elSlotAns = document.getElementById('slot-ans');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elKeypadBtns = document.querySelectorAll('.k-btn');
+
+    const beadNodes = { top: [], bot: [[], [], [], [], []] };
+    let guideOverlayNode = null;
+
+    function getCurrentPattern() { return PATTERNS[state.pIdx]; }
+    function getCurrentVariant() {
+      const p = getCurrentPattern();
+      return p.variants[state.variantIdxs[state.pIdx]];
+    }
+
+    function cancelDemo() {
+      state.demoTimers.forEach(t => clearTimeout(t));
+      state.demoTimers = [];
+      state.isDemoPlaying = false;
+      state.demoStepIdx = -1;
+      elSvgWrap.classList.remove('demo-glow');
+      elBtnDemo.disabled = false;
+      elBtnDemo.textContent = '🎬 お手本（コマ送り）';
+      if (typeof coach !== 'undefined' && coach.active) { if (coach.autoTimer) { clearInterval(coach.autoTimer); coach.autoTimer = null; } coach.active = false; elCoachBar.classList.add('hidden'); elStageTools.classList.remove('hidden'); }
+    }
+
+    function buildSorobanSvg() {
+      elSvg.innerHTML = '';
+      const defs = document.createElementNS(SVG_NS, 'defs');
+      defs.innerHTML = `
+        <linearGradient id="beadActiveGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FCD34D" />
+          <stop offset="48%" stop-color="#F59E0B" />
+          <stop offset="52%" stop-color="#D97706" />
+          <stop offset="100%" stop-color="#92400E" />
+        </linearGradient>
+        <linearGradient id="beadRestGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E6C29F" />
+          <stop offset="48%" stop-color="#C99463" />
+          <stop offset="52%" stop-color="#B07A49" />
+          <stop offset="100%" stop-color="#875831" />
+        </linearGradient>
+        <linearGradient id="rodGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#C7A67B" />
+          <stop offset="50%" stop-color="#EBD4B3" />
+          <stop offset="100%" stop-color="#A88357" />
+        </linearGradient>
+      `;
+      elSvg.appendChild(defs);
+
+      COL_XS.forEach((cx, col) => {
+        const isOne = (col === 4);
+        const bg = document.createElementNS(SVG_NS, 'rect');
+        bg.setAttribute('x', cx - 29); bg.setAttribute('y', 1);
+        bg.setAttribute('width', 58); bg.setAttribute('height', 22);
+        bg.setAttribute('rx', 11);
+        bg.setAttribute('fill', isOne ? '#FEF3C7' : '#E2E8F0');
+        if (isOne) {
+          bg.setAttribute('stroke', '#F59E0B');
+          bg.setAttribute('stroke-width', '1.8');
+        }
+        elSvg.appendChild(bg);
+
+        const lbl = document.createElementNS(SVG_NS, 'text');
+        lbl.setAttribute('x', cx); lbl.setAttribute('y', 17);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('font-family', 'M PLUS Rounded 1c, sans-serif');
+        lbl.setAttribute('font-size', '14');
+        lbl.setAttribute('font-weight', '900');
+        lbl.setAttribute('fill', isOne ? '#B45309' : '#334155');
+        lbl.textContent = PLACE_LABELS[col];
+        elSvg.appendChild(lbl);
+      });
+
+      const outer = document.createElementNS(SVG_NS, 'rect');
+      outer.setAttribute('x', 16); outer.setAttribute('y', 27);
+      outer.setAttribute('width', 528); outer.setAttribute('height', 257);
+      outer.setAttribute('rx', 12); outer.setAttribute('fill', '#5C3A21');
+      elSvg.appendChild(outer);
+
+      const bevel = document.createElementNS(SVG_NS, 'rect');
+      bevel.setAttribute('x', 22); bevel.setAttribute('y', 32);
+      bevel.setAttribute('width', 516); bevel.setAttribute('height', 247);
+      bevel.setAttribute('rx', 8); bevel.setAttribute('fill', 'none');
+      bevel.setAttribute('stroke', '#7C5132'); bevel.setAttribute('stroke-width', '2');
+      elSvg.appendChild(bevel);
+
+      const inner = document.createElementNS(SVG_NS, 'rect');
+      inner.setAttribute('x', 28); inner.setAttribute('y', 37);
+      inner.setAttribute('width', 504); inner.setAttribute('height', 237);
+      inner.setAttribute('rx', 4); inner.setAttribute('fill', '#F8EFE2');
+      elSvg.appendChild(inner);
+
+      COL_XS.forEach(cx => {
+        const rod = document.createElementNS(SVG_NS, 'rect');
+        rod.setAttribute('x', cx - 3.5); rod.setAttribute('y', 37);
+        rod.setAttribute('width', 7); rod.setAttribute('height', 237);
+        rod.setAttribute('fill', 'url(#rodGrad)');
+        elSvg.appendChild(rod);
+      });
+
+      const beam = document.createElementNS(SVG_NS, 'rect');
+      beam.setAttribute('x', 24); beam.setAttribute('y', 104);
+      beam.setAttribute('width', 512); beam.setAttribute('height', 18);
+      beam.setAttribute('fill', '#4E301B');
+      elSvg.appendChild(beam);
+
+      const beamLine = document.createElementNS(SVG_NS, 'line');
+      beamLine.setAttribute('x1', 26); beamLine.setAttribute('y1', 106);
+      beamLine.setAttribute('x2', 534); beamLine.setAttribute('y2', 106);
+      beamLine.setAttribute('stroke', '#8B5E3C'); beamLine.setAttribute('stroke-width', '1.5');
+      elSvg.appendChild(beamLine);
+
+      [0, 4].forEach(col => {
+        const dot = document.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', COL_XS[col]); dot.setAttribute('cy', 113);
+        dot.setAttribute('r', col === 4 ? 4.8 : 3.8);
+        dot.setAttribute('fill', '#FFFFFF');
+        elSvg.appendChild(dot);
+      });
+
+      function createBeadGroup(col, deck, idx) {
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'soroban-bead-grp');
+
+        const hit = document.createElementNS(SVG_NS, 'rect');
+        hit.setAttribute('x', -44); hit.setAttribute('y', -16);
+        hit.setAttribute('width', 88); hit.setAttribute('height', 32);
+        hit.setAttribute('fill', 'transparent');
+        g.appendChild(hit);
+
+        const body = document.createElementNS(SVG_NS, 'polygon');
+        body.setAttribute('points', '-12,-15 12,-15 36,-1 36,1 12,15 -12,15 -36,1 -36,-1');
+        body.setAttribute('class', 'bead-body bead-outline');
+        body.setAttribute('stroke', '#5C3A21');
+        body.setAttribute('stroke-width', '1.6');
+        body.setAttribute('stroke-linejoin', 'round');
+        g.appendChild(body);
+
+        const ridge = document.createElementNS(SVG_NS, 'line');
+        ridge.setAttribute('x1', -34); ridge.setAttribute('y1', 0);
+        ridge.setAttribute('x2', 34); ridge.setAttribute('y2', 0);
+        ridge.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+        ridge.setAttribute('stroke-width', '1.4');
+        g.appendChild(ridge);
+
+        const shine = document.createElementNS(SVG_NS, 'polygon');
+        shine.setAttribute('points', '-10,-12 10,-12 24,-3 -24,-3');
+        shine.setAttribute('fill', 'rgba(255,255,255,0.22)');
+        g.appendChild(shine);
+
+        g.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault();
+          handleBeadTap(col, deck, idx);
+        });
+
+        elSvg.appendChild(g);
+        return { g, body };
+      }
+
+      for (let col = 0; col < 5; col++) {
+        beadNodes.top[col] = createBeadGroup(col, 'top', 0);
+        for (let b = 0; b < 4; b++) {
+          beadNodes.bot[col][b] = createBeadGroup(col, 'bot', b);
+        }
+      }
+
+      guideOverlayNode = document.createElementNS(SVG_NS, 'g');
+      guideOverlayNode.setAttribute('id', 'guide-overlay');
+      elSvg.appendChild(guideOverlayNode);
+    }
+
+    function renderGuideArrow() {
+      if (!guideOverlayNode) return;
+      guideOverlayNode.innerHTML = '';
+      if (state.questionSolved) return;
+
+      const v = getCurrentVariant();
+      const activeIdx = state.isDemoPlaying ? state.demoStepIdx : (state.guideOn ? state.currentMoveIdx : -1);
+      if (activeIdx < 0 || activeIdx >= v.moves.length) return;
+
+      const move = v.moves[activeIdx];
+      const item = move.arrow;
+      if (!item) return;
+
+      const cx = COL_XS[item.col];
+      const ax = cx + 41;
+      const isNeg = item.badge.startsWith('-');
+      const color = isNeg ? '#E11D48' : '#0F766E';
+      const yTop = item.deck === 'top' ? 46 : 146;
+      const yBot = item.deck === 'top' ? 96 : 212;
+      const isDown = item.dir === 'down';
+      const yStart = isDown ? yTop : yBot;
+      const yEnd = isDown ? yBot : yTop;
+
+      const grp = document.createElementNS(SVG_NS, 'g');
+      grp.setAttribute('class', 'guide-arrow-grp');
+
+      const shaft = document.createElementNS(SVG_NS, 'line');
+      shaft.setAttribute('x1', ax); shaft.setAttribute('y1', yStart);
+      shaft.setAttribute('x2', ax); shaft.setAttribute('y2', isDown ? yEnd - 7 : yEnd + 7);
+      shaft.setAttribute('stroke', color);
+      shaft.setAttribute('stroke-width', '4.5');
+      shaft.setAttribute('stroke-linecap', 'round');
+      grp.appendChild(shaft);
+
+      const head = document.createElementNS(SVG_NS, 'polygon');
+      const headPts = isDown
+        ? `${ax - 9},${yEnd - 11} ${ax + 9},${yEnd - 11} ${ax},${yEnd + 2}`
+        : `${ax - 9},${yEnd + 11} ${ax + 9},${yEnd + 11} ${ax},${yEnd - 2}`;
+      head.setAttribute('points', headPts);
+      head.setAttribute('fill', color);
+      grp.appendChild(head);
+
+      const midY = (yStart + yEnd) / 2;
+      const pill = document.createElementNS(SVG_NS, 'rect');
+      pill.setAttribute('x', cx - 22); pill.setAttribute('y', midY - 12);
+      pill.setAttribute('width', 44); pill.setAttribute('height', 23);
+      pill.setAttribute('rx', 11);
+      pill.setAttribute('fill', color);
+      pill.setAttribute('stroke', '#FFFFFF');
+      pill.setAttribute('stroke-width', '2.2');
+      grp.appendChild(pill);
+
+      const txt = document.createElementNS(SVG_NS, 'text');
+      txt.setAttribute('x', cx); txt.setAttribute('y', midY + 4);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('font-family', 'M PLUS Rounded 1c, sans-serif');
+      txt.setAttribute('font-size', '12.5');
+      txt.setAttribute('font-weight', '900');
+      txt.setAttribute('fill', '#FFFFFF');
+      txt.textContent = `${['①', '②', '③'][activeIdx] || ''} ${item.badge}`;
+      grp.appendChild(txt);
+
+      guideOverlayNode.appendChild(grp);
+    }
+
+    function renderSoroban() {
+      const canTap = !state.questionSolved && !state.isDemoPlaying;
+      for (let col = 0; col < 5; col++) {
+        const cx = COL_XS[col];
+        const { top, bot } = state.cols[col];
+
+        const tNode = beadNodes.top[col];
+        const ty = top === 1 ? TOP_Y_ACTIVE : TOP_Y_INACTIVE;
+        tNode.g.style.transform = `translate(${cx}px, ${ty}px)`;
+        tNode.g.classList.toggle('clickable', canTap);
+        tNode.g.classList.toggle('bead-active', top === 1);
+        tNode.g.classList.toggle('bead-inactive', top === 0);
+        tNode.body.setAttribute('fill', top === 1 ? 'url(#beadActiveGrad)' : 'url(#beadRestGrad)');
+
+        for (let b = 0; b < 4; b++) {
+          const bNode = beadNodes.bot[col][b];
+          const isAct = (b < bot);
+          const by = isAct ? BOT_YS_ACTIVE[b] : BOT_YS_INACTIVE[b];
+          bNode.g.style.transform = `translate(${cx}px, ${by}px)`;
+          bNode.g.classList.toggle('clickable', canTap);
+          bNode.g.classList.toggle('bead-active', isAct);
+          bNode.g.classList.toggle('bead-inactive', !isAct);
+          bNode.body.setAttribute('fill', isAct ? 'url(#beadActiveGrad)' : 'url(#beadRestGrad)');
+        }
+      }
+      renderGuideArrow();
+    }
+
+    function renderStepsList() {
+      const v = getCurrentVariant();
+      elStepsList.innerHTML = '';
+      v.moves.forEach((m, idx) => {
+        const row = document.createElement('div');
+        let cls = 'move-step';
+        let tagText = 'つぎ';
+        if (state.isDemoPlaying) {
+          if (idx < state.demoStepIdx) { cls += ' done'; tagText = '✔'; }
+          else if (idx === state.demoStepIdx) { cls += ' demo-active'; tagText = 'お手本'; }
+          else { tagText = ''; }
+        } else {
+          if (idx < state.currentMoveIdx || state.questionSolved) {
+            cls += ' done'; tagText = '✔ できた';
+          } else if (idx === state.currentMoveIdx) {
+            cls += ' current'; tagText = 'いまココ';
+          } else {
+            tagText = '';
+          }
+        }
+        row.className = cls;
+        const numLabel = state.guideOn || state.isDemoPlaying || idx < state.currentMoveIdx || state.questionSolved
+          ? m.label
+          : (idx === 0 ? `まず「${v.a}」を おく` : `じぶんで 玉を 動かそう！`);
+        row.innerHTML = `
+          <div class="move-step-left">
+            <span class="ms-num">${idx + 1}</span>
+            <span>${numLabel}</span>
+          </div>
+          ${tagText ? `<span class="ms-tag">${tagText}</span>` : ''}
+        `;
+        elStepsList.appendChild(row);
+      });
+
+      // 答え行とテンキーの活性状態
+      const beadsFinished = state.questionSolved || (state.guideOn ? state.currentMoveIdx >= v.moves.length : true);
+      elAnsRow.className = 'ans-row' + (state.questionSolved ? ' done' : (beadsFinished ? ' ready' : ''));
+      elSlotAns.classList.toggle('active-slot', !state.questionSolved && beadsFinished && !state.isDemoPlaying);
+      elKeypadBtns.forEach(b => { b.disabled = state.questionSolved || state.isDemoPlaying; });
+
+      // 5のなかま・10のなかま考え方ヒント帯
+      if (state.guideOn || state.isDemoPlaying || state.questionSolved) {
+        elWhyStrip.className = 'why-strip';
+        elWhyStrip.textContent = v.why;
+      } else {
+        elWhyStrip.className = 'why-strip muted';
+        elWhyStrip.textContent = '💡 ガイドOFF中：5のなかま・10のなかまを 自分で考えて 玉を 動かそう！';
+      }
+    }
+
+    function handleBeadTap(col, deck, idx) {
+      if (state.questionSolved || state.isDemoPlaying) return;
+      if (deck === 'top') {
+        state.cols[col].top = state.cols[col].top === 1 ? 0 : 1;
+      } else {
+        if (idx < state.cols[col].bot) state.cols[col].bot = idx;
+        else state.cols[col].bot = idx + 1;
+      }
+      playBeadClick();
+
+      const v = getCurrentVariant();
+      const curVal = colsToValue(state.cols);
+
+      // ガイドON時：今の手の目標値に一致したら自動で次の手へ進む！
+      if (state.guideOn && state.currentMoveIdx < v.moves.length) {
+        const expected = v.moves[state.currentMoveIdx].targetVal;
+        if (curVal === expected) {
+          state.currentMoveIdx++;
+          playSound('step');
+          if (state.currentMoveIdx >= v.moves.length) {
+            elFeedback.className = 'feedback-box ok';
+            elFeedback.textContent = '👏 玉の うごかし方は バッチリ！ そろばんを 読んで「答え」に 数字を 入れよう！';
+            elDemoStatus.textContent = '📝 答えを 書こう！';
+          } else {
+            const nextM = v.moves[state.currentMoveIdx];
+            elFeedback.className = 'feedback-box';
+            elFeedback.textContent = `👍 いいね！ つぎは「${nextM.label}」だよ！`;
+          }
+        }
+      }
+
+      renderStepsList();
+      renderSoroban();
+    }
+
+    function playDemoAnimation() {
+      if (state.isDemoPlaying) return;
+      const v = getCurrentVariant();
+      state.isDemoPlaying = true;
+      state.demoStepIdx = -1;
+      state.cols = valueToCols(0);
+      elBtnDemo.disabled = true;
+      elBtnDemo.textContent = '▶ さいせい中…';
+      elSvgWrap.classList.add('demo-glow');
+      elDemoStatus.textContent = '👀 お手本を 見よう！';
+      elDemoStatus.className = 'demo-status-pill playing';
+      elFeedback.className = 'feedback-box';
+      elFeedback.textContent = '👀 玉の うごく じゅんばんを よく 見てみよう！';
+      renderStepsList();
+      renderSoroban();
+
+      let delay = 550;
+      v.moves.forEach((m, idx) => {
+        // まずやじるしを表示して 500ms 見せてから玉をパチッと動かす
+        state.demoTimers.push(setTimeout(() => {
+          state.demoStepIdx = idx;
+          elFeedback.textContent = `お手本 ${idx + 1}：${m.label}`;
+          renderStepsList();
+          renderSoroban();
+        }, delay));
+        delay += 650;
+
+        state.demoTimers.push(setTimeout(() => {
+          state.cols = valueToCols(m.targetVal);
+          playBeadClick();
+          renderSoroban();
+        }, delay));
+        delay += 800;
+      });
+
+      state.demoTimers.push(setTimeout(() => {
+        elFeedback.className = 'feedback-box ok';
+        elFeedback.textContent = `✨ できた！ 答えは「${v.ans}」だね！ さあ、0にもどして じぶんで やってみよう！`;
+      }, delay));
+      delay += 1200;
+
+      state.demoTimers.push(setTimeout(() => {
+        cancelDemo();
+        // 0にもどしてすぐ自分で試せる状態にする
+        if (!state.questionSolved) {
+          state.cols = valueToCols(0);
+          state.currentMoveIdx = 0;
+          elDemoStatus.textContent = '👆 じぶんで タップ！';
+          elDemoStatus.className = 'demo-status-pill';
+          elFeedback.className = 'feedback-box';
+          elFeedback.textContent = 'さあ、①から じゅんに 玉を タップして やってみよう！';
+        }
+        renderStepsList();
+        renderSoroban();
+      }, delay));
+    }
+
+    function renderTabsAndDots() {
+      elTabs.innerHTML = '';
+      elDots.innerHTML = '';
+      PATTERNS.forEach((p, idx) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'pat-tab' + (idx === state.pIdx ? ' active' : '') + (state.solvedPatterns[idx] ? ' cleared' : '');
+        tab.textContent = (state.solvedPatterns[idx] ? '⭕ ' : '') + p.tabLabel;
+        tab.addEventListener('click', () => {
+          cancelDemo();
+          state.pIdx = idx;
+          loadPattern();
+        });
+        elTabs.appendChild(tab);
+
+        const d = document.createElement('div');
+        d.className = 'p-dot' + (IS_DEV ? ' dev-warp' : '') +
+          (idx === state.pIdx ? ' active' : '') +
+          (state.solvedPatterns[idx] ? ' done' : '');
+        if (IS_DEV) {
+          d.addEventListener('click', () => {
+            cancelDemo();
+            state.pIdx = idx;
+            loadPattern();
+          });
+        }
+        elDots.appendChild(d);
+      });
+    }
+
+    function loadPattern() {
+      cancelDemo();
+      const p = getCurrentPattern();
+      const v = getCurrentVariant();
+      const opSym = v.op === '+' ? '＋' : '−';
+
+      state.currentMoveIdx = 0;
+      state.questionSolved = false;
+      state.solvedAt = 0;
+      state.slotWrong = false;
+      state.slotOverwrite = false;
+      state.cols = valueToCols(0);
+
+      elSvgWrap.classList.remove('solved-glow', 'demo-glow');
+      elRuleBanner.textContent = p.rule;
+      elDemoStatus.textContent = '👆 玉を タップ！';
+      elDemoStatus.className = 'demo-status-pill';
+      elExprText.textContent = `${v.a} ${opSym} ${v.b} ＝ ?`;
+      elSlotAns.value = '';
+      elSlotAns.classList.remove('correct', 'wrong');
+      elBtnResetBeads.disabled = false;
+
+      elFeedback.className = 'feedback-box';
+      elFeedback.textContent = '①から じゅんに 玉を 動かしてみよう！（まよったら「▶ お手本アニメ」をおしてね）';
+      elBtnCheck.className = 'btn-check-main';
+      elBtnCheck.textContent = '💮 まるつけ（Enter）';
+
+      renderTabsAndDots();
+      renderStepsList();
+      renderSoroban();
+      updateDevBar();
+    }
+
+    function checkAnswer() {
+      if (state.isDemoPlaying) return;
+      const v = getCurrentVariant();
+      const opSym = v.op === '+' ? '＋' : '−';
+
+      if (state.questionSolved) {
+        if (Date.now() - state.solvedAt < 380) return;
+        const nextUnsolved = state.solvedPatterns.findIndex((ok, i) => !ok && i > state.pIdx);
+        const anyUnsolved = state.solvedPatterns.findIndex(ok => !ok);
+        if (nextUnsolved !== -1) {
+          state.pIdx = nextUnsolved;
+          loadPattern();
+        } else if (anyUnsolved !== -1) {
+          state.pIdx = anyUnsolved;
+          loadPattern();
+        } else {
+          showResult();
+        }
+        return;
+      }
+
+      const curVal = colsToValue(state.cols);
+      const rawAns = elSlotAns.value.trim();
+      const typedAns = rawAns === '' ? NaN : parseInt(rawAns, 10);
+      const beadsOk = (curVal === v.ans);
+      const textOk = (typedAns === v.ans);
+
+      if (beadsOk && textOk) {
+        state.questionSolved = true;
+        state.solvedAt = Date.now();
+        state.currentMoveIdx = v.moves.length;
+        state.solvedPatterns[state.pIdx] = true;
+        elExprText.textContent = `${v.a} ${opSym} ${v.b} ＝ ${v.ans}`;
+        elSlotAns.classList.remove('wrong');
+        elSlotAns.classList.add('correct');
+        elSvgWrap.classList.add('solved-glow');
+        elDemoStatus.textContent = '⭕ せいかい！';
+        elDemoStatus.className = 'demo-status-pill done';
+        elBtnResetBeads.disabled = true;
+        elFeedback.className = 'feedback-box ok';
+        elFeedback.textContent = `🎉 せいかい！ ${v.a} ${opSym} ${v.b} ＝ ${v.ans} が そろばんで できたね！`;
+
+        const allDone = state.solvedPatterns.every(Boolean);
+        elBtnCheck.className = 'btn-check-main next-mode';
+        elBtnCheck.textContent = allDone
+          ? '🏆 けっかを見る（Enter）'
+          : '▶ つぎのパターンへ（Enter）';
+        playSound('ok');
+        renderTabsAndDots();
+        renderStepsList();
+        renderSoroban();
+      } else {
+        state.mistakes++;
+        playSound('ng');
+        if (beadsOk && !textOk) {
+          elSlotAns.classList.add('wrong');
+          state.slotWrong = true;
+          state.slotOverwrite = true;
+          elFeedback.className = 'feedback-box ng';
+          elFeedback.textContent = isNaN(typedAns)
+            ? '玉は バッチリ！ そろばんの 玉を 読んで「答え」に 数字を 書こう！'
+            : '玉は 正しいよ！ 「はり」に ついている 玉を もういちど 読んで 答えを 直そう！';
+        } else if (!beadsOk && textOk) {
+          elFeedback.className = 'feedback-box ng';
+          elFeedback.textContent = '答えの 数字は あっているよ！ そろばんの 玉も 動かして 表そう（「▶ お手本アニメ」も 見てね）';
+        } else {
+          if (!textOk) {
+            elSlotAns.classList.add('wrong');
+            state.slotWrong = true;
+            state.slotOverwrite = true;
+          }
+          elFeedback.className = 'feedback-box ng';
+          elFeedback.textContent = '「▶ お手本アニメ」を 見て、①から じゅんに 玉を 動かしてみよう！';
+        }
+      }
+    }
+
+    function loadStats() {
+      let local = { best: 0, clears: 0 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (e) {}
+      if (typeof LearningApp !== 'undefined' && LearningApp.getStats) {
+        LearningApp.getStats().then(s => {
+          const best = Math.max(local.best || 0, s ? (s.highScore || 0) : 0);
+          const clears = Math.max(local.clears || 0, s ? (s.clearCount || 0) : 0);
+          document.getElementById('start-best').textContent = best;
+          document.getElementById('start-clears').textContent = clears;
+        }).catch(() => {});
+      }
+      document.getElementById('start-best').textContent = local.best || 0;
+      document.getElementById('start-clears').textContent = local.clears || 0;
+    }
+
+    function saveStats(score) {
+      let local = { best: 0, clears: 0 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (e) {}
+      local.best = Math.max(local.best || 0, score);
+      local.clears = (local.clears || 0) + 1;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(local)); } catch (e) {}
+      document.getElementById('res-best').textContent = local.best;
+      document.getElementById('res-clears').textContent = local.clears;
+    }
+
+    function showResult() {
+      cancelDemo();
+      state.clearedAt = Date.now();
+      const elapsed = (typeof LearningApp !== 'undefined' && LearningApp.getElapsedSeconds)
+        ? LearningApp.getElapsedSeconds()
+        : Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      let stars = '★★★★★';
+      if (score < 100) stars = '★★★★☆';
+      if (score < 85) stars = '★★★☆☆';
+      if (score < 70) stars = '★★☆☆☆';
+
+      document.getElementById('res-stars').textContent = stars;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}秒 / まちがい: ${state.mistakes}回`;
+
+      saveStats(score);
+      if (typeof LearningApp !== 'undefined') {
+        if (LearningApp.reportScore) LearningApp.reportScore(score);
+        if (LearningApp.reportClear) {
+          LearningApp.reportClear(score, { isPerfect: state.mistakes === 0, missCount: state.mistakes });
+        }
+      }
+      elResult.classList.remove('hidden');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    function startGame() {
+      cancelDemo();
+      state.pIdx = 0;
+      state.variantIdxs = PATTERNS.map(p => Math.floor(Math.random() * p.variants.length));
+      state.solvedPatterns = Array(PATTERNS.length).fill(false);
+      state.mistakes = 0;
+      state.startAt = Date.now();
+      elStart.classList.add('hidden');
+      elResult.classList.add('hidden');
+      if (typeof LearningApp !== 'undefined' && LearningApp.startTimer) {
+        LearningApp.startTimer();
+      }
+      loadPattern();
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      document.getElementById('dev-bar').classList.add('show');
+      const p = getCurrentPattern();
+      document.getElementById('dev-q-btn').textContent = `📂 問題 ${state.pIdx + 1}/${PATTERNS.length} ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 数字 ${state.variantIdxs[state.pIdx] + 1}/${p.variants.length} ▶`;
+    }
+
+    function inputDigit(d) {
+      if (state.questionSolved || state.isDemoPlaying) return;
+      if (state.slotOverwrite) {
+        elSlotAns.value = '';
+        state.slotOverwrite = false;
+        state.slotWrong = false;
+        elSlotAns.classList.remove('wrong');
+      }
+      if (elSlotAns.value.length >= 3) return;
+      elSlotAns.value += d;
+    }
+
+    function inputBackspace() {
+      if (state.questionSolved || state.isDemoPlaying) return;
+      state.slotOverwrite = false;
+      state.slotWrong = false;
+      elSlotAns.classList.remove('wrong');
+      elSlotAns.value = elSlotAns.value.slice(0, -1);
+    }
+
+    function inputClearAll() {
+      if (state.questionSolved || state.isDemoPlaying) return;
+      state.slotOverwrite = false;
+      state.slotWrong = false;
+      elSlotAns.classList.remove('wrong');
+      elSlotAns.value = '';
+    }
+
+    // 初期化・イベント
+    buildSorobanSvg();
+
+    // 2本指同時タップ・長押しによる右クリックメニュー／ピンチ拡大を防止
+    elSvgWrap.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    elSvgWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-reset').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      if (typeof LearningApp !== 'undefined' && LearningApp.finishPlay) {
+        LearningApp.finishPlay();
+      }
+    });
+    elBtnCheck.addEventListener('click', checkAnswer);
+    elBtnDemo.addEventListener('click', playDemoAnimation);
+
+    elBtnGuide.addEventListener('click', () => {
+      state.guideOn = !state.guideOn;
+      elBtnGuide.textContent = state.guideOn ? '💡 ガイド ON' : '💡 ガイド OFF';
+      elBtnGuide.classList.toggle('off', !state.guideOn);
+      renderStepsList();
+      renderSoroban();
+    });
+
+    elBtnResetBeads.addEventListener('click', () => {
+      if (state.questionSolved || state.isDemoPlaying) return;
+      state.cols = valueToCols(0);
+      state.currentMoveIdx = 0;
+      playBeadClick();
+      renderStepsList();
+      renderSoroban();
+    });
+
+    document.getElementById('btn-next-variant').addEventListener('click', () => {
+      const p = getCurrentPattern();
+      state.variantIdxs[state.pIdx] = (state.variantIdxs[state.pIdx] + 1) % p.variants.length;
+      loadPattern();
+    });
+
+    elKeypadBtns.forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (btn.disabled) return;
+        const k = btn.dataset.k;
+        if (k === 'BS') inputBackspace();
+        else if (k === 'CLR') inputClearAll();
+        else inputDigit(k);
+      });
+    });
+
+    if (IS_DEV) {
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        state.pIdx = (state.pIdx + 1) % PATTERNS.length;
+        loadPattern();
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const p = getCurrentPattern();
+        state.variantIdxs[state.pIdx] = (state.variantIdxs[state.pIdx] + 1) % p.variants.length;
+        loadPattern();
+      });
+    }
+
+
+    // 🎬 いまの問題そのものを1コマずつ解説する「お手本コーチ」＆ 📖 やり方ポップアップ
+    var coach = { active: false, steps: [], idx: 0, autoTimer: null };
+    var elStageTools = document.querySelector('.stage-tools');
+    var elCoachBar = document.getElementById('coach-bar');
+    const elCoachBadge = document.getElementById('coach-step-badge');
+    const elCoachPrev = document.getElementById('btn-coach-prev');
+    const elCoachNext = document.getElementById('btn-coach-next');
+    const elCoachAuto = document.getElementById('btn-coach-auto');
+    const elCoachExit = document.getElementById('btn-coach-exit');
+
+    function appendPlaceCoachSteps(steps, curVal, col, placeLbl, op, k, dispNum, hlKey, moveIdx) {
+      const weight = col === 3 ? 10 : 1;
+      const d = Math.floor(curVal / weight) % 10;
+      const ones = d % 5;
+      const sym = op === '+' ? '＋' : '−';
+
+      if (op === '+') {
+        if (d + k <= 9 && (k >= 5 || ones + k <= 4)) {
+          const deck = k >= 5 ? 'top' : 'bot';
+          const dir = k >= 5 ? 'down' : 'up';
+          const zone = k >= 6 ? 'both' : (k === 5 ? 'five' : 'one');
+          const spotMsg = k >= 6 ? '⭕ 5と' + (k - 5) + 'が 空いている！' : (k === 5 ? '⭕ 5だまが 空いている！' : '⭕ 1だまが 空いている！');
+          const howMsg = k >= 6 ? '5だまと 1だま' + (k - 5) + 'こを 合わせて 入れます。' : (k === 5 ? '上の 5だまを 下ろして 入れます。' : 'そのまま 1だまを ' + k + 'こ 上げて 入れます。');
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: zone, ok: true, badge: spotMsg },
+            msg: '👀 ' + placeLbl + 'で ' + dispNum + 'を たすよ！ 玉が 空いているから「そのまま」入れられるね！'
+          });
+          steps.push({
+            val: curVal + k * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: deck, dir: dir, badge: sym + dispNum },
+            msg: '👆 ' + placeLbl + 'に ' + howMsg
+          });
+          return curVal + k * weight;
+        } else if (d + k <= 9) {
+          const comp5 = 5 - k;
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: 'both', ok: true, badge: '❌1だま足りない ➡ ⭕5が空いてる！' },
+            msg: '👀 ' + placeLbl + 'で ' + dispNum + 'を たすよ！ 下の1だまが 足りないけど、上に 5だまが 空いているから「5のなかま」！（' + k + 'と' + comp5 + 'で5）'
+          });
+          steps.push({
+            val: curVal + 5 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: 'top', dir: 'down', badge: '① +' + (5 * weight) },
+            msg: '👆 1手目：まず ' + placeLbl + 'の 上の「5だま」を 下ろして 入れます。'
+          });
+          steps.push({
+            val: curVal + k * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: 'bot', dir: 'down', badge: '② −' + (comp5 * weight) },
+            msg: '👆 2手目：おつりの「' + (comp5 * weight) + '」を 下へ はらいます。'
+          });
+          return curVal + k * weight;
+        } else {
+          const comp10 = 10 - k;
+          const needFive = (comp10 < 5 && ones < comp10);
+          const c5 = 5 - comp10;
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: 'both', ok: false, badge: '❌ このけたには 入らない！' },
+            msg: '👀 ' + placeLbl + 'で ' + dispNum + 'を たすよ！ このけたには 入らないから、左へ くり上げる「10のなかま」！（' + k + 'と' + comp10 + 'で10）'
+          });
+          if (needFive) {
+            steps.push({
+              val: curVal + c5 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+              arrow: { col: col, deck: 'bot', dir: 'up', badge: '① +' + (c5 * weight) },
+              msg: '👆 1手目：' + placeLbl + 'から ' + (comp10 * weight) + 'を ひくため、まず 5のなかまの「' + (c5 * weight) + '」を 入れます。'
+            });
+            steps.push({
+              val: curVal - comp10 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+              arrow: { col: col, deck: 'top', dir: 'up', badge: '② −' + (5 * weight) },
+              msg: '👆 2手目：' + placeLbl + 'の 上の「5だま」を はらいます。（これで −' + (comp10 * weight) + '！）'
+            });
+          } else {
+            steps.push({
+              val: curVal - comp10 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+              arrow: { col: col, deck: comp10 >= 5 ? 'top' : 'bot', dir: comp10 >= 5 ? 'up' : 'down', badge: '① −' + (comp10 * weight) },
+              msg: '👆 1手目：まず ' + placeLbl + 'で、なかまの「' + (comp10 * weight) + '」を はらいます。'
+            });
+          }
+          steps.push({
+            val: curVal + k * weight, hl: hlKey, moveIdx: moveIdx + 1, sound: true,
+            arrow: { col: col - 1, deck: 'bot', dir: 'up', badge: '左に+1' },
+            msg: '👆 仕上げ：1つ左のけたに「1」を くり上げて 入れます！'
+          });
+          return curVal + k * weight;
+        }
+      } else {
+        if (d >= k && (k >= 5 || ones >= k)) {
+          const deck = k >= 5 ? 'top' : 'bot';
+          const dir = k >= 5 ? 'up' : 'down';
+          const zone = k >= 6 ? 'both' : (k === 5 ? 'five' : 'one');
+          const spotMsg = k >= 6 ? '⭕ 5と' + (k - 5) + 'が ある！' : (k === 5 ? '⭕ 5だまが ある！' : '⭕ 1だまが ' + ones + 'こある！');
+          const howMsg = k >= 6 ? '1だま' + (k - 5) + 'こと 5だまを はらいます。' : (k === 5 ? '上の 5だまを 上げて はらいます。' : 'そのまま 1だまを ' + k + 'こ 下げて はらいます。');
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: zone, ok: true, badge: spotMsg },
+            msg: '👀 ' + placeLbl + 'から ' + dispNum + 'を ひくよ！ 玉が そろっているから「そのまま」はらえるね！'
+          });
+          steps.push({
+            val: curVal - k * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: deck, dir: dir, badge: sym + dispNum },
+            msg: '👆 ' + placeLbl + 'で ' + howMsg
+          });
+          return curVal - k * weight;
+        } else if (d >= k) {
+          const comp5 = 5 - k;
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: 'both', ok: true, badge: '❌1だま' + ones + 'こ ➡ ⭕5がある！' },
+            msg: '👀 ' + placeLbl + 'から ' + dispNum + 'を ひくよ！ 1だまだけでは 引けないけど、上に 5だまが あるから「5のなかま」！（' + k + 'と' + comp5 + 'で5）'
+          });
+          steps.push({
+            val: curVal + comp5 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: 'bot', dir: 'up', badge: '① +' + (comp5 * weight) },
+            msg: '👆 1手目：まず おつりの「' + (comp5 * weight) + '」を 下から 上げて 入れます。'
+          });
+          steps.push({
+            val: curVal - k * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col, deck: 'top', dir: 'up', badge: '② −' + (5 * weight) },
+            msg: '👆 2手目：' + placeLbl + 'の 上の「5だま」を 上へ はらいます。'
+          });
+          return curVal - k * weight;
+        } else {
+          const comp10 = 10 - k;
+          const needFive = (comp10 < 5 && ones + comp10 >= 5);
+          const c5 = 5 - comp10;
+          steps.push({
+            val: curVal, hl: hlKey, moveIdx: moveIdx, sound: false,
+            spot: { col: col, zone: 'both', ok: false, badge: '❌ このけたでは 引けない！' },
+            msg: '👀 ' + placeLbl + 'から ' + dispNum + 'を ひくよ！ このけただけでは 引けないから、左から くずす「10のなかま」！（10−' + k + '＝' + comp10 + '）'
+          });
+          steps.push({
+            val: curVal - 10 * weight, hl: hlKey, moveIdx: moveIdx, sound: true,
+            arrow: { col: col - 1, deck: 'bot', dir: 'down', badge: '① 左から−1' },
+            msg: '👆 1手目：まず 1つ左のけたから「1」を はらいます。'
+          });
+          if (needFive) {
+            steps.push({
+              val: curVal - 10 * weight + 5 * weight, hl: hlKey, moveIdx: moveIdx + 1, sound: true,
+              arrow: { col: col, deck: 'top', dir: 'down', badge: '② +' + (5 * weight) },
+              msg: '👆 2手目：おつりの ' + (comp10 * weight) + 'を 入れるため、まず 上の「5だま」を 入れます。'
+            });
+            steps.push({
+              val: curVal - k * weight, hl: hlKey, moveIdx: moveIdx + 1, sound: true,
+              arrow: { col: col, deck: 'bot', dir: 'down', badge: '③ −' + (c5 * weight) },
+              msg: '👆 3手目：5のなかまの「' + (c5 * weight) + '」を はらいます！（これで +' + (comp10 * weight) + '！）'
+            });
+          } else {
+            steps.push({
+              val: curVal - k * weight, hl: hlKey, moveIdx: moveIdx + 1, sound: true,
+              arrow: { col: col, deck: comp10 >= 5 ? 'top' : 'bot', dir: comp10 >= 5 ? 'down' : 'up', badge: '② +' + (comp10 * weight) },
+              msg: '👆 2手目：' + placeLbl + 'に おつりの「' + (comp10 * weight) + '」を 入れます！'
+            });
+          }
+          return curVal - k * weight;
+        }
+      }
+    }
+
+    function buildCoachSteps(v) {
+      const steps = [];
+      const firstCol = v.a >= 10 ? 3 : 4;
+      const firstDig = v.a >= 10 ? Math.floor(v.a / 10) : v.a;
+      steps.push({
+        val: v.a, hl: 'top', moveIdx: 0, sound: true,
+        arrow: { col: firstCol, deck: firstDig >= 5 ? 'top' : 'bot', dir: firstDig >= 5 ? 'down' : 'up', badge: String(v.a) },
+        msg: '① まず はじめの数「' + v.a + '」を そろばんに おきます。'
+      });
+
+      let curVal = v.a;
+      const b1 = Math.floor(v.b / 10);
+      const b0 = v.b % 10;
+      if (b1 > 0) {
+        curVal = appendPlaceCoachSteps(steps, curVal, 3, '左（十のくらい）', v.op, b1, b1 * 10, 'tens', 1);
+      }
+      if (b0 > 0) {
+        const mIdx = b1 > 0 ? 2 : 1;
+        curVal = appendPlaceCoachSteps(steps, curVal, 4, b1 > 0 ? '右（一のくらい）' : '一のくらい', v.op, b0, b0, 'ones', mIdx);
+      }
+      const last = steps[steps.length - 1];
+      last.isDone = true;
+      last.hl = 'ans';
+      last.msg += ' ➡ 答えは「' + v.ans + '」！ じぶんで やってみよう！';
+      return steps;
+    }
+
+    function updateCoachExprHighlight(v, hl) {
+      
+      const sym = v.op === '+' ? '＋' : '−';
+      const elET = document.getElementById('expr-text');
+      if (!hl) {
+        elET.textContent = v.a + ' ' + sym + ' ' + v.b + ' ＝ ' + (state.questionSolved ? v.ans : '?');
+      } else if (hl === 'top') {
+        elET.innerHTML = '<span class="v-hl-active">' + v.a + '</span> ' + sym + ' ' + v.b + ' ＝ ?';
+      } else if (hl === 'ans') {
+        elET.innerHTML = v.a + ' ' + sym + ' ' + v.b + ' ＝ <span class="v-hl-active">' + v.ans + '</span>';
+      } else {
+        elET.innerHTML = v.a + ' ' + sym + ' <span class="v-hl-active">' + v.b + '</span> ＝ ?';
+      }
+      
+    }
+
+    function drawCoachOverlayOnMainSvg(st) {
+      if (!guideOverlayNode) return;
+      guideOverlayNode.innerHTML = '';
+
+      if (st.spot) {
+        const spot = st.spot;
+        const cx = COL_XS[spot.col];
+        let sy = 40, sh = 62;
+        if (spot.zone === 'five') { sy = 38; sh = 64; }
+        else if (spot.zone === 'one') { sy = 124; sh = 144; }
+        else { sy = 38; sh = 230; }
+
+        const stroke = spot.ok ? '#16A34A' : '#EF4444';
+        const bg = spot.ok ? '#DCFCE7' : '#FEE2E2';
+        const fg = spot.ok ? '#166534' : '#991B1B';
+
+        const grp = document.createElementNS(SVG_NS, 'g');
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('class', 'coach-spot-rect');
+        rect.setAttribute('x', cx - 42); rect.setAttribute('y', sy);
+        rect.setAttribute('width', 84); rect.setAttribute('height', sh);
+        rect.setAttribute('rx', 12); rect.setAttribute('fill', 'none');
+        rect.setAttribute('stroke', stroke); rect.setAttribute('stroke-width', '4');
+        rect.setAttribute('stroke-dasharray', '8 4');
+        grp.appendChild(rect);
+
+        const bx = 178, by = Math.min(238, Math.max(70, sy + sh / 2));
+        const bw = Math.min(276, Math.max(150, spot.badge.length * 12 + 22));
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', bx + bw / 2); line.setAttribute('y1', by);
+        line.setAttribute('x2', cx - 42); line.setAttribute('y2', by);
+        line.setAttribute('stroke', stroke); line.setAttribute('stroke-width', '2.5');
+        line.setAttribute('stroke-dasharray', '5 4');
+        grp.appendChild(line);
+
+        const pill = document.createElementNS(SVG_NS, 'rect');
+        pill.setAttribute('x', bx - bw / 2); pill.setAttribute('y', by - 16);
+        pill.setAttribute('width', bw); pill.setAttribute('height', 32);
+        pill.setAttribute('rx', 16); pill.setAttribute('fill', bg);
+        pill.setAttribute('stroke', stroke); pill.setAttribute('stroke-width', '2.5');
+        grp.appendChild(pill);
+
+        const txt = document.createElementNS(SVG_NS, 'text');
+        txt.setAttribute('x', bx); txt.setAttribute('y', by + 5);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'M PLUS Rounded 1c, sans-serif');
+        txt.setAttribute('font-size', '13'); txt.setAttribute('font-weight', '900');
+        txt.setAttribute('fill', fg);
+        txt.textContent = spot.badge;
+        grp.appendChild(txt);
+
+        guideOverlayNode.appendChild(grp);
+      } else if (st.arrow) {
+        const item = st.arrow;
+        const cx = COL_XS[item.col];
+        const ax = cx + 41;
+        const isNeg = item.badge.indexOf('−') !== -1 || item.badge.indexOf('-') !== -1;
+        const color = isNeg ? '#E11D48' : '#EA580C';
+        const yTop = item.deck === 'top' ? 46 : 146;
+        const yBot = item.deck === 'top' ? 96 : 212;
+        const isDown = item.dir === 'down';
+        const yStart = isDown ? yTop : yBot;
+        const yEnd = isDown ? yBot : yTop;
+
+        const grp = document.createElementNS(SVG_NS, 'g');
+        const shaft = document.createElementNS(SVG_NS, 'line');
+        shaft.setAttribute('x1', ax); shaft.setAttribute('y1', yStart);
+        shaft.setAttribute('x2', ax); shaft.setAttribute('y2', isDown ? yEnd - 7 : yEnd + 7);
+        shaft.setAttribute('stroke', color); shaft.setAttribute('stroke-width', '4.5');
+        shaft.setAttribute('stroke-linecap', 'round');
+        grp.appendChild(shaft);
+
+        const head = document.createElementNS(SVG_NS, 'polygon');
+        head.setAttribute('points', isDown
+          ? (ax - 9) + ',' + (yEnd - 11) + ' ' + (ax + 9) + ',' + (yEnd - 11) + ' ' + ax + ',' + (yEnd + 2)
+          : (ax - 9) + ',' + (yEnd + 11) + ' ' + (ax + 9) + ',' + (yEnd + 11) + ' ' + ax + ',' + (yEnd - 2));
+        head.setAttribute('fill', color);
+        grp.appendChild(head);
+
+        const midY = (yStart + yEnd) / 2;
+        const pw = Math.max(58, item.badge.length * 11 + 18);
+        const pill = document.createElementNS(SVG_NS, 'rect');
+        pill.setAttribute('x', cx - pw / 2); pill.setAttribute('y', midY - 13);
+        pill.setAttribute('width', pw); pill.setAttribute('height', 26);
+        pill.setAttribute('rx', 13); pill.setAttribute('fill', color);
+        pill.setAttribute('stroke', '#FFFFFF'); pill.setAttribute('stroke-width', '2.2');
+        grp.appendChild(pill);
+
+        const txt = document.createElementNS(SVG_NS, 'text');
+        txt.setAttribute('x', cx); txt.setAttribute('y', midY + 4.5);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'M PLUS Rounded 1c, sans-serif');
+        txt.setAttribute('font-size', '12'); txt.setAttribute('font-weight', '900');
+        txt.setAttribute('fill', '#FFFFFF');
+        txt.textContent = item.badge;
+        grp.appendChild(txt);
+
+        guideOverlayNode.appendChild(grp);
+      }
+    }
+
+    function coachStopAuto() {
+      if (coach.autoTimer) { clearInterval(coach.autoTimer); coach.autoTimer = null; }
+      elCoachAuto.textContent = '▶ じどう';
+      elCoachAuto.classList.remove('playing');
+    }
+
+    function renderCoachStep(withSound) {
+      const v = getCurrentVariant();
+      const st = coach.steps[coach.idx];
+      state.demoStepIdx = st.moveIdx;
+      state.demoArrow = st.arrow || null;
+      state.cols = valueToCols(st.val);
+      if (withSound && st.sound) playBeadClick();
+
+      elCoachBadge.textContent = 'お手本 ' + (coach.idx + 1) + ' / ' + coach.steps.length;
+      elCoachPrev.disabled = coach.idx === 0;
+      if (st.isDone) {
+        elCoachNext.textContent = '✨ じぶんで やってみる！';
+        elCoachNext.classList.add('finish-try');
+      } else {
+        elCoachNext.textContent = 'つぎへ ▶';
+        elCoachNext.classList.remove('finish-try');
+      }
+
+      updateCoachExprHighlight(v, st.hl);
+      renderStepsList();
+      renderSoroban();
+      drawCoachOverlayOnMainSvg(st);
+
+      elFeedback.className = st.isDone ? 'feedback-box ok' : 'feedback-box';
+      elFeedback.textContent = st.msg;
+      const stripEl = document.getElementById('why-strip') || document.querySelector('.rule-strip');
+      if (stripEl) stripEl.textContent = st.msg;
+    }
+
+    function exitCoachToPractice() {
+      coachStopAuto();
+      coach.active = false;
+      const v = getCurrentVariant();
+      updateCoachExprHighlight(v, null);
+      elCoachBar.classList.add('hidden');
+      elStageTools.classList.remove('hidden');
+      cancelDemo();
+      if (!state.questionSolved) {
+        state.cols = valueToCols(0);
+        state.currentMoveIdx = 0;
+        elDemoStatus.textContent = '👆 じぶんで タップ！';
+        elDemoStatus.className = 'demo-status-pill';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'さあ、いま見た じゅんで ①から 玉を 動かしてみよう！';
+      }
+      const stripEl = document.querySelector('.rule-strip');
+      if (stripEl) {
+        stripEl.innerHTML = '💡 そろばんの たし算・ひき算は、<b>左のけた（十のくらい）→ 右のけた（一のくらい）</b>の じゅんに 計算するよ！';
+      }
+      renderStepsList();
+      renderSoroban();
+    }
+
+    function startInteractiveCoach() {
+      if (state.questionSolved) return;
+      coachStopAuto();
+      const v = getCurrentVariant();
+      coach.steps = buildCoachSteps(v);
+      coach.idx = 0;
+      coach.active = true;
+      state.isDemoPlaying = true;
+      elSvgWrap.classList.add('demo-glow');
+      elDemoStatus.textContent = '👀 コマ送り お手本';
+      elDemoStatus.className = 'demo-status-pill playing';
+      elStageTools.classList.add('hidden');
+      elCoachBar.classList.remove('hidden');
+      renderCoachStep(true);
+    }
+
+    // 既存の btn-demo クリックを コマ送りお手本コーチに差し替え
+    elBtnDemo.removeEventListener('click', playDemoAnimation);
+    elBtnDemo.textContent = '🎬 お手本（コマ送り）';
+    elBtnDemo.addEventListener('click', startInteractiveCoach);
+
+    elCoachPrev.addEventListener('click', () => {
+      coachStopAuto();
+      if (coach.idx > 0) { coach.idx--; renderCoachStep(false); }
+    });
+    elCoachNext.addEventListener('click', () => {
+      coachStopAuto();
+      if (coach.idx < coach.steps.length - 1) {
+        coach.idx++;
+        renderCoachStep(true);
+      } else {
+        exitCoachToPractice();
+      }
+    });
+    elCoachAuto.addEventListener('click', () => {
+      if (coach.autoTimer) {
+        coachStopAuto();
+        return;
+      }
+      if (coach.idx >= coach.steps.length - 1) {
+        coach.idx = 0;
+        renderCoachStep(false);
+      }
+      elCoachAuto.textContent = '⏹ とめる';
+      elCoachAuto.classList.add('playing');
+      coach.autoTimer = setInterval(() => {
+        if (coach.idx < coach.steps.length - 1) {
+          coach.idx++;
+          renderCoachStep(true);
+        } else {
+          coachStopAuto();
+        }
+      }, 1550);
+    });
+    elCoachExit.addEventListener('click', exitCoachToPractice);
+
+    // 📖 やり方ポップアップ制御（1けた基本 ＆ 2けた計算の2モード対応）
+    const elHowtoModal = document.getElementById('howto-modal');
+    const elHtPatTabs = document.getElementById('ht-pat-tabs');
+        const HT_GUIDE_MODES = {
+      basic: [
+        {
+          tabLabel: "① そのまま (1＋3)", theme: "blue",
+          examples: [
+            {
+              exprQ: "1 ＋ 3 ＝ ?", exprDone: "1 ＋ 3 ＝ 4 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 1],
+                  text: "まず「1」が おいてあります。\nここに「3」を たしたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ok", tag: "① 下の1だまを チェック", digits: [0, 1],
+                  spot: { col: 1, zone: "one-rest", ok: true, badge: "⭕ 3こ 空いている！" },
+                  text: "下の「1だま」を 見ます。\nまだ 3こ のこっているね！", sub: "1だまだけで 足りるときは「そのまま」！" },
+                { pill: "👆 入れる", mood: "st-ok", tag: "できあがり！", digits: [0, 4], sound: true, done: true,
+                  move: { col: 1, zone: "one", dir: "up", badge: "✨ 3 を入れる！" },
+                  text: "そのまま 1だまを 3こ 上げるだけ！\n答えは「4」です！", sub: "" }
+              ]
+            },
+            {
+              exprQ: "8 − 6 ＝ ?", exprDone: "8 − 6 ＝ 2 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 8],
+                  text: "まず「8」が おいてあります。\nここから「6」を ひきたい！", sub: "" },
+                { pill: "👀 玉を見る", mood: "st-ok", tag: "① 玉を チェック", digits: [0, 8],
+                  spot: { col: 1, zone: "both", ok: true, badge: "⭕ 5と1が ある！" },
+                  text: "5だま（5）と 1だま（1）が\nそのまま そろっているね！", sub: "6〜9 は 5だまと1だまを 合わせるよ" },
+                { pill: "👆 はらう", mood: "st-ok", tag: "できあがり！", digits: [0, 2], sound: true, done: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "✨ 1と5 をはらう！" },
+                  text: "1だまを 1こ 下げ、5だまを 上げれば…\n答えは「2」です！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "② 5を使う＋ (4＋2)", theme: "orange",
+          examples: [
+            {
+              exprQ: "4 ＋ 2 ＝ ?", exprDone: "4 ＋ 2 ＝ 6 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 4],
+                  text: "まず「4」が おいてあります。\nここに「2」を たしたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [0, 4],
+                  spot: { col: 1, zone: "one-all", ok: false, badge: "❌ のこり 0こ！" },
+                  text: "まず 下の「1だま」を 見ます。\nぜんぶ 上がっていて、2こ 入れられない！", sub: "" },
+                { pill: "👀 5だま", mood: "st-ok", tag: "② 上の5だまを チェック", digits: [0, 4],
+                  spot: { col: 1, zone: "five", ok: true, badge: "⭕ 空いている！" },
+                  text: "つぎに 上の「5だま」を 見ます。\n空いているから「5のなかま」が 使える！", sub: "🖐️ 2と3で「5」➡ 5を入れて 3をはらおう！" },
+                { pill: "👆 ①5入れる", mood: "st-move", tag: "1手目：5だまを入れる", digits: [0, 9], sound: true,
+                  move: { col: 1, zone: "five", dir: "down", badge: "① 5 を入れる！" },
+                  text: "まず 上の「5だま」を 下ろします。\n（5円玉を 入れる イメージ！）", sub: "" },
+                { pill: "👆 ②3はらう", mood: "st-ok", tag: "2手目：おつりをはらう", digits: [0, 6], sound: true, done: true,
+                  move: { col: 1, zone: "one", dir: "down", badge: "② 3 をはらう！" },
+                  text: "おつりの「3」（2のなかま）を 下げれば…\nできあがり！ 答えは「6」！", sub: "🪙 5円入れて 3円おつりを 返したよ！" }
+              ]
+            },
+            {
+              exprQ: "3 ＋ 4 ＝ ?", exprDone: "3 ＋ 4 ＝ 7 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 3],
+                  text: "まず「3」が おいてあります。\nここに「4」を たしたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [0, 3],
+                  spot: { col: 1, zone: "one-rest", ok: false, badge: "❌ 1こ しかない！" },
+                  text: "下の「1だま」は 1こ しか ないから、\n4こは 入れられないね！", sub: "" },
+                { pill: "👀 5だま", mood: "st-ok", tag: "② 上の5だまを チェック", digits: [0, 3],
+                  spot: { col: 1, zone: "five", ok: true, badge: "⭕ 空いている！" },
+                  text: "上の「5だま」が 空いているから、\n「5のなかま」を 使おう！", sub: "🖐️ 4と1で「5」➡ 5を入れて 1をはらおう！" },
+                { pill: "👆 ①5入れる", mood: "st-move", tag: "1手目：5だまを入れる", digits: [0, 8], sound: true,
+                  move: { col: 1, zone: "five", dir: "down", badge: "① 5 を入れる！" },
+                  text: "まず 上の「5だま」を 下ろして 入れます。", sub: "" },
+                { pill: "👆 ②1はらう", mood: "st-ok", tag: "2手目：おつりをはらう", digits: [0, 7], sound: true, done: true,
+                  move: { col: 1, zone: "one", dir: "down", badge: "② 1 をはらう！" },
+                  text: "おつりの「1」（4のなかま）を 下げれば…\nできあがり！ 答えは「7」！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "③ 5を使う− (7−3)", theme: "orange",
+          examples: [
+            {
+              exprQ: "7 − 3 ＝ ?", exprDone: "7 − 3 ＝ 4 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 7],
+                  text: "まず「7」が おいてあります。\nここから「3」を ひきたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [0, 7],
+                  spot: { col: 1, zone: "one-act", ok: false, badge: "❌ 2こ しかない！" },
+                  text: "まず 下の「1だま」を 見ます。\n2こ しか ないから、3こ 引けない！", sub: "" },
+                { pill: "👀 5だま", mood: "st-ok", tag: "② 上の5だまを チェック", digits: [0, 7],
+                  spot: { col: 1, zone: "five", ok: true, badge: "⭕ 5が 入っている！" },
+                  text: "つぎに 上の「5だま」を 見ます。\n5だまが あるから、これを くずそう！", sub: "🖐️ 3と2で「5」➡ 2を入れて 5をはらおう！" },
+                { pill: "👆 ①2入れる", mood: "st-move", tag: "1手目：おつりを入れる", digits: [0, 9], sound: true,
+                  move: { col: 1, zone: "one", dir: "up", badge: "① 2 を入れる！" },
+                  text: "まず おつりの「2」（3のなかま）を\n下から 上げて 入れます。", sub: "" },
+                { pill: "👆 ②5はらう", mood: "st-ok", tag: "2手目：5だまをはらう", digits: [0, 4], sound: true, done: true,
+                  move: { col: 1, zone: "five", dir: "up", badge: "② 5 をはらう！" },
+                  text: "上の「5だま」を 上へ はらえば…\nできあがり！ 答えは「4」！", sub: "🪙 5円玉をくずして 2円おつりをもらったよ！" }
+              ]
+            },
+            {
+              exprQ: "5 − 2 ＝ ?", exprDone: "5 − 2 ＝ 3 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 5],
+                  text: "まず「5」が おいてあります。\nここから「2」を ひきたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [0, 5],
+                  spot: { col: 1, zone: "one-act", ok: false, badge: "❌ 0こ で引けない！" },
+                  text: "下の「1だま」は 0こ！\nそのまま 2こは 引けないね。", sub: "" },
+                { pill: "👀 5だま", mood: "st-ok", tag: "② 上の5だまを チェック", digits: [0, 5],
+                  spot: { col: 1, zone: "five", ok: true, badge: "⭕ 5が 入っている！" },
+                  text: "上に「5だま」が 入っているから、\n「5のなかま」で くずそう！", sub: "🖐️ 2と3で「5」➡ 3を入れて 5をはらおう！" },
+                { pill: "👆 ①3入れる", mood: "st-move", tag: "1手目：おつりを入れる", digits: [0, 8], sound: true,
+                  move: { col: 1, zone: "one", dir: "up", badge: "① 3 を入れる！" },
+                  text: "おつりの「3」（2のなかま）を 上げて 入れます。", sub: "" },
+                { pill: "👆 ②5はらう", mood: "st-ok", tag: "2手目：5だまをはらう", digits: [0, 3], sound: true, done: true,
+                  move: { col: 1, zone: "five", dir: "up", badge: "② 5 をはらう！" },
+                  text: "上の「5だま」を 上へ はらえば…\nできあがり！ 答えは「3」！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "④ くり上がり (8＋4)", theme: "purple",
+          examples: [
+            {
+              exprQ: "8 ＋ 4 ＝ ?", exprDone: "8 ＋ 4 ＝ 12 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 8],
+                  text: "まず「8」が おいてあります。\nここに「4」を たしたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [0, 8],
+                  spot: { col: 1, zone: "one-rest", ok: false, badge: "❌ のこり 1こ！" },
+                  text: "下の「1だま」は 1こ しか ないから、\n4こは 入れられないね。", sub: "" },
+                { pill: "👀 5だま", mood: "st-ng", tag: "② 上の5だまを チェック", digits: [0, 8],
+                  spot: { col: 1, zone: "five", ok: false, badge: "❌ もう 入っている！" },
+                  text: "上の「5だま」も もう 入っていて 使えない！\nだから 左の「10」を 使おう！", sub: "🔟 4と6で「10」➡ 6をはらって 十に1入れよう！" },
+                { pill: "👆 ①6はらう", mood: "st-move", tag: "1手目：なかまをはらう", digits: [0, 2], sound: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "① 6 をはらう！" },
+                  text: "まず 一のくらいで、\n4のなかまの「6」を はらいます。", sub: "" },
+                { pill: "👆 ②十に1", mood: "st-ok", tag: "2手目：十にくり上げる", digits: [1, 2], sound: true, done: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "② 十に 1を入れる！" },
+                  text: "左の「十のくらい」に 1を 入れれば…\nできあがり！ 答えは「12」！", sub: "" }
+              ]
+            },
+            {
+              exprQ: "7 ＋ 6 ＝ ?", exprDone: "7 ＋ 6 ＝ 13 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [0, 7],
+                  text: "まず「7」が おいてあります。\nここに「6」を たしたい！", sub: "" },
+                { pill: "👀 玉を見る", mood: "st-ng", tag: "① 一のくらいを チェック", digits: [0, 7],
+                  spot: { col: 1, zone: "both", ok: false, badge: "❌ あと2しか 入らない！" },
+                  text: "一のくらいには もう「7」が あって、\n「6」は 入れられないね！", sub: "🔟 6と4で「10」➡ 4をはらって 十に1入れよう！" },
+                { pill: "👆 ①4はらう", mood: "st-move", tag: "1手目：4をはらう", digits: [0, 3], sound: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "① 4 をはらう！" },
+                  text: "一のくらいから 6のなかまの「4」を ひきます。\n（1入れて 5をはらうよ！）", sub: "" },
+                { pill: "👆 ②十に1", mood: "st-ok", tag: "2手目：十にくり上げる", digits: [1, 3], sound: true, done: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "② 十に 1を入れる！" },
+                  text: "左の「十のくらい」に 1を 入れれば…\nできあがり！ 答えは「13」！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "⑤ くり下がり (12−4)", theme: "purple",
+          examples: [
+            {
+              exprQ: "12 − 4 ＝ ?", exprDone: "12 − 4 ＝ 8 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [1, 2],
+                  text: "まず「12」が おいてあります。\nここから「4」を ひきたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [1, 2],
+                  spot: { col: 1, zone: "one-act", ok: false, badge: "❌ 2こ しかない！" },
+                  text: "一のくらいの「1だま」は 2こ だけ。\nそのまま 4こは 引けないね。", sub: "" },
+                { pill: "👀 5だま", mood: "st-ng", tag: "② 上の5だまを チェック", digits: [1, 2],
+                  spot: { col: 1, zone: "five", ok: false, badge: "❌ 5も 入っていない！" },
+                  text: "上の「5だま」も 入っていない！\nだから 左の「10」を くずそう！", sub: "🔟 4と6で「10」➡ 十から1はらって 6を入れよう！" },
+                { pill: "👆 ①十をはらう", mood: "st-move", tag: "1手目：十から1はらう", digits: [0, 2], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "① 十の1 をはらう！" },
+                  text: "まず 左の「十のくらい」から\n10を 1こ はらいます。", sub: "" },
+                { pill: "👆 ②6入れる", mood: "st-ok", tag: "2手目：おつりを入れる", digits: [0, 8], sound: true, done: true,
+                  move: { col: 1, zone: "both", dir: "toward", badge: "② 6 を入れる！" },
+                  text: "一のくらいに おつりの「6」（4のなかま）を\n入れれば… 答えは「8」！", sub: "" }
+              ]
+            },
+            {
+              exprQ: "11 − 3 ＝ ?", exprDone: "11 − 3 ＝ 8 ✨",
+              steps: [
+                { pill: "はじめ", mood: "", tag: "おだい", digits: [1, 1],
+                  text: "まず「11」が おいてあります。\nここから「3」を ひきたい！", sub: "" },
+                { pill: "👀 1だま", mood: "st-ng", tag: "① 下の1だまを チェック", digits: [1, 1],
+                  spot: { col: 1, zone: "one-act", ok: false, badge: "❌ 1こ しかない！" },
+                  text: "一のくらいの「1だま」は 1こ だけ。\n3こは 引けないね。", sub: "" },
+                { pill: "👀 5だま", mood: "st-ng", tag: "② 上の5だまを チェック", digits: [1, 1],
+                  spot: { col: 1, zone: "five", ok: false, badge: "❌ 5も 入っていない！" },
+                  text: "上の「5だま」も ないから、\n左の「10」を くずそう！", sub: "🔟 3と7で「10」➡ 十から1はらって 7を入れよう！" },
+                { pill: "👆 ①十をはらう", mood: "st-move", tag: "1手目：十から1はらう", digits: [0, 1], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "① 十の1 をはらう！" },
+                  text: "まず 左の「十のくらい」の 1を はらいます。", sub: "" },
+                { pill: "👆 ②7入れる", mood: "st-ok", tag: "2手目：おつりを入れる", digits: [0, 8], sound: true, done: true,
+                  move: { col: 1, zone: "both", dir: "toward", badge: "② 7 を入れる！" },
+                  text: "一のくらいに おつりの「7」（3のなかま）を\n入れれば… 答えは「8」！", sub: "" }
+              ]
+            }
+          ]
+        }
+      ],
+      two: [
+        {
+          tabLabel: "① そのまま (63＋25)", theme: "blue",
+          examples: [
+            {
+              vert: { a: "63", op: "＋", b: "25", ans: "88" },
+              steps: [
+                { pill: "① 63をおく", hl: "top", sideHint: "まず 上の数\n「63」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [6, 3],
+                  text: "まず 式の 上の数「63」を\nそろばんに おきます。", sub: "2けたの 計算は、かならず「左のけた」から！" },
+                { pill: "👀 左の2を見る", hl: "tens", sideHint: "左の「2」（20）\nから 計算！", mood: "st-ok", tag: "左（十のくらい）を チェック", digits: [6, 3],
+                  spot: { col: 0, zone: "one-rest", ok: true, badge: "⭕ 1だまが 空いている！" },
+                  text: "式の 左の「2」（20）を 見ます。\n十のくらいは 1だまだけで 足りるね！", sub: "" },
+                { pill: "👆 十に20", hl: "tens", sideHint: "十のくらいに\n20 を入れる", mood: "st-move", tag: "左（十のくらい）を 動かす", digits: [8, 3], sound: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "十に 20を入れる！" },
+                  text: "十のくらいに 1だまを 2こ 入れます。\n（いま 83 になったよ）", sub: "" },
+                { pill: "👀 右の5を見る", hl: "ones", sideHint: "つぎに 右の\n「5」を 計算！", mood: "st-ok", tag: "右（一のくらい）を チェック", digits: [8, 3],
+                  spot: { col: 1, zone: "five", ok: true, badge: "⭕ 5だまが 空いている！" },
+                  text: "つぎに 式の 右の「5」を 見ます。\n一のくらいの 5だまが 空いているね！", sub: "" },
+                { pill: "👆 一に5", hl: "ans", sideHint: "そろばんを 読んで\n88 と書く！", mood: "st-ok", tag: "できあがり！", digits: [8, 8], sound: true, done: true,
+                  move: { col: 1, zone: "five", dir: "down", badge: "一に 5を入れる！" },
+                  text: "一のくらいの 5だまを 下ろせば できあがり！\n横ぼうの下に「88」と 書きます！", sub: "" }
+              ]
+            },
+            {
+              vert: { a: "48", op: "−", b: "36", ans: "12" },
+              steps: [
+                { pill: "① 48をおく", hl: "top", sideHint: "まず 上の数\n「48」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [4, 8],
+                  text: "まず 式の 上の数「48」を\nそろばんに おきます。", sub: "" },
+                { pill: "👀 左の3を見る", hl: "tens", sideHint: "左の「3」（30）\nから ひく！", mood: "st-ok", tag: "左（十のくらい）を チェック", digits: [4, 8],
+                  spot: { col: 0, zone: "one-act", ok: true, badge: "⭕ 1だまが 4こある！" },
+                  text: "式の 左の「3」（30）を 見ます。\n十のくらいの 1だまから そのまま 引けるね！", sub: "" },
+                { pill: "👆 十の30はらう", hl: "tens", sideHint: "十のくらいから\n30 をはらう", mood: "st-move", tag: "左（十のくらい）を 動かす", digits: [1, 8], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "十の30 をはらう！" },
+                  text: "十のくらいの 1だまを 3こ はらいます。\n（いま 18 になったよ）", sub: "" },
+                { pill: "👀 右の6を見る", hl: "ones", sideHint: "つぎに 右の\n「6」を ひく！", mood: "st-ok", tag: "右（一のくらい）を チェック", digits: [1, 8],
+                  spot: { col: 1, zone: "both", ok: true, badge: "⭕ 5と1が ある！" },
+                  text: "つぎに 右の「6」を 見ます。\n一のくらいに 5だまと 1だまが そろっているね！", sub: "" },
+                { pill: "👆 一の6はらう", hl: "ans", sideHint: "そろばんを 読んで\n12 と書く！", mood: "st-ok", tag: "できあがり！", digits: [1, 2], sound: true, done: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "一の6 をはらう！" },
+                  text: "1だま1こと 5だまを はらえば できあがり！\n答えは「12」です！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "② 5だまがまざる (34＋12)", theme: "orange",
+          examples: [
+            {
+              vert: { a: "34", op: "＋", b: "12", ans: "46" },
+              steps: [
+                { pill: "① 34をおく", hl: "top", sideHint: "まず 上の数\n「34」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [3, 4],
+                  text: "まず 式の 上の数「34」を おきます。\nけたごとに 使うワザを 見わけよう！", sub: "" },
+                { pill: "👀 左の1を見る", hl: "tens", sideHint: "左の「1」（10）\nは そのまま！", mood: "st-ok", tag: "左（十）チェック ➡ そのまま", digits: [3, 4],
+                  spot: { col: 0, zone: "one-rest", ok: true, badge: "⭕ 1だまが 空いている！" },
+                  text: "左の「1」（10）を 見ます。\n十のくらいは 1だまが 空いているから「そのまま」！", sub: "" },
+                { pill: "👆 十に10", hl: "tens", sideHint: "十のくらいに\n10 を入れる", mood: "st-move", tag: "十のくらいに 10を入れる", digits: [4, 4], sound: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "十に 10を入れる！" },
+                  text: "そのまま 十のくらいに 10を 入れました。\n（いま 44 になったよ）", sub: "" },
+                { pill: "👀 右の2を見る", hl: "ones", sideHint: "右の「2」は\n5のなかま！", mood: "st-ok", tag: "右（一）チェック ➡ 5のなかま！", digits: [4, 4],
+                  spot: { col: 1, zone: "five", ok: true, badge: "❌1だま0こ ➡ ⭕5が空いてる！" },
+                  text: "つぎに 右の「2」を 見ます！\n下の1だまが 足りないけど、上に 5だまが 空いているね！", sub: "🖐️ 2と3で「5」➡ 5を入れて 3をはらおう！" },
+                { pill: "👆 一に5入れる", hl: "ones", sideHint: "① 5を入れて…", mood: "st-move", tag: "一のくらい：1手目", digits: [4, 9], sound: true,
+                  move: { col: 1, zone: "five", dir: "down", badge: "① 5 を入れる！" },
+                  text: "一のくらいに 上の「5だま」を 下ろします。", sub: "" },
+                { pill: "👆 一の3はらう", hl: "ans", sideHint: "② 3をはらって\n答えは 46！", mood: "st-ok", tag: "できあがり！", digits: [4, 6], sound: true, done: true,
+                  move: { col: 1, zone: "one", dir: "down", badge: "② 3 をはらう！" },
+                  text: "おつりの「3」を はらえば できあがり！\n答えは「46」です！", sub: "" }
+              ]
+            },
+            {
+              vert: { a: "85", op: "−", b: "61", ans: "24" },
+              steps: [
+                { pill: "① 85をおく", hl: "top", sideHint: "まず 上の数\n「85」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [8, 5],
+                  text: "まず 式の 上の数「85」を おきます。", sub: "" },
+                { pill: "👀 左の6を見る", hl: "tens", sideHint: "左の「6」（60）\nは そのまま！", mood: "st-ok", tag: "左（十）チェック ➡ そのまま", digits: [8, 5],
+                  spot: { col: 0, zone: "both", ok: true, badge: "⭕ 5と1が ある！" },
+                  text: "左の「6」（60）を 見ます。\n十のくらいには 5だまと1だまが あるから「そのまま」！", sub: "" },
+                { pill: "👆 十の60はらう", hl: "tens", sideHint: "十のくらいから\n60 をはらう", mood: "st-move", tag: "十のくらいの 60をはらう", digits: [2, 5], sound: true,
+                  move: { col: 0, zone: "both", dir: "away", badge: "十の60 をはらう！" },
+                  text: "十のくらいから 60を はらいました。\n（いま 25 になったよ）", sub: "" },
+                { pill: "👀 右の1を見る", hl: "ones", sideHint: "右の「1」は\n5のなかま！", mood: "st-ok", tag: "右（一）チェック ➡ 5のなかま！", digits: [2, 5],
+                  spot: { col: 1, zone: "five", ok: true, badge: "❌1だま0こ ➡ ⭕5がある！" },
+                  text: "つぎに 右の「1」を ひくよ！\n1だまが 0こだけど、上に 5だまが あるから くずせる！", sub: "🖐️ 1と4で「5」➡ 4を入れて 5をはらおう！" },
+                { pill: "👆 一に4入れる", hl: "ones", sideHint: "① 4を入れて…", mood: "st-move", tag: "一のくらい：1手目", digits: [2, 9], sound: true,
+                  move: { col: 1, zone: "one", dir: "up", badge: "① 4 を入れる！" },
+                  text: "おつりの「4」を 下から 上げて 入れます。", sub: "" },
+                { pill: "👆 一の5はらう", hl: "ans", sideHint: "② 5をはらって\n答えは 24！", mood: "st-ok", tag: "できあがり！", digits: [2, 4], sound: true, done: true,
+                  move: { col: 1, zone: "five", dir: "up", badge: "② 5 をはらう！" },
+                  text: "上の「5だま」を はらえば できあがり！\n答えは「24」です！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "③ くり上がり (28＋14)", theme: "purple",
+          examples: [
+            {
+              vert: { a: "28", op: "＋", b: "14", ans: "42" },
+              steps: [
+                { pill: "① 28をおく", hl: "top", sideHint: "まず 上の数\n「28」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [2, 8],
+                  text: "まず 式の 上の数「28」を おきます。", sub: "" },
+                { pill: "👆 左の10たす", hl: "tens", sideHint: "先に 左の「1」\n（10）をたす！", mood: "st-move", tag: "先に 左（十のくらい）を 計算", digits: [3, 8], sound: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "十に 10を入れる！" },
+                  text: "まず 左の「1」（10）を 十のくらいに 入れます。\n（いったん 38 に なるよ）", sub: "" },
+                { pill: "👀 右の4を見る", hl: "ones", sideHint: "右の「4」は\n10のなかま！", mood: "st-ng", tag: "右（一）チェック ➡ 10のなかま！", digits: [3, 8],
+                  spot: { col: 1, zone: "both", ok: false, badge: "❌ 1だまも5だまも いっぱい！" },
+                  text: "つぎに 右の「4」を たすよ！\nもう 8が あって 入らないから「10のなかま」で くり上げよう！", sub: "🔟 4と6で「10」➡ 一で6をはらって、十をもう1こふやす！" },
+                { pill: "👆 一の6はらう", hl: "ones", sideHint: "① 一のくらいで\n6 をはらう", mood: "st-move", tag: "くり上がり：1手目", digits: [3, 2], sound: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "① 一の6 をはらう！" },
+                  text: "一のくらいで、4のなかまの「6」を はらいます。", sub: "" },
+                { pill: "👆 十を1ふやす", hl: "ans", sideHint: "② 十がもう1ふえて\n答えは 42！", mood: "st-ok", tag: "くり上がり できあがり！", digits: [4, 2], sound: true, done: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "② 十に 1を入れる！" },
+                  text: "さっき 3にした「十のくらい」に もう1こ 入れれば…\nできあがり！ 答えは「42」！", sub: "💡 一の計算で、十のくらいが 3➡4 にふえるのが ポイント！" }
+              ]
+            },
+            {
+              vert: { a: "37", op: "＋", b: "26", ans: "63" },
+              steps: [
+                { pill: "① 37をおく", hl: "top", sideHint: "まず 上の数\n「37」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [3, 7],
+                  text: "まず 式の 上の数「37」を おきます。", sub: "" },
+                { pill: "👆 左の20たす", hl: "tens", sideHint: "左の「2」（20）は\n5のなかま！", mood: "st-move", tag: "左（十）：5を入れて3をはらう", digits: [5, 7], sound: true,
+                  move: { col: 0, zone: "five", dir: "down", badge: "十は 5のなかまで57！" },
+                  text: "左の「20」は 5のなかま（50入れて30はらう）で\nいったん「57」に なります。", sub: "" },
+                { pill: "👀 右の6を見る", hl: "ones", sideHint: "右の「6」は\n10のなかま！", mood: "st-ng", tag: "右（一）チェック ➡ くり上がり！", digits: [5, 7],
+                  spot: { col: 1, zone: "both", ok: false, badge: "❌ 7に6は 入らない！" },
+                  text: "右の「6」は そのまま 入らないね！\n「10のなかま」で 一から4をはらって、十に1入れよう！", sub: "🔟 6と4で「10」" },
+                { pill: "👆 一の4はらう", hl: "ones", sideHint: "① 一から4をひく\n（1入れて5はらう）", mood: "st-move", tag: "くり上がり：1手目", digits: [5, 3], sound: true,
+                  move: { col: 1, zone: "both", dir: "away", badge: "① 一から 4を引く！" },
+                  text: "一のくらいから 4を ひきます（1入れて5をはらう）。", sub: "" },
+                { pill: "👆 十を1ふやす", hl: "ans", sideHint: "② 十に1入れて\n答えは 63！", mood: "st-ok", tag: "できあがり！", digits: [6, 3], sound: true, done: true,
+                  move: { col: 0, zone: "one", dir: "up", badge: "② 十に 1を入れる！" },
+                  text: "十のくらいに 1こ くり上げれば…\n答えは「63」です！", sub: "" }
+              ]
+            }
+          ]
+        },
+        {
+          tabLabel: "④ くり下がり (42−14)", theme: "purple",
+          examples: [
+            {
+              vert: { a: "42", op: "−", b: "14", ans: "28" },
+              steps: [
+                { pill: "① 42をおく", hl: "top", sideHint: "まず 上の数\n「42」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [4, 2],
+                  text: "まず 式の 上の数「42」を おきます。", sub: "" },
+                { pill: "👆 左の10ひく", hl: "tens", sideHint: "先に 左の「1」\n（10）をひく！", mood: "st-move", tag: "先に 左（十のくらい）を 計算", digits: [3, 2], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "十の10 をはらう！" },
+                  text: "まず 左の「1」（10）を 十のくらいから はらいます。\n（いったん 32 に なるよ）", sub: "" },
+                { pill: "👀 右の4を見る", hl: "ones", sideHint: "右の「4」は\n10のなかま！", mood: "st-ng", tag: "右（一）チェック ➡ 10のなかま！", digits: [3, 2],
+                  spot: { col: 1, zone: "both", ok: false, badge: "❌ 2しかなくて 5もない！" },
+                  text: "つぎに 右の「4」を ひくよ！\n一のくらいだけでは 引けないから、十から くずそう！", sub: "🔟 4と6で「10」➡ 十から1はらって、一に6を入れる！" },
+                { pill: "👆 十から1はらう", hl: "ones", sideHint: "① 十のくらいから\nもう1こ はらう", mood: "st-move", tag: "くり下がり：1手目", digits: [2, 2], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "① 十から1 はらう！" },
+                  text: "さっき 3にした「十のくらい」から、\nもう 1こ はらいます。", sub: "" },
+                { pill: "👆 一に6入れる", hl: "ans", sideHint: "② 一に6を入れて\n答えは 28！", mood: "st-ok", tag: "くり下がり できあがり！", digits: [2, 8], sound: true, done: true,
+                  move: { col: 1, zone: "both", dir: "toward", badge: "② 一に 6を入れる！" },
+                  text: "一のくらいに おつりの「6」を 入れれば…\nできあがり！ 答えは「28」！", sub: "💡 一の計算で、十のくらいが 3➡2 にへるのが ポイント！" }
+              ]
+            },
+            {
+              vert: { a: "63", op: "−", b: "26", ans: "37" },
+              steps: [
+                { pill: "① 63をおく", hl: "top", sideHint: "まず 上の数\n「63」をおく！", mood: "", tag: "スタート（上の数をおく）", digits: [6, 3],
+                  text: "まず 式の 上の数「63」を おきます。", sub: "" },
+                { pill: "👆 左の20ひく", hl: "tens", sideHint: "左の「2」（20）は\n5のなかま！", mood: "st-move", tag: "左（十）：3を入れて5をはらう", digits: [4, 3], sound: true,
+                  move: { col: 0, zone: "five", dir: "up", badge: "十は 5のなかまで43！" },
+                  text: "左の「20」は 5のなかま（30入れて50はらう）で\nいったん「43」に なります。", sub: "" },
+                { pill: "👀 右の6を見る", hl: "ones", sideHint: "右の「6」は\n10のなかま！", mood: "st-ng", tag: "右（一）チェック ➡ くり下がり！", digits: [4, 3],
+                  spot: { col: 1, zone: "both", ok: false, badge: "❌ 3から6は 引けない！" },
+                  text: "右の「6」は 3から 引けないね！\n十から 1はらって、おつりの 4を 一に入れよう！", sub: "🔟 6と4で「10」" },
+                { pill: "👆 十から1はらう", hl: "ones", sideHint: "① 十から1はらう", mood: "st-move", tag: "くり下がり：1手目", digits: [3, 3], sound: true,
+                  move: { col: 0, zone: "one", dir: "down", badge: "① 十から1 はらう！" },
+                  text: "十のくらいから 1こ はらいます（4➡3）。", sub: "" },
+                { pill: "👆 一に4入れる", hl: "ans", sideHint: "② 一に4を入れて\n答えは 37！", mood: "st-ok", tag: "できあがり！", digits: [3, 7], sound: true, done: true,
+                  move: { col: 1, zone: "five", dir: "down", badge: "② 一に 4を入れる！" },
+                  text: "一のくらいに 4を たせば（5入れて1はらう）…\n答えは「37」です！", sub: "" }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    
+
+    const htState = { mode: 'two', patIdx: 0, exIdx: 0, stepIdx: 0, autoTimer: null, domBuilt: false };
+    const HT_ROD_XS = [224, 316];
+    const HT_FRAME = { x: 158, y: 28, w: 224, h: 232, beamY: 100 };
+
+    function htBeadPoly(rx, ry, fill, stroke) {
+      const pts = [(-rx) + ',0', '-11,' + (-ry), '11,' + (-ry), rx + ',0', '11,' + ry, '-11,' + ry].join(' ');
+      return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" />' +
+             '<line x1="' + (-rx + 4) + '" y1="0" x2="' + (rx - 4) + '" y2="0" stroke="rgba(255,255,255,0.48)" stroke-width="1.3" />';
+    }
+    function htInitDom() {
+      if (htState.domBuilt) return;
+      htState.domBuilt = true;
+      let s = '';
+      s += '<text x="' + HT_ROD_XS[0] + '" y="18" text-anchor="middle" font-size="13" font-weight="900" fill="#475569">十のくらい</text>';
+      s += '<text x="' + HT_ROD_XS[1] + '" y="18" text-anchor="middle" font-size="13" font-weight="900" fill="#0F172A">一のくらい</text>';
+      s += '<rect x="' + HT_FRAME.x + '" y="' + HT_FRAME.y + '" width="' + HT_FRAME.w + '" height="' + HT_FRAME.h + '" rx="8" fill="#FDF8EE" stroke="#5C3A21" stroke-width="7" />';
+      for (let c = 0; c < 2; c++) {
+        s += '<line x1="' + HT_ROD_XS[c] + '" y1="' + (HT_FRAME.y + 4) + '" x2="' + HT_ROD_XS[c] + '" y2="' + (HT_FRAME.y + HT_FRAME.h - 4) + '" stroke="#B4845C" stroke-width="5" />';
+      }
+      s += '<rect x="' + (HT_FRAME.x + 3) + '" y="' + (HT_FRAME.beamY - 4.5) + '" width="' + (HT_FRAME.w - 6) + '" height="9" fill="#3B2313" />';
+      s += '<circle cx="' + HT_ROD_XS[1] + '" cy="' + HT_FRAME.beamY + '" r="3.2" fill="#FFFFFF" />';
+      s += '<g id="ht-beads-layer">';
+      for (let c = 0; c < 2; c++) {
+        s += '<g id="ht-bead-' + c + '-five" class="ht-anim-bead" style="transform: translate(' + HT_ROD_XS[c] + 'px, 46.5px)"></g>';
+        for (let i = 0; i < 4; i++) {
+          s += '<g id="ht-bead-' + c + '-one-' + i + '" class="ht-anim-bead" style="transform: translate(' + HT_ROD_XS[c] + 'px, ' + (158 + i * 28) + 'px)"></g>';
+        }
+      }
+      s += '</g><g id="ht-overlay-layer"></g>';
+      document.getElementById('ht-anim-svg').innerHTML = s;
+    }
+    function htBadge(bx, by, text, bg, border, color) {
+      const w = Math.min(154, Math.max(108, text.length * 10.6 + 16));
+      return '<g><rect x="' + (bx - w / 2) + '" y="' + (by - 14) + '" width="' + w + '" height="28" rx="14" fill="' + bg + '" stroke="' + border + '" stroke-width="2.2" />' +
+             '<text x="' + bx + '" y="' + (by + 4.5) + '" text-anchor="middle" font-size="11.2" font-weight="900" fill="' + color + '">' + text + '</text></g>';
+    }
+    function htVertArrow(x, y1, y2, color) {
+      const dir = y2 > y1 ? 1 : -1;
+      return '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + (y2 - dir * 4) + '" stroke="' + color + '" stroke-width="4" stroke-linecap="round" />' +
+             '<polygon points="' + x + ',' + y2 + ' ' + (x - 6.5) + ',' + (y2 - dir * 9) + ' ' + (x + 6.5) + ',' + (y2 - dir * 9) + '" fill="' + color + '" />';
+    }
+    function htRebuildTabs() {
+      const list = HT_GUIDE_MODES[htState.mode];
+      elHtPatTabs.className = 'ht-pat-tabs ' + (list.length === 5 ? 'cols-5' : 'cols-4');
+      elHtPatTabs.innerHTML = list.map((p, idx) => {
+        const cls = idx === htState.patIdx ? 'ht-pat-tab active' : 'ht-pat-tab';
+        return '<button type="button" class="' + cls + '" data-ht-pat="' + idx + '" data-ht-theme="' + p.theme + '">' + p.tabLabel + '</button>';
+      }).join('');
+      elHtPatTabs.querySelectorAll('.ht-pat-tab').forEach(b => {
+        b.addEventListener('click', () => {
+          htStopAuto();
+          htState.patIdx = parseInt(b.dataset.htPat, 10);
+          htState.exIdx = 0;
+          htState.stepIdx = 0;
+          htRebuildTabs();
+          htRenderStep(false);
+        });
+      });
+      document.querySelectorAll('.ht-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.htMode === htState.mode));
+    }
+    function htRenderStep(withSound) {
+      htInitDom();
+      const pat = HT_GUIDE_MODES[htState.mode][htState.patIdx];
+      const ex = pat.examples[htState.exIdx];
+      const st = ex.steps[htState.stepIdx];
+      if (withSound && st.sound) playBeadClick();
+
+      document.getElementById('ht-cur-val').textContent = String(st.digits[0] * 10 + st.digits[1]);
+      const eb = document.getElementById('ht-expr-box');
+      eb.classList.toggle('done', !!st.done);
+      if (ex.vert) {
+        const v = ex.vert;
+        const tCls = st.hl === 'top' ? 'ht-v-pair v-hl-active' : 'ht-v-pair';
+        const b1Cls = st.hl === 'tens' ? 'ht-v-d v-hl-active' : (st.hl === 'ones' ? 'ht-v-d v-hl-dim' : 'ht-v-d');
+        const b0Cls = st.hl === 'ones' ? 'ht-v-d v-hl-active' : (st.hl === 'tens' ? 'ht-v-d v-hl-dim' : 'ht-v-d');
+        const ansHtml = st.done
+          ? '<span class="ht-v-pair"><span class="ht-v-d">' + v.ans[0] + '</span><span class="ht-v-d">' + v.ans[1] + '</span></span>'
+          : '<span class="ht-v-pair"><span class="ht-v-d">？</span></span>';
+        eb.innerHTML =
+          '<div class="ht-v-row">' +
+            '<div class="ht-v-box">' +
+              '<div class="ht-v-grid">' +
+                '<span></span><span><span class="' + tCls + '"><span class="ht-v-d">' + v.a[0] + '</span><span class="ht-v-d">' + v.a[1] + '</span></span></span>' +
+                '<span class="ht-v-op">' + v.op + '</span>' +
+                '<span><span class="ht-v-pair"><span class="' + b1Cls + '">' + v.b[0] + '</span><span class="' + b0Cls + '">' + v.b[1] + '</span></span></span>' +
+              '</div>' +
+              '<div class="ht-v-ans' + (st.done ? ' ans-done' : '') + '">' + ansHtml + '</div>' +
+            '</div>' +
+            '<div class="ht-v-hint">' + (st.sideHint || '').replace(/\n/g, '<br />') + '</div>' +
+          '</div>';
+      } else {
+        eb.innerHTML = '<div class="ht-expr-main">' + (st.done ? ex.exprDone : ex.exprQ) + '</div>';
+      }
+
+      const track = document.getElementById('ht-step-track');
+      track.innerHTML = ex.steps.map((it, idx) => {
+        const cls = idx === htState.stepIdx ? 'ht-st-pill active' : (idx < htState.stepIdx ? 'ht-st-pill passed' : 'ht-st-pill');
+        return '<button type="button" class="' + cls + '" data-ht-st="' + idx + '">' + it.pill + '</button>';
+      }).join('');
+      track.querySelectorAll('.ht-st-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          htStopAuto();
+          htState.stepIdx = parseInt(btn.dataset.htSt, 10);
+          htRenderStep(true);
+        });
+      });
+
+      const sp = document.getElementById('ht-speech-box');
+      sp.className = 'ht-speech-box' + (st.mood ? ' ' + st.mood : '');
+      document.getElementById('ht-speech-tag').textContent = st.tag;
+      document.getElementById('ht-speech-text').textContent = st.text;
+      document.getElementById('ht-speech-sub').textContent = st.sub || '';
+
+      document.getElementById('ht-btn-prev').disabled = htState.stepIdx === 0;
+      const btnN = document.getElementById('ht-btn-next');
+      if (htState.stepIdx >= ex.steps.length - 1) {
+        btnN.textContent = '🔄 はじめから 見る';
+        btnN.classList.add('replay');
+      } else {
+        btnN.textContent = 'つぎへ ▶';
+        btnN.classList.remove('replay');
+      }
+
+      const prevDigits = htState.stepIdx > 0 ? ex.steps[htState.stepIdx - 1].digits : st.digits;
+      for (let c = 0; c < 2; c++) {
+        const d = st.digits[c], prevD = prevDigits[c];
+        const fiveAct = d >= 5, prevFiveAct = prevD >= 5;
+        const ones = d % 5, prevOnes = prevD % 5;
+        const rx = HT_ROD_XS[c];
+        const gFive = document.getElementById('ht-bead-' + c + '-five');
+        const fiveChg = (htState.stepIdx > 0) && (fiveAct !== prevFiveAct);
+        gFive.style.transform = 'translate(' + rx + 'px, ' + (fiveAct ? 80.5 : 46.5) + 'px)';
+        gFive.innerHTML = htBeadPoly(30, 14,
+          fiveChg ? (fiveAct ? '#FB923C' : '#38BDF8') : (fiveAct ? '#F59E0B' : '#E5C39B'),
+          fiveChg ? (fiveAct ? '#C2410C' : '#0284C7') : (fiveAct ? '#9A3412' : '#A17C58')
+        );
+        for (let i = 0; i < 4; i++) {
+          const isAct = i < ones, wasAct = i < prevOnes;
+          const oneChg = (htState.stepIdx > 0) && (isAct !== wasAct);
+          const gOne = document.getElementById('ht-bead-' + c + '-one-' + i);
+          gOne.style.transform = 'translate(' + rx + 'px, ' + (isAct ? (119 + i * 28) : (158 + i * 28)) + 'px)';
+          gOne.innerHTML = htBeadPoly(30, 13.5,
+            oneChg ? (isAct ? '#FB923C' : '#38BDF8') : (isAct ? '#F59E0B' : '#E5C39B'),
+            oneChg ? (isAct ? '#C2410C' : '#0284C7') : (isAct ? '#9A3412' : '#A17C58')
+          );
+        }
+      }
+
+      let ov = '';
+      if (st.spot) {
+        const sx = HT_ROD_XS[st.spot.col] - 38;
+        let sy = 34, sh = 62;
+        if (st.spot.zone === 'five') { sy = 33; sh = 63; }
+        else if (st.spot.zone === 'one-act') { sy = 107; sh = 86; }
+        else if (st.spot.zone === 'one-rest' || st.spot.zone === 'one-all') { sy = 108; sh = 148; }
+        else if (st.spot.zone === 'both') { sy = 33; sh = 175; }
+        const colS = st.spot.ok ? '#16A34A' : '#EF4444';
+        const colB = st.spot.ok ? '#DCFCE7' : '#FEE2E2';
+        const colT = st.spot.ok ? '#166534' : '#991B1B';
+        ov += '<rect class="ht-spot-rect" x="' + sx + '" y="' + sy + '" width="76" height="' + sh + '" rx="12" fill="none" stroke="' + colS + '" stroke-width="3.5" stroke-dasharray="7 4" />';
+        ov += htBadge(st.spot.col === 1 ? 461 : 79, Math.min(242, Math.max(54, sy + sh / 2)), st.spot.badge, colB, colS, colT);
+      }
+      if (st.move) {
+        const mx = st.move.col === 1 ? (HT_ROD_XS[1] + 42) : (HT_ROD_XS[0] - 42);
+        const bx = st.move.col === 1 ? 461 : 79;
+        if (st.move.zone === 'five') {
+          ov += st.move.dir === 'down' ? htVertArrow(mx, 44, 86, '#EA580C') : htVertArrow(mx, 86, 44, '#0284C7');
+          ov += htBadge(bx, 66, st.move.badge, '#FFEDD5', '#EA580C', '#9A3412');
+        } else if (st.move.zone === 'one') {
+          ov += st.move.dir === 'up' ? htVertArrow(mx, 198, 124, '#EA580C') : htVertArrow(mx, 124, 198, '#0284C7');
+          ov += htBadge(bx, 162, st.move.badge, '#FFEDD5', '#EA580C', '#9A3412');
+        } else {
+          ov += htBadge(bx, 122, st.move.badge, '#FFEDD5', '#EA580C', '#9A3412');
+        }
+      }
+      document.getElementById('ht-overlay-layer').innerHTML = ov;
+    }
+    function htStopAuto() {
+      if (htState.autoTimer) { clearInterval(htState.autoTimer); htState.autoTimer = null; }
+      const b = document.getElementById('ht-btn-auto');
+      b.textContent = '🎬 とおしで見る';
+      b.classList.remove('playing');
+    }
+    function htStartAuto() {
+      htStopAuto();
+      const ex = HT_GUIDE_MODES[htState.mode][htState.patIdx].examples[htState.exIdx];
+      htState.stepIdx = 0;
+      htRenderStep(false);
+      const b = document.getElementById('ht-btn-auto');
+      b.textContent = '⏹ とめる';
+      b.classList.add('playing');
+      htState.autoTimer = setInterval(() => {
+        if (htState.stepIdx < ex.steps.length - 1) {
+          htState.stepIdx++;
+          htRenderStep(true);
+        } else {
+          htStopAuto();
+        }
+      }, 1600);
+    }
+    function openHowtoModal() {
+      htState.mode = 'basic'; htState.patIdx = state.pIdx; htState.exIdx = 0;
+      htState.stepIdx = 0;
+      elHowtoModal.classList.remove('hidden');
+      htRebuildTabs();
+      htRenderStep(false);
+    }
+    function closeHowtoModal() {
+      htStopAuto();
+      elHowtoModal.classList.add('hidden');
+    }
+    document.getElementById('btn-howto').addEventListener('click', openHowtoModal);
+    const btnStartHowto = document.getElementById('btn-start-howto');
+    if (btnStartHowto) btnStartHowto.addEventListener('click', openHowtoModal);
+    document.getElementById('btn-howto-close').addEventListener('click', closeHowtoModal);
+    elHowtoModal.addEventListener('click', (e) => { if (e.target === elHowtoModal) closeHowtoModal(); });
+    document.querySelectorAll('.ht-mode-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        htStopAuto();
+        htState.mode = b.dataset.htMode;
+        htState.patIdx = 0;
+        htState.exIdx = 0;
+        htState.stepIdx = 0;
+        htRebuildTabs();
+        htRenderStep(false);
+      });
+    });
+    document.getElementById('ht-btn-alt').addEventListener('click', () => {
+      htStopAuto();
+      const list = HT_GUIDE_MODES[htState.mode];
+      htState.exIdx = (htState.exIdx + 1) % list[htState.patIdx].examples.length;
+      htState.stepIdx = 0;
+      htRenderStep(false);
+    });
+    document.getElementById('ht-btn-prev').addEventListener('click', () => {
+      htStopAuto();
+      if (htState.stepIdx > 0) { htState.stepIdx--; htRenderStep(false); }
+    });
+    document.getElementById('ht-btn-next').addEventListener('click', () => {
+      htStopAuto();
+      const ex = HT_GUIDE_MODES[htState.mode][htState.patIdx].examples[htState.exIdx];
+      if (htState.stepIdx < ex.steps.length - 1) { htState.stepIdx++; htRenderStep(true); }
+      else { htState.stepIdx = 0; htRenderStep(false); }
+    });
+    document.getElementById('ht-btn-auto').addEventListener('click', () => {
+      if (htState.autoTimer) htStopAuto(); else htStartAuto();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!elHowtoModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeHowtoModal(); }
+        else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('ht-btn-next').click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('ht-btn-prev').click(); }
+        return;
+      }
+      if (coach.active) {
+        if (e.key === 'Escape') { e.preventDefault(); exitCoachToPractice(); }
+        else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elCoachNext.click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); elCoachPrev.click(); }
+        return;
+      }
+      if (!elStart.classList.contains('hidden')) {
+        if (e.key === 'Enter') { e.preventDefault(); startGame(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.key === 'Enter' && Date.now() - state.clearedAt > 400) {
+          e.preventDefault();
+          startGame();
+        }
+        return;
+      }
+      if (state.isDemoPlaying) return;
+
+      const normKey = e.key.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      if (/^[0-9]$/.test(normKey)) {
+        e.preventDefault();
+        inputDigit(normKey);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        inputBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkAnswer();
+      }
+    });
+
+    loadStats();
+    if (new URLSearchParams(location.search).get('autostart') === '1') {
+      startGame();
+    }
+  })();
+  </script>
+</body>
+</html>

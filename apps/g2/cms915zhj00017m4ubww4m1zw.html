@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>くり上がりが 2回ある ひっ算</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 紙ふぶき演出 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- フォント: M PLUS Rounded 1c -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- プラットフォーム SDK -->
+    <script src="../../sdk.js"></script>
+    <script>
+    // アプリのメタデータ
+    const APP_SETTINGS = {
+      title: "くり上がりが 2回ある ひっ算",
+      description: "一の位からも 十の位からも くり上がる ひっ算だよ！くり上がりメモを つかって 計算しよう！",
+      grade: "小2",
+      subject: "算数",
+      unit: "たし算と ひき算の ひっ算(2)",
+tags: "計算ドリル,ランダム問題"
+    };
+
+    // ローカルテスト用フォールバック
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _start: Date.now(),
+        startTimer: function() { this._start = Date.now(); },
+        getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+        getStudentName: function() { return Promise.resolve("テストたろう"); },
+        getStudentGrade: function() { return Promise.resolve("小2"); },
+        getStats: function() {
+          try {
+            const hs = parseInt(localStorage.getItem('hissan_double_hs') || '0');
+            const cc = parseInt(localStorage.getItem('hissan_double_cc') || '0');
+            const tc = parseInt(localStorage.getItem('hissan_double_tc') || '0');
+            return Promise.resolve({ highScore: hs, clearCount: cc, todayClears: tc });
+          } catch(e) {
+            return Promise.resolve({ highScore: 0, clearCount: 0, todayClears: 0 });
+          }
+        },
+        saveStats: function(s) {},
+        reportScore: function(s) {},
+        reportClear: function(s, opt) {
+          console.log("[SDK] クリア報告:", s, opt);
+          try {
+            let hs = parseInt(localStorage.getItem('hissan_double_hs') || '0');
+            let cc = parseInt(localStorage.getItem('hissan_double_cc') || '0');
+            let tc = parseInt(localStorage.getItem('hissan_double_tc') || '0');
+            if (s > hs) localStorage.setItem('hissan_double_hs', s);
+            localStorage.setItem('hissan_double_cc', cc + 1);
+            localStorage.setItem('hissan_double_tc', tc + 1);
+          } catch(e){}
+        },
+        finishPlay: function() { console.log("[SDK] 終了"); },
+        log: function(m) { console.log("[SDK]", m); }
+      };
+    }
+    </script>
+
+    <style>
+        /* ▼▼▼ テーマ：ミント・キャンディ（爽やかミントグリーン＆ピーチピンク＆ネイビー） ▼▼▼ */
+        :root {
+            --c-bg-main: #E8F5E9;         /* 背景：ミントグリーン */
+            --c-primary: #00695C;         /* メイン：ディープミント */
+            --c-primary-light: #C8E6C9;   /* アクセント：ライトミント */
+            --c-accent-pink: #FF4081;     /* メモ・強調：ピーチピンク */
+            --c-accent-yellow: #FFD54F;   /* キャンディイエロー */
+            --c-text-main: #1A237E;       /* 文字色：ダークネイビー */
+            --c-border: #1B5E20;          /* 枠線色：ダークグリーン */
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--c-bg-main);
+            color: var(--c-text-main);
+            /* ミントドットパターン */
+            background-image: radial-gradient(#C8E6C9 25%, transparent 25%);
+            background-size: 24px 24px;
+        }
+
+        /* ネオ・ブルータリズム基本スタイル */
+        .neo-btn {
+            border: 3px solid var(--c-border);
+            box-shadow: 4px 4px 0px var(--c-border);
+            transition: all 0.1s ease;
+        }
+        .neo-btn:active {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px var(--c-border);
+        }
+
+        .btn-mint {
+            background-color: #26A69A;
+            color: #ffffff;
+        }
+
+        .btn-yellow {
+            background-color: var(--c-accent-yellow);
+            color: var(--c-text-main);
+        }
+
+        .btn-pink {
+            background-color: var(--c-accent-pink);
+            color: #ffffff;
+        }
+
+        /* 入力マス */
+        .box-input {
+            border: 3px solid var(--c-border);
+            box-shadow: 3px 3px 0px var(--c-border);
+            transition: all 0.15s ease;
+            background-color: #FAFAFA;
+        }
+        .box-active {
+            border-color: var(--c-primary) !important;
+            background-color: #E8F5E9 !important;
+            box-shadow: 0 0 0 3px var(--c-primary), 3px 3px 0px var(--c-border) !important;
+        }
+
+        /* 繰り上がりメモ専用マス */
+        .box-carry {
+            border: 2px dashed var(--c-accent-pink);
+            background-color: #FFF0F5;
+            color: var(--c-accent-pink);
+            border-radius: 8px;
+            transition: all 0.15s ease;
+        }
+        .box-carry-active {
+            border-color: var(--c-accent-pink) !important;
+            border-style: dashed !important;
+            background-color: #F8BBD0 !important;
+            box-shadow: 0 0 0 3px rgba(255, 64, 129, 0.3) !important;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop-in 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-[100svh] overflow-hidden flex flex-col justify-center items-center p-3 select-none">
+
+    <!-- アプリメインカード -->
+    <div class="w-full max-w-md h-[95svh] flex flex-col justify-between relative bg-white rounded-3xl p-4 sm:p-5 border-4 border-[var(--c-border)] shadow-[6px_6px_0px_var(--c-border)] overflow-hidden">
+
+        <!-- ================= ① スタート画面 ================= -->
+        <div id="screen-start" class="h-full flex flex-col justify-between items-center text-center py-1">
+            <div class="w-full">
+                <h1 id="app-unit" class="text-xs font-bold text-[var(--c-primary)] bg-[var(--c-primary-light)] border-2 border-[var(--c-border)] rounded-full py-1 px-3 inline-block mb-1">
+                    ８ たし算と ひき算の ひっ算(2)
+                </h1>
+                <h2 id="app-subunit" class="text-xl sm:text-2xl font-black text-[var(--c-primary)] mt-0.5">
+                    くり上がりが 2回ある ひっ算
+                </h2>
+            </div>
+
+            <!-- 例題筆算エリア -->
+            <div class="my-0.5 p-2 bg-[#E8F5E9] rounded-2xl border-3 border-[var(--c-border)] shadow-[3px_3px_0px_var(--c-border)] w-full max-w-[200px] mx-auto flex flex-col items-center justify-center">
+                <div class="grid grid-cols-3 gap-x-1 gap-y-0.5 text-2xl font-bold text-[var(--c-text-main)] text-center items-center w-full max-w-[140px]">
+                    <!-- 繰り上がりメモ -->
+                    <div></div>
+                    <div class="flex items-center justify-center">
+                        <span class="text-xs text-[var(--c-accent-pink)] border-2 border-dashed border-[var(--c-accent-pink)] bg-white rounded-md w-5 h-5 flex items-center justify-center font-bold">1</span>
+                    </div>
+                    <div></div>
+
+                    <!-- 1行目 -->
+                    <div></div>
+                    <div>6</div>
+                    <div>5</div>
+
+                    <!-- 2行目 -->
+                    <div class="text-lg text-[var(--c-primary)] font-black">＋</div>
+                    <div>7</div>
+                    <div>8</div>
+
+                    <!-- 横線 -->
+                    <div class="col-span-3 border-b-4 border-[var(--c-border)] w-full my-0.5"></div>
+
+                    <!-- 答え -->
+                    <div class="font-black text-[var(--c-primary)]">1</div>
+                    <div class="font-black text-[var(--c-primary)]">4</div>
+                    <div class="font-black text-[var(--c-primary)]">3</div>
+                </div>
+            </div>
+
+            <!-- メモ入力順序の選択トグルボタン -->
+            <div class="w-full bg-[#E8F5E9] p-2 rounded-2xl border-3 border-[var(--c-border)] shadow-[3px_3px_0px_var(--c-border)]">
+                <div class="text-[11px] font-black text-[var(--c-primary)] mb-1">くり上がりメモを かく じゅんばん</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                    <button id="btn-order-first" class="py-1.5 px-1 rounded-xl transition-all cursor-pointer">
+                        ① さきに かく
+                    </button>
+                    <button id="btn-order-after" class="py-1.5 px-1 rounded-xl transition-all cursor-pointer">
+                        ② あとで かく
+                    </button>
+                </div>
+            </div>
+
+            <!-- プラットフォーム記録表示 -->
+            <div class="w-full bg-[#E8F5E9] rounded-2xl p-2.5 border-3 border-[var(--c-border)] shadow-[3px_3px_0px_var(--c-border)] text-left">
+                <div class="text-xs font-black text-[var(--c-primary)] border-b-2 border-[var(--c-border)] pb-1 mb-1.5">🍬 これまでの きろく</div>
+                <div class="grid grid-cols-3 gap-1.5 text-center">
+                    <div class="bg-white p-1.5 rounded-xl border-2 border-[var(--c-border)] shadow-[2px_2px_0px_var(--c-border)]">
+                        <div class="text-[10px] font-bold text-gray-500">さいこうてん</div>
+                        <div class="text-base font-black text-[var(--c-primary)]"><span id="stat-highscore">0</span><span class="text-xs">てん</span></div>
+                    </div>
+                    <div class="bg-white p-1.5 rounded-xl border-2 border-[var(--c-border)] shadow-[2px_2px_0px_var(--c-border)]">
+                        <div class="text-[10px] font-bold text-gray-500">ごうけいクリア</div>
+                        <div class="text-base font-black text-teal-700"><span id="stat-total">0</span><span class="text-xs">かい</span></div>
+                    </div>
+                    <div class="bg-white p-1.5 rounded-xl border-2 border-[var(--c-border)] shadow-[2px_2px_0px_var(--c-border)]">
+                        <div class="text-[10px] font-bold text-gray-500">きょうのクリア</div>
+                        <div class="text-base font-black text-pink-600"><span id="stat-today">0</span><span class="text-xs">かい</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- スタートボタン -->
+            <button id="btn-start" class="w-full py-3 text-2xl font-black neo-btn btn-yellow rounded-full cursor-pointer">
+                スタート！
+            </button>
+        </div>
+
+        <!-- ================= ② 問題・ゲーム画面 ================= -->
+        <div id="screen-game" class="h-full flex flex-col justify-between items-center hidden relative">
+            <!-- 進捗バー＆問題数 -->
+            <div class="w-full">
+                <div class="flex justify-between items-center mb-1 px-1">
+                    <span id="question-number" class="text-sm font-black text-[var(--c-primary)]">だい 1 もん</span>
+                    <span id="question-progress-text" class="text-xs font-bold text-gray-600">1 / 6</span>
+                </div>
+                <!-- ゲージ型プログレスバー -->
+                <div class="w-full h-3.5 bg-gray-100 rounded-full border-2 border-[var(--c-border)] overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-[#26A69A] transition-all duration-300 rounded-full" style="width: 16.6%;"></div>
+                </div>
+            </div>
+
+            <!-- 筆算問題表示エリア -->
+            <div class="w-full my-auto flex justify-center py-1">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border-3 border-[var(--c-border)] shadow-[4px_4px_0px_var(--c-border)] w-full max-w-[270px] flex flex-col items-center justify-center relative">
+                    <!-- 問題番号バッジ -->
+                    <div class="absolute -top-3 -left-3 bg-[var(--c-accent-pink)] text-white w-8 h-8 rounded-full flex items-center justify-center font-black shadow border-2 border-[var(--c-border)]">
+                        <span id="badge-q-num">1</span>
+                    </div>
+
+                    <!-- 筆算グリッド -->
+                    <div class="grid grid-cols-3 gap-x-1 sm:gap-x-2 gap-y-1 text-4xl sm:text-5xl font-bold text-[var(--c-text-main)] text-center items-center w-full">
+                        <!-- 0行目: 十の位のくり上がりメモ欄（角丸点線□） -->
+                        <div></div>
+                        <div id="box-carry" class="h-8 w-8 sm:h-9 sm:w-9 mx-auto box-carry flex items-center justify-center cursor-pointer">
+                            <span id="val-carry" class="w-full h-full flex items-center justify-center text-xl font-bold leading-none"></span>
+                        </div>
+                        <div></div>
+
+                        <!-- 1行目: 上の数 -->
+                        <div id="num-a-hundreds" class="h-10 flex items-center justify-center"></div>
+                        <div id="num-a-tens" class="h-10 flex items-center justify-center">6</div>
+                        <div id="num-a-ones" class="h-10 flex items-center justify-center">5</div>
+
+                        <!-- 2行目: 演算子・下の数 -->
+                        <div class="h-10 flex items-center justify-center text-3xl text-[var(--c-primary)] font-black">＋</div>
+                        <div id="num-b-tens" class="h-10 flex items-center justify-center">7</div>
+                        <div id="num-b-ones" class="h-10 flex items-center justify-center">8</div>
+
+                        <!-- 筆算の横線 -->
+                        <div class="col-span-3 border-b-4 border-[var(--c-border)] w-full my-1"></div>
+
+                        <!-- 3行目: 答え入力マス（百の位・十の位・一の位） -->
+                        <!-- 百の位入力マス -->
+                        <div id="box-hundreds" class="h-15 sm:h-16 box-input rounded-xl flex items-center justify-center text-[var(--c-primary)] cursor-pointer">
+                            <span id="val-hundreds" class="w-full h-full flex items-center justify-center text-4xl sm:text-5xl font-black leading-none"></span>
+                        </div>
+                        <!-- 十の位入力マス -->
+                        <div id="box-tens" class="h-15 sm:h-16 box-input rounded-xl flex items-center justify-center text-[var(--c-primary)] cursor-pointer">
+                            <span id="val-tens" class="w-full h-full flex items-center justify-center text-4xl sm:text-5xl font-black leading-none"></span>
+                        </div>
+                        <!-- 一の位入力マス -->
+                        <div id="box-ones" class="h-15 sm:h-16 box-input rounded-xl flex items-center justify-center text-[var(--c-primary)] cursor-pointer">
+                            <span id="val-ones" class="w-full h-full flex items-center justify-center text-4xl sm:text-5xl font-black leading-none"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- オンスクリーンテンキー -->
+            <div class="w-full bg-[#E8F5E9] rounded-2xl p-2 sm:p-2.5 border-3 border-[var(--c-border)] shadow-[3px_3px_0px_var(--c-border)]">
+                <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="1">1</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="2">2</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="3">3</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="4">4</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="5">5</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="6">6</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="7">7</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="8">8</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="9">9</button>
+                    <button id="btn-delete" class="bg-rose-100 active:bg-rose-200 py-2 sm:py-2.5 text-sm font-black text-rose-700 neo-btn rounded-xl">けす</button>
+                    <button class="btn-key bg-white active:bg-teal-100 py-2 sm:py-2.5 text-2xl font-black text-[var(--c-text-main)] neo-btn rounded-xl" data-key="0">0</button>
+                    <button id="btn-submit" class="neo-btn btn-yellow py-2 sm:py-2.5 text-base font-black rounded-xl">OK</button>
+                </div>
+            </div>
+
+            <!-- 正誤フィードバック用オーバーレイ -->
+            <div id="feedback-overlay" class="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center hidden">
+                <div id="feedback-mark" class="text-8xl mb-2 animate-pop">⭕️</div>
+                <div id="feedback-text" class="text-2xl font-black text-[var(--c-text-main)]">せいかい！</div>
+                <div id="feedback-subtext" class="text-base font-bold text-gray-700 mt-2"></div>
+            </div>
+        </div>
+
+        <!-- ================= ③ 結果画面 ================= -->
+        <div id="screen-result" class="h-full flex flex-col justify-between items-center text-center py-2 hidden">
+            <div class="w-full">
+                <h2 class="text-2xl font-black text-[var(--c-primary)]">けっかはっぴょう</h2>
+                <div id="result-stars" class="text-4xl my-1">⭐⭐⭐</div>
+            </div>
+
+            <!-- 結果表示カード -->
+            <div class="w-full bg-[#E8F5E9] rounded-3xl p-4 my-auto flex flex-col items-center gap-3 border-3 border-[var(--c-border)] shadow-[4px_4px_0px_var(--c-border)]">
+                <div>
+                    <div class="text-xs font-bold text-gray-600">あなたの スコア</div>
+                    <div class="text-5xl font-black text-[var(--c-primary)]"><span id="result-score">100</span><span class="text-2xl">てん</span></div>
+                </div>
+                
+                <div class="w-full bg-white p-3 rounded-2xl border-2 border-[var(--c-border)] shadow-[2px_2px_0px_var(--c-border)] flex justify-around items-center">
+                    <div>
+                        <div class="text-[10px] font-bold text-gray-500">かかった じかん</div>
+                        <div class="text-lg font-black text-[var(--c-text-main)]"><span id="result-time">0</span> びょう</div>
+                    </div>
+                    <div class="h-8 border-r-2 border-gray-300"></div>
+                    <div>
+                        <div class="text-[10px] font-bold text-gray-500">せいかいすう</div>
+                        <div class="text-lg font-black text-[var(--c-text-main)]"><span id="result-correct">6</span> / 6 もん</div>
+                    </div>
+                </div>
+
+                <div id="result-message" class="text-base font-black text-[var(--c-text-main)]">
+                    すばらしい！ かんぺきだね！
+                </div>
+            </div>
+
+            <!-- ボタン領域 -->
+            <div class="w-full flex flex-col gap-2">
+                <button id="btn-retry" class="w-full py-3 text-xl font-black neo-btn btn-mint rounded-full cursor-pointer">
+                    もういちど
+                </button>
+                <button id="btn-finish" class="w-full py-2 text-sm font-black text-gray-600 bg-gray-100 hover:bg-gray-200 neo-btn rounded-full cursor-pointer">
+                    おわる
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= スクリプト ================= -->
+    <script>
+    (function() {
+        const TOTAL_QUESTIONS = 6;
+        let problems = [];
+        let currentIdx = 0;
+        let activePos = 'carry'; // 'carry', 'ones', 'hundreds', 'tens'
+        let carryOrder = 'first'; // 'first' (さきに) または 'after' (あとで)
+        let userInputs = { carry: '', hundreds: '', tens: '', ones: '' };
+        let missCount = 0;
+        let isProcessing = false;
+
+        const screens = {
+            start: document.getElementById('screen-start'),
+            game: document.getElementById('screen-game'),
+            result: document.getElementById('screen-result')
+        };
+
+        function initApp() {
+            // ローカルストレージからメモ順序設定を復元
+            try {
+                const savedOrder = localStorage.getItem('hissan_double_carry_order');
+                if (savedOrder === 'first' || savedOrder === 'after') {
+                    carryOrder = savedOrder;
+                }
+            } catch(e) {}
+
+            updateOrderUI();
+
+            document.getElementById('btn-order-first').onclick = () => setCarryOrder('first');
+            document.getElementById('btn-order-after').onclick = () => setCarryOrder('after');
+
+            document.getElementById('btn-start').onclick = startGame;
+            document.getElementById('btn-retry').onclick = startGame;
+            document.getElementById('btn-finish').onclick = () => LearningApp.finishPlay();
+            document.getElementById('btn-delete').onclick = handleDelete;
+            document.getElementById('btn-submit').onclick = handleSubmit;
+
+            document.getElementById('box-carry').onclick = () => setActivePosition('carry');
+            document.getElementById('box-ones').onclick = () => setActivePosition('ones');
+            document.getElementById('box-hundreds').onclick = () => setActivePosition('hundreds');
+            document.getElementById('box-tens').onclick = () => setActivePosition('tens');
+
+            document.querySelectorAll('.btn-key').forEach(btn => {
+                btn.onclick = () => handleNumberInput(btn.dataset.key);
+            });
+
+            window.addEventListener('keydown', handlePhysicalKeyDown);
+            refreshStats();
+            showScreen('start');
+        }
+
+        function setCarryOrder(order) {
+            carryOrder = order;
+            try {
+                localStorage.setItem('hissan_double_carry_order', order);
+            } catch(e) {}
+            updateOrderUI();
+        }
+
+        function updateOrderUI() {
+            const btnFirst = document.getElementById('btn-order-first');
+            const btnAfter = document.getElementById('btn-order-after');
+
+            if (carryOrder === 'first') {
+                btnFirst.className = "py-1.5 px-1 rounded-xl font-black bg-[var(--c-accent-pink)] text-white shadow-sm border-2 border-[var(--c-border)]";
+                btnAfter.className = "py-1.5 px-1 rounded-xl font-bold bg-white text-[var(--c-text-main)] border-2 border-[var(--c-border)] hover:bg-teal-50";
+            } else {
+                btnFirst.className = "py-1.5 px-1 rounded-xl font-bold bg-white text-[var(--c-text-main)] border-2 border-[var(--c-border)] hover:bg-teal-50";
+                btnAfter.className = "py-1.5 px-1 rounded-xl font-black bg-[var(--c-accent-pink)] text-white shadow-sm border-2 border-[var(--c-border)]";
+            }
+        }
+
+        function refreshStats() {
+            LearningApp.getStats().then(stats => {
+                if (stats) {
+                    document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+                    document.getElementById('stat-total').textContent = stats.clearCount || 0;
+                    document.getElementById('stat-today').textContent = stats.todayClears || 0;
+                }
+            });
+        }
+
+        function showScreen(name) {
+            Object.keys(screens).forEach(key => screens[key].classList.add('hidden'));
+            screens[name].classList.remove('hidden');
+        }
+
+        // 2回くり上がる問題をランダム生成（教科書△7・△8対応）
+        function generateProblems(count) {
+            const list = [];
+            let guard = 0;
+            while (list.length < count && guard < 5000) {
+                guard++;
+                
+                // 出題タイプのバリエーション
+                // 0,1: 標準的な2回くり上がり
+                // 2,3: 十の位の答えが「0」になるタイプ（例: 48+57=105）
+                // 4,5: 2けた＋1けた／1けた＋2けた（例: 97+5=102, 2+99=101）
+                const type = list.length % 3;
+
+                let a, b;
+                if (type === 0) { // 標準
+                    const a_ones = Math.floor(Math.random() * 5) + 5; // 5〜9
+                    const b_ones = Math.floor(Math.random() * (9 - (10 - a_ones) + 1)) + (10 - a_ones); // 和>=10
+                    
+                    const a_tens = Math.floor(Math.random() * 5) + 3; // 3〜7
+                    // 1 + a_tens + b_tens >= 11
+                    const b_tens = Math.floor(Math.random() * (9 - (10 - a_tens) + 1)) + (10 - a_tens);
+                    
+                    a = a_tens * 10 + a_ones;
+                    b = b_tens * 10 + b_ones;
+                    if (a + b < 111) continue;
+                } else if (type === 1) { // 十の位が0になるタイプ (1 + a_tens + b_tens = 10)
+                    const a_ones = Math.floor(Math.random() * 5) + 5;
+                    const b_ones = Math.floor(Math.random() * (9 - (10 - a_ones) + 1)) + (10 - a_ones);
+                    
+                    const a_tens = Math.floor(Math.random() * 8) + 1; // 1〜8
+                    const b_tens = 9 - a_tens; // 1 + a_tens + b_tens = 10
+                    
+                    a = a_tens * 10 + a_ones;
+                    b = b_tens * 10 + b_ones;
+                } else { // 桁違い (2けた+1けた または 1けた+2けた)
+                    const isAOneDigit = Math.random() < 0.5;
+                    const a_ones = Math.floor(Math.random() * 5) + 5;
+                    const b_ones = Math.floor(Math.random() * (9 - (10 - a_ones) + 1)) + (10 - a_ones);
+
+                    if (isAOneDigit) {
+                        a = a_ones;
+                        b = 90 + b_ones; // 90台で十の位繰り上がり確定
+                    } else {
+                        a = 90 + a_ones;
+                        b = b_ones;
+                    }
+                }
+
+                const ans = a + b;
+                if (ans < 100 || ans >= 200) continue;
+
+                const a_tens_val = Math.floor((a % 100) / 10);
+                const b_tens_val = Math.floor((b % 100) / 10);
+
+                list.push({
+                    a, b,
+                    a_ones: a % 10,
+                    a_tens: a_tens_val === 0 ? '' : a_tens_val,
+                    b_ones: b % 10,
+                    b_tens: b_tens_val === 0 ? '' : b_tens_val,
+                    ans_carry: 1,
+                    ans_ones: ans % 10,
+                    ans_tens: Math.floor((ans % 100) / 10),
+                    ans_hundreds: Math.floor(ans / 100),
+                    ans
+                });
+            }
+            return list;
+        }
+
+        function startGame() {
+            problems = generateProblems(TOTAL_QUESTIONS);
+            currentIdx = 0;
+            missCount = 0;
+            isProcessing = false;
+
+            LearningApp.startTimer();
+            renderQuestion();
+            showScreen('game');
+        }
+
+        function renderQuestion() {
+            const p = problems[currentIdx];
+            document.getElementById('question-number').textContent = `だい ${currentIdx + 1} もん`;
+            document.getElementById('badge-q-num').textContent = currentIdx + 1;
+            document.getElementById('question-progress-text').textContent = `${currentIdx + 1} / ${TOTAL_QUESTIONS}`;
+            
+            const pct = ((currentIdx + 1) / TOTAL_QUESTIONS) * 100;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('num-a-tens').textContent = p.a_tens;
+            document.getElementById('num-a-ones').textContent = p.a_ones;
+            document.getElementById('num-b-tens').textContent = p.b_tens;
+            document.getElementById('num-b-ones').textContent = p.b_ones;
+
+            userInputs = { carry: '', hundreds: '', tens: '', ones: '' };
+            updateInputDisplay();
+
+            // 設定に応じた初期フォーカス位置
+            setActivePosition(carryOrder === 'first' ? 'carry' : 'ones');
+        }
+
+        function setActivePosition(pos) {
+            activePos = pos;
+            const boxCarry = document.getElementById('box-carry');
+            const boxHundreds = document.getElementById('box-hundreds');
+            const boxTens = document.getElementById('box-tens');
+            const boxOnes = document.getElementById('box-ones');
+
+            boxCarry.classList.remove('box-carry-active');
+            boxHundreds.classList.remove('box-active');
+            boxTens.classList.remove('box-active');
+            boxOnes.classList.remove('box-active');
+
+            if (pos === 'carry') {
+                boxCarry.classList.add('box-carry-active');
+            } else if (pos === 'hundreds') {
+                boxHundreds.classList.add('box-active');
+            } else if (pos === 'tens') {
+                boxTens.classList.add('box-active');
+            } else if (pos === 'ones') {
+                boxOnes.classList.add('box-active');
+            }
+        }
+
+        function updateInputDisplay() {
+            document.getElementById('val-carry').textContent = userInputs.carry;
+            document.getElementById('val-hundreds').textContent = userInputs.hundreds;
+            document.getElementById('val-tens').textContent = userInputs.tens;
+            document.getElementById('val-ones').textContent = userInputs.ones;
+        }
+
+        function handleNumberInput(numStr) {
+            if (isProcessing) return;
+            const cleanNum = numStr.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+
+            userInputs[activePos] = cleanNum;
+            updateInputDisplay();
+
+            // 設定に応じた入力後の自動フォーカス移動
+            if (carryOrder === 'first') {
+                // さきにメモ： carry -> ones -> hundreds -> tens
+                if (activePos === 'carry') setActivePosition('ones');
+                else if (activePos === 'ones') setActivePosition('hundreds');
+                else if (activePos === 'hundreds') setActivePosition('tens');
+            } else {
+                // あとでメモ： ones -> carry -> hundreds -> tens
+                if (activePos === 'ones') setActivePosition('carry');
+                else if (activePos === 'carry') setActivePosition('hundreds');
+                else if (activePos === 'hundreds') setActivePosition('tens');
+            }
+        }
+
+        function handleDelete() {
+            if (isProcessing) return;
+
+            if (userInputs[activePos] !== '') {
+                userInputs[activePos] = '';
+            } else {
+                // 設定に応じた削除時の戻り順序
+                if (carryOrder === 'first') {
+                    if (activePos === 'tens') setActivePosition('hundreds');
+                    else if (activePos === 'hundreds') setActivePosition('ones');
+                    else if (activePos === 'ones') setActivePosition('carry');
+                } else {
+                    if (activePos === 'tens') setActivePosition('hundreds');
+                    else if (activePos === 'hundreds') setActivePosition('carry');
+                    else if (activePos === 'carry') setActivePosition('ones');
+                }
+            }
+            updateInputDisplay();
+        }
+
+        function handleSubmit() {
+            if (isProcessing) return;
+
+            // 未入力マスのチェックと設定順に応じた戻り位置
+            if (carryOrder === 'first') {
+                if (userInputs.carry === '') { setActivePosition('carry'); return; }
+                if (userInputs.ones === '') { setActivePosition('ones'); return; }
+                if (userInputs.hundreds === '') { setActivePosition('hundreds'); return; }
+                if (userInputs.tens === '') { setActivePosition('tens'); return; }
+            } else {
+                if (userInputs.ones === '') { setActivePosition('ones'); return; }
+                if (userInputs.carry === '') { setActivePosition('carry'); return; }
+                if (userInputs.hundreds === '') { setActivePosition('hundreds'); return; }
+                if (userInputs.tens === '') { setActivePosition('tens'); return; }
+            }
+
+            isProcessing = true;
+            const p = problems[currentIdx];
+
+            const isCorrect = (parseInt(userInputs.carry) === p.ans_carry) &&
+                              (parseInt(userInputs.ones) === p.ans_ones) &&
+                              (parseInt(userInputs.tens) === p.ans_tens) &&
+                              (parseInt(userInputs.hundreds) === p.ans_hundreds);
+
+            showFeedback(isCorrect, p);
+        }
+
+        function handlePhysicalKeyDown(e) {
+            if (!screens.start.classList.contains('hidden')) {
+                if (e.key === 'Enter') startGame();
+                return;
+            }
+            if (!screens.result.classList.contains('hidden')) {
+                if (e.key === 'Enter') startGame();
+                return;
+            }
+            if (!screens.game.classList.contains('hidden')) {
+                if (e.key >= '0' && e.key <= '9') handleNumberInput(e.key);
+                else if (e.key === 'Backspace') handleDelete();
+                else if (e.key === 'Enter') handleSubmit();
+            }
+        }
+
+        function showFeedback(isCorrect, p) {
+            const overlay = document.getElementById('feedback-overlay');
+            const mark = document.getElementById('feedback-mark');
+            const text = document.getElementById('feedback-text');
+            const subtext = document.getElementById('feedback-subtext');
+
+            if (isCorrect) {
+                mark.textContent = '⭕️';
+                text.textContent = 'せいかい！';
+                text.style.color = 'var(--c-primary)';
+                subtext.textContent = '';
+            } else {
+                missCount++;
+                mark.textContent = '❌';
+                text.textContent = 'ざんねん！';
+                text.style.color = '#E53935';
+                subtext.textContent = `くり上がりメモは 1、こたえは ${p.ans} だよ`;
+            }
+
+            overlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                isProcessing = false;
+                currentIdx++;
+                if (currentIdx < TOTAL_QUESTIONS) {
+                    renderQuestion();
+                } else {
+                    finishGame();
+                }
+            }, isCorrect ? 600 : 1600);
+        }
+
+        function finishGame() {
+            const elapsed = LearningApp.getElapsedSeconds();
+            const correctCount = TOTAL_QUESTIONS - missCount;
+            let score = Math.round((correctCount / TOTAL_QUESTIONS) * 100);
+
+            if (missCount === 0 && elapsed <= 50) {
+                score += Math.max(1, 50 - elapsed);
+            }
+
+            const isPerfect = (missCount === 0);
+
+            LearningApp.reportClear(score, {
+                isPerfect: isPerfect,
+                missCount: missCount
+            });
+
+            document.getElementById('result-score').textContent = score;
+            document.getElementById('result-time').textContent = elapsed;
+            document.getElementById('result-correct').textContent = Math.max(0, correctCount);
+
+            const starsEl = document.getElementById('result-stars');
+            const msgEl = document.getElementById('result-message');
+
+            if (score >= 100) {
+                starsEl.textContent = '⭐⭐⭐';
+                msgEl.textContent = 'すばらしい！ かんぺきだね！';
+                confetti({
+                    particleCount: 120,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#26A69A', '#FFD54F', '#FF4081']
+                });
+            } else if (score >= 80) {
+                starsEl.textContent = '⭐⭐☆';
+                msgEl.textContent = 'すごい！ あとすこしで かんぺき！';
+            } else {
+                starsEl.textContent = '⭐☆☆';
+                msgEl.textContent = 'もう一度 ちょうせんしてみよう！';
+            }
+
+            refreshStats();
+            showScreen('result');
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>

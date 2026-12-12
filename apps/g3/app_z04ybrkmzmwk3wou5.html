@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>わり算のしくみと2つの分け方</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "わり算のしくみと2つの分け方",
+      description: "1人分の数をもとめるわり算と、分けられる人数をもとめるわり算の2つの分け方を図でくらべて、わる数のだんの九九で答えをみつけるしくみを学ぼう！（上p.19〜25）",
+      grade: "小3",
+      subject: "算数",
+      unit: "わり算",
+      subUnit: "1人分の数・分けられる人数・2つの分け方（上p.19〜25）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林上p19-25"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F0FDF4;
+      --bg-card: #FFFFFF;
+      --primary: #0284C7;
+      --primary-dark: #0369A1;
+      --primary-light: #E0F2FE;
+      --accent: #D97706;
+      --accent-dark: #B45309;
+      --accent-light: #FEF3C7;
+      --success: #16A34A;
+      --success-light: #DCFCE7;
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --border-color: #BAE6FD;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 12px;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      padding: 8px 14px;
+      border-radius: 16px;
+      border: 2.5px solid var(--border-color);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.08);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grade-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-page {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1.5px solid #7DD3FC;
+      font-weight: 900;
+      font-size: 0.8rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .app-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .p-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      border: 2px solid #94A3B8;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .p-dot.active {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      transform: scale(1.2);
+    }
+    .p-dot.done {
+      background: var(--success);
+      border-color: #15803D;
+    }
+
+    .btn-header {
+      background: #F8FAFC;
+      border: 2px solid #CBD5E1;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-header:hover {
+      background: #E2E8F0;
+      color: var(--text-main);
+    }
+
+    /* Start Screen */
+    .start-screen {
+      background: var(--bg-card);
+      border-radius: 22px;
+      border: 3px solid var(--border-color);
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.1);
+      margin-top: 6px;
+    }
+
+    .start-icon {
+      font-size: 2.8rem;
+      margin-bottom: 4px;
+    }
+
+    .start-title {
+      font-size: 1.48rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+
+    .start-sub {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+    .stat-badge strong {
+      color: var(--primary-dark);
+    }
+
+    .start-points {
+      max-width: 700px;
+      margin: 0 auto 18px;
+      text-align: left;
+      background: #F8FAFC;
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.93rem;
+      font-weight: 700;
+    }
+
+    .start-points div::before {
+      content: "🍓 ";
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #0284C7 0%, #0369A1 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.18rem;
+      font-weight: 900;
+      padding: 12px 38px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #075985, 0 8px 16px rgba(2, 132, 199, 0.25);
+      transition: transform 0.1s;
+    }
+    .btn-start:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #075985;
+    }
+
+    /* Main Card */
+    .main-card {
+      background: var(--bg-card);
+      border-radius: 20px;
+      border: 3px solid var(--border-color);
+      padding: 12px 16px;
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.08);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .problem-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(90deg, #E0F2FE 0%, #F0F9FF 100%);
+      border: 2px solid #7DD3FC;
+      padding: 7px 12px;
+      border-radius: 13px;
+    }
+
+    .q-badge {
+      background: var(--primary-dark);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.85rem;
+      padding: 3px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .q-text {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 0.98fr 1.02fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .workspace.single-col {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 840px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .visual-panel, .work-panel {
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .work-panel {
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      padding: 3px 12px;
+      border-radius: 999px;
+      align-self: center;
+      text-align: center;
+    }
+
+    .svg-box {
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 250px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Interactive Drag & Drop Stage */
+    .manip-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      user-select: none;
+      touch-action: none;
+    }
+    .manip-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #F0F9FF;
+      border: 1.5px solid #BAE6FD;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0369A1;
+      flex-wrap: wrap;
+    }
+    .manip-toolbar.done {
+      background: #DCFCE7;
+      border-color: #86EFAC;
+      color: #14532D;
+    }
+    .manip-btns {
+      display: flex;
+      gap: 5px;
+    }
+    .manip-btn {
+      background: #FFFFFF;
+      border: 1.5px solid #7DD3FC;
+      color: #0369A1;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 1px 0 #BAE6FD;
+      white-space: nowrap;
+    }
+    .manip-btn:hover {
+      background: #E0F2FE;
+    }
+    .manip-btn:active {
+      transform: translateY(1px);
+    }
+
+    .source-tray {
+      min-height: 54px;
+      background: #FFFBEB;
+      border: 2px dashed #F59E0B;
+      border-radius: 11px;
+      padding: 5px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .source-tray.empty-tray {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+      min-height: 36px;
+    }
+    .source-empty-msg {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #16A34A;
+    }
+
+    .drag-token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 6px;
+      background: #FFFFFF;
+      border: 2px solid #F59E0B;
+      border-radius: 999px;
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: grab;
+      box-shadow: 0 2px 0 rgba(217, 119, 6, 0.28);
+      transition: transform 0.1s, box-shadow 0.1s;
+      touch-action: none;
+    }
+    .drag-token:hover {
+      transform: scale(1.08);
+    }
+    .drag-token:active {
+      cursor: grabbing;
+    }
+    .drag-token.bundle-token {
+      background: #FEF3C7;
+      border-color: #D97706;
+      padding: 0 8px;
+      font-size: 0.98rem;
+    }
+    .drag-token.dragging-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.16);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0.95;
+    }
+
+    .plates-row {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+    }
+    .plate-drop {
+      background: #FFFFFF;
+      border: 2.5px solid #CBD5E1;
+      border-radius: 13px;
+      padding: 5px 5px 6px;
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .plate-drop.hover-target {
+      border-color: #0284C7;
+      background: #E0F2FE;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+    }
+    .plate-drop.plate-ok {
+      border-color: #16A34A;
+      background: #F0FDF4;
+    }
+    .plate-head {
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: #92400E;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .plate-drop.plate-ok .plate-head {
+      background: #DCFCE7;
+      color: #14532D;
+      border-color: #86EFAC;
+    }
+    .plate-items {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      min-height: 46px;
+      padding: 3px 2px;
+    }
+    .plate-items .drag-token {
+      min-width: 28px;
+      height: 28px;
+      font-size: 0.98rem;
+      padding: 0 4px;
+    }
+    .plate-count {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #0369A1;
+    }
+    .plate-drop.plate-ok .plate-count {
+      color: #15803D;
+    }
+
+    .blackboard-bar {
+      background: #1E3A2F;
+      border: 2px solid #0F172A;
+      border-radius: 10px;
+      padding: 5px 10px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-weight: 900;
+      font-size: 0.88rem;
+    }
+    .bb-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.2;
+    }
+    .bb-num {
+      font-size: 1rem;
+    }
+    .bb-lbl {
+      font-size: 0.68rem;
+      color: #A7F3D0;
+    }
+
+    .hint-caption {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      background: #FFFBEB;
+      border: 1.5px solid #FDE68A;
+      border-radius: 10px;
+      padding: 6px 10px;
+      text-align: center;
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .compare-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .compare-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+    .compare-col-card {
+      background: #FFFFFF;
+      border: 2.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .compare-col-card.col-left {
+      border-color: #F59E0B;
+      background: #FFFBEB;
+    }
+    .compare-col-card.col-right {
+      border-color: #0284C7;
+      background: #F0F9FF;
+    }
+    .compare-col-card.correct-step {
+      background: #F0FDF4;
+      border-color: #86EFAC;
+    }
+    .compare-col-card.wrong-step {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+    }
+    .compare-story {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #1E293B;
+      background: #FFFFFF;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 7px 10px;
+      line-height: 1.45;
+    }
+    .compare-formula-tag {
+      font-size: 0.84rem;
+      font-weight: 900;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      border: 1.5px dashed #94A3B8;
+      color: #334155;
+    }
+
+    .step-card {
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .step-card.correct-step {
+      background: #F0FDF4;
+      border-color: #86EFAC;
+    }
+    .step-card.wrong-step {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+    }
+
+    .step-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .step-badge {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .step-card.correct-step .step-badge {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .step-row.one-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 5px;
+      padding-left: 4px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      line-height: 1.5;
+    }
+    .step-row.one-line > span {
+      white-space: nowrap;
+    }
+
+    .slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 50px;
+      height: 36px;
+      padding: 0 8px;
+      background: #FFFFFF;
+      border: 2.5px solid #94A3B8;
+      border-radius: 9px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .slot.empty {
+      color: #CBD5E1;
+    }
+    .slot.active {
+      border-color: var(--primary);
+      background: #E0F2FE;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+      transform: scale(1.04);
+    }
+    .slot.correct {
+      border-color: var(--success);
+      background: var(--success-light);
+      color: #14532D;
+      cursor: default;
+    }
+    .slot.wrong {
+      border-color: var(--danger);
+      background: var(--danger-light);
+      color: #7F1D1D;
+    }
+
+    /* Compact 2-row Number Bar */
+    .keypad-panel {
+      background: #F1F5F9;
+      border-radius: 12px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+
+    .key-btn {
+      height: 38px;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      transition: transform 0.08s;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .key-btn.key-sub {
+      background: #E2E8F0;
+      font-size: 0.84rem;
+      color: #334155;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .feedback-box {
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 10px;
+      display: none;
+      flex: 1;
+    }
+    .feedback-box.ok {
+      display: block;
+      background: var(--success-light);
+      color: #14532D;
+      border: 2px solid #86EFAC;
+    }
+    .feedback-box.ng {
+      display: block;
+      background: var(--danger-light);
+      color: #7F1D1D;
+      border: 2px solid #FCA5A5;
+    }
+
+    .btn-check {
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 900;
+      padding: 9px 22px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #92400E;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .btn-check:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #92400E;
+    }
+
+    .btn-next {
+      background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 900;
+      padding: 9px 22px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #14532D;
+      margin-left: auto;
+      white-space: nowrap;
+      display: none;
+    }
+    .btn-next.show {
+      display: inline-block;
+    }
+
+    /* Result Screen */
+    .result-card {
+      background: var(--bg-card);
+      border-radius: 22px;
+      border: 3px solid var(--border-color);
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12);
+      display: none;
+    }
+    .result-card.show {
+      display: block;
+    }
+
+    .result-stats {
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+      margin: 14px 0 20px;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .dev-bar {
+      position: fixed;
+      bottom: 8px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      z-index: 999;
+    }
+    .dev-btn {
+      background: #0284C7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .dev-btn.pat {
+      background: #D97706;
+    }
+
+    /* GIGAスクール端末（小1〜4: 1080x560 / 小5〜: 1092x530）向け 大きな文字＆コンパクト余白 */
+    .app-shell {
+      max-width: 1064px !important;
+    }
+    .work-area {
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr) !important;
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .visual-panel, .viz-panel, .steps-panel, .right-panel {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .visual-center-box, .svg-wrap, .clocks-col {
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .step-badge {
+      white-space: normal !important;
+      line-height: 1.25 !important;
+    }
+    .step-row.one-line {
+      flex-wrap: wrap !important;
+    }
+    @media (max-height: 700px) {
+      .app-shell { padding: 4px 8px !important; gap: 4px !important; }
+      .top-bar { padding: 3px 10px !important; }
+      .main-board { padding: 5px 10px !important; gap: 5px !important; }
+      .problem-banner, .prob-box { padding: 5px 12px !important; gap: 8px !important; }
+      .problem-text, .prob-text { font-size: 1.1rem !important; line-height: 1.28 !important; }
+      .visual-panel, .viz-panel { padding: 6px 8px !important; gap: 4px !important; }
+      .unit-rule-badge, .viz-badge { padding: 2px 10px !important; font-size: 0.88rem !important; }
+      .visual-center-box { padding: 4px 8px !important; gap: 4px !important; }
+      .point-banner, .viz-hint { padding: 3px 8px !important; font-size: 0.84rem !important; }
+      .steps-panel, .right-panel { gap: 5px !important; }
+      .step-card { padding: 5px 10px !important; gap: 3px !important; }
+      .step-head { font-size: 0.86rem !important; }
+      .step-badge { font-size: 0.84rem !important; padding: 2px 9px !important; }
+      .step-row { font-size: 1.0rem !important; gap: 5px !important; }
+      .slot { height: 32px !important; min-width: 42px !important; font-size: 1.12rem !important; }
+      .key-btn { height: 34px !important; font-size: 1.1rem !important; }
+      .keypad-grid { gap: 4px !important; }
+      .bottom-dock, .bottom-area { gap: 4px !important; }
+      .feedback-msg, .feedback-bar { padding: 3px 10px !important; font-size: 0.86rem !important; min-height: 26px !important; }
+      .clock-card svg, .visual-panel svg, .viz-panel svg { max-height: 165px !important; width: auto !important; }
+    }
+    @media (max-height: 550px) {
+      .app-shell { padding: 3px 8px !important; gap: 3px !important; }
+      .main-board { padding: 4px 8px !important; gap: 4px !important; }
+      .problem-banner, .prob-box { padding: 4px 10px !important; }
+      .problem-text, .prob-text { font-size: 1.04rem !important; line-height: 1.24 !important; }
+      .visual-panel, .viz-panel { padding: 4px 6px !important; gap: 3px !important; }
+      .visual-center-box { padding: 3px 6px !important; gap: 3px !important; }
+      .step-card { padding: 4px 8px !important; gap: 2px !important; }
+      .step-badge { font-size: 0.8rem !important; padding: 1px 8px !important; }
+      .step-row { font-size: 0.96rem !important; }
+      .slot { height: 29px !important; min-width: 38px !important; font-size: 1.06rem !important; }
+      .key-btn { height: 30px !important; font-size: 1.04rem !important; }
+      .keypad-grid { gap: 3px !important; }
+      .clock-card svg, .visual-panel svg, .viz-panel svg { max-height: 145px !important; width: auto !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-left">
+        <span class="grade-badge">小3 算数</span>
+        <span class="badge-page">上 p.19〜25</span>
+        <h1 class="app-title">わり算のしくみと2つの分け方</h1>
+      </div>
+      <div class="header-right">
+        <div class="progress-dots" id="progressDots"></div>
+        <button type="button" class="btn-header" onclick="restartAll()">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <!-- Start Screen -->
+    <section class="start-screen" id="startScreen">
+      <div class="start-icon">🍓</div>
+      <h2 class="start-title">わり算のしくみと2つの分け方</h2>
+      <p class="start-sub">1人分の数をもとめるわり算と、分けられる人数をもとめるわり算のしくみを図で学ぼう！</p>
+      <div class="stats-row">
+        <span class="stat-badge">クリア回数：<strong id="statClearCount">0</strong>回</span>
+        <span class="stat-badge">さい高スコア：<strong id="statHighScore">0</strong>点</span>
+      </div>
+      <div class="start-points">
+        <div><strong>12こを 3人に同じ数ずつ分ける</strong>ときの 1人分の数をもとめる式は <strong>12 ÷ 3</strong> です。</div>
+        <div><strong>12こを 1人に3こずつ分ける</strong>ときの 分けられる人数をもとめる式も <strong>12 ÷ 3</strong> です。</div>
+        <div>わり算の答えは、どちらも<strong>わる数のだんの九九</strong>を使ってもとめられます。</div>
+      </div>
+      <button type="button" class="btn-start" onclick="startQuiz()">🚀 スタート！（Enter）</button>
+    </section>
+
+    <!-- Main Problem Card -->
+    <main class="main-card" id="mainCard">
+      <div class="problem-banner">
+        <span class="q-badge" id="qBadge">問題 1/4</span>
+        <p class="q-text" id="qText"></p>
+      </div>
+
+      <div class="workspace" id="workspaceGrid">
+        <div class="visual-panel" id="visualPanel">
+          <span class="panel-title" id="visualTitle">図で分け方をたしかめよう</span>
+          <div class="svg-box" id="svgContainer"></div>
+          <div class="hint-caption" id="visualCaption"></div>
+        </div>
+
+        <div class="work-panel">
+          <div class="steps-list" id="stepsContainer"></div>
+
+          <div class="keypad-panel">
+            <div class="numpad-grid">
+              <button type="button" class="key-btn" onclick="pressKey('1')">1</button>
+              <button type="button" class="key-btn" onclick="pressKey('2')">2</button>
+              <button type="button" class="key-btn" onclick="pressKey('3')">3</button>
+              <button type="button" class="key-btn" onclick="pressKey('4')">4</button>
+              <button type="button" class="key-btn" onclick="pressKey('5')">5</button>
+              <button type="button" class="key-btn key-sub" onclick="pressBackspace()">⌫ けす</button>
+              <button type="button" class="key-btn" onclick="pressKey('6')">6</button>
+              <button type="button" class="key-btn" onclick="pressKey('7')">7</button>
+              <button type="button" class="key-btn" onclick="pressKey('8')">8</button>
+              <button type="button" class="key-btn" onclick="pressKey('9')">9</button>
+              <button type="button" class="key-btn" onclick="pressKey('0')">0</button>
+              <button type="button" class="key-btn key-sub" onclick="moveNextSlot()">次へ▼</button>
+            </div>
+
+            <div class="action-row">
+              <div class="feedback-box" id="feedbackBox"></div>
+              <button type="button" class="btn-check" id="btnCheck" onclick="checkAnswer()">💮 まるつけ（Enter）</button>
+              <button type="button" class="btn-next" id="btnNext" onclick="nextProblem()">つぎの問題へ ▶（Enter）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Result Screen -->
+    <section class="result-card" id="resultCard">
+      <div class="start-icon">🏆</div>
+      <h2 class="start-title">クリア！わり算のしくみマスター！</h2>
+      <p class="start-sub">2つの分け方と、わる数のだんの九九を使った答えのもとめ方がばっちりわかったね！</p>
+      <div class="result-stats" id="resultStats"></div>
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <button type="button" class="btn-start" onclick="restartAll()">🔄 もういちど（Enter）</button>
+        <button type="button" class="btn-header" id="btn-finish" style="font-size:1rem;padding:10px 22px;" onclick="finishApp()">🚪 おわる</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="dev-bar" id="devBar">
+    <button type="button" class="dev-btn" id="devProbBtn" onclick="devCycleProblem()">📂 問題 1/4 ▶</button>
+    <button type="button" class="dev-btn pat" id="devPatBtn" onclick="devCyclePattern()">🎲 数字 1/4 ▶</button>
+  </div>
+
+  <script>
+    const IS_DEV = new URLSearchParams(window.location.search).get('dev') === '1'
+      || window.location.hostname === 'localhost'
+      || window.location.hostname === '127.0.0.1';
+
+    const STORAGE_KEY = 'sansu3_019_warizan_shikumi_stats';
+
+    const PROBLEM_PATTERNS = [
+      // 問題1 (上p.19〜21): 1人分の数をもとめる計算（等分除）
+      [
+        { total: 12, people: 3, perPerson: 4, item: 'いちご', unit: 'こ' },
+        { total: 15, people: 3, perPerson: 5, item: 'いちご', unit: 'こ' },
+        { total: 20, people: 4, perPerson: 5, item: 'クッキー', unit: 'こ' },
+        { total: 18, people: 3, perPerson: 6, item: 'あめ', unit: 'こ' }
+      ],
+      // 問題2 (上p.22〜23): 分けられる人数をもとめる計算（包含除）
+      [
+        { total: 12, perPerson: 3, people: 4, item: 'あめ', unit: 'こ' },
+        { total: 15, perPerson: 5, people: 3, item: 'あめ', unit: 'こ' },
+        { total: 20, perPerson: 4, people: 5, item: 'クッキー', unit: 'こ' },
+        { total: 16, perPerson: 4, people: 4, item: 'クッキー', unit: 'こ' }
+      ],
+      // 問題3 (上p.24): 2つの分け方と わる数のだんの九九
+      [
+        { total: 15, d: 3, q: 5 },
+        { total: 18, d: 3, q: 6 },
+        { total: 20, d: 4, q: 5 },
+        { total: 24, d: 6, q: 4 }
+      ],
+      // 問題4 (上p.21・23): テープ図とわり算（1つ分の長さ／何本に分けられるか）
+      [
+        { total: 14, d: 2, q: 7, mode: 'partitive' },
+        { total: 18, d: 3, q: 6, mode: 'partitive' },
+        { total: 16, d: 4, q: 4, mode: 'quotitive' },
+        { total: 21, d: 3, q: 7, mode: 'quotitive' }
+      ]
+    ];
+
+    let currentIdx = 0;
+    let patternIndices = [0, 0, 0, 0];
+    let doneFlags = [false, false, false, false];
+    let slots = [];
+    let stepCorrectFlags = [];
+    let activeSlotIdx = 0;
+    let isAnswered = false;
+    let mistakeCount = 0;
+
+    // Interactive Drag & Drop State for Problems 1 & 2
+    let manipState = {
+      sourceCount: 0,
+      plateCounts: [],
+      nextAutoPlate: 0
+    };
+    let dragGhost = null;
+    let dragFromPlate = -1; // -1 = from source tray, >= 0 = from plate index
+
+    function getItemEmoji(itemName) {
+      if (itemName === 'いちご') return '🍓';
+      if (itemName === 'あめ') return '🍬';
+      if (itemName === 'クッキー') return '🍪';
+      return '🍎';
+    }
+
+    function initManipState() {
+      const pat = PROBLEM_PATTERNS[currentIdx][patternIndices[currentIdx]];
+      if (currentIdx === 0) {
+        manipState.sourceCount = pat.total;
+        manipState.plateCounts = Array(pat.people).fill(0);
+        manipState.nextAutoPlate = 0;
+      } else if (currentIdx === 1) {
+        // Problem 2 (quotitive): individual items in tray, 6 candidate plates (more than answer!)
+        manipState.sourceCount = pat.total;
+        manipState.plateCounts = Array(6).fill(0);
+        manipState.nextAutoPlate = 0;
+      }
+    }
+
+    function resetManip() {
+      initManipState();
+      renderSvg();
+    }
+
+    function stepDealManip() {
+      const pat = PROBLEM_PATTERNS[currentIdx][patternIndices[currentIdx]];
+      if (manipState.sourceCount <= 0) return;
+      if (currentIdx === 0) {
+        // Find next plate with minimum count to distribute evenly 1 by 1
+        let minVal = Infinity;
+        let targetP = 0;
+        manipState.plateCounts.forEach((c, idx) => {
+          if (c < minVal) {
+            minVal = c;
+            targetP = idx;
+          }
+        });
+        manipState.sourceCount--;
+        manipState.plateCounts[targetP]++;
+      } else if (currentIdx === 1) {
+        // Fill plates one by one up to pat.perPerson (quotitive: 3こずつ分ける)
+        let targetP = manipState.plateCounts.findIndex(c => c > 0 && c < pat.perPerson);
+        if (targetP === -1) {
+          targetP = manipState.plateCounts.findIndex(c => c === 0);
+        }
+        if (targetP === -1) targetP = 0;
+        const moveQty = Math.min(manipState.sourceCount, pat.perPerson - manipState.plateCounts[targetP]);
+        if (moveQty > 0) {
+          manipState.sourceCount -= moveQty;
+          manipState.plateCounts[targetP] += moveQty;
+        }
+      }
+      renderSvg();
+    }
+
+    function moveTokenToPlate(fromPlate, toPlate) {
+      if (fromPlate === -1) {
+        if (manipState.sourceCount <= 0) return;
+        manipState.sourceCount--;
+        manipState.plateCounts[toPlate]++;
+      } else if (fromPlate >= 0 && fromPlate !== toPlate) {
+        if (manipState.plateCounts[fromPlate] < 1) return;
+        manipState.plateCounts[fromPlate]--;
+        manipState.plateCounts[toPlate]++;
+      }
+      renderSvg();
+    }
+
+    function returnTokenToSource(fromPlate) {
+      if (fromPlate >= 0 && manipState.plateCounts[fromPlate] >= 1) {
+        manipState.plateCounts[fromPlate]--;
+        manipState.sourceCount++;
+        renderSvg();
+      }
+    }
+
+    function startPointerDrag(e, fromPlate, labelHtml, isBundle) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragFromPlate = fromPlate;
+      if (dragGhost) dragGhost.remove();
+      dragGhost = document.createElement('div');
+      dragGhost.className = 'drag-token dragging-ghost' + (isBundle ? ' bundle-token' : '');
+      dragGhost.innerHTML = labelHtml;
+      dragGhost.style.left = e.clientX + 'px';
+      dragGhost.style.top = e.clientY + 'px';
+      document.body.appendChild(dragGhost);
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let moved = false;
+
+      const onMove = (ev) => {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) moved = true;
+        if (dragGhost) {
+          dragGhost.style.left = ev.clientX + 'px';
+          dragGhost.style.top = ev.clientY + 'px';
+        }
+        document.querySelectorAll('.plate-drop').forEach(el => el.classList.remove('hover-target'));
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const plateEl = under ? under.closest('.plate-drop') : null;
+        if (plateEl) plateEl.classList.add('hover-target');
+      };
+
+      const onUp = (ev) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        document.querySelectorAll('.plate-drop').forEach(el => el.classList.remove('hover-target'));
+        if (dragGhost) {
+          dragGhost.remove();
+          dragGhost = null;
+        }
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const plateEl = under ? under.closest('.plate-drop') : null;
+        const sourceEl = under ? under.closest('.source-tray') : null;
+
+        if (plateEl) {
+          const toIdx = parseInt(plateEl.dataset.plate, 10);
+          moveTokenToPlate(dragFromPlate, toIdx);
+        } else if (sourceEl && dragFromPlate >= 0) {
+          returnTokenToSource(dragFromPlate);
+        } else if (!moved) {
+          // Click/Tap shortcut!
+          if (dragFromPlate === -1) {
+            stepDealManip();
+          } else {
+            returnTokenToSource(dragFromPlate);
+          }
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function loadStats() {
+      let clearCount = 0;
+      let highScore = 0;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          clearCount = parsed.clearCount || 0;
+          highScore = parsed.highScore || 0;
+        }
+      } catch (e) {}
+      if (window.LearningApp && typeof window.LearningApp.getStats === 'function') {
+        try {
+          window.LearningApp.getStats().then(st => {
+            if (st) {
+              clearCount = Math.max(clearCount, st.clearCount || 0);
+              highScore = Math.max(highScore, st.highScore || 0);
+            }
+            document.getElementById('statClearCount').textContent = clearCount;
+            document.getElementById('statHighScore').textContent = highScore;
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      document.getElementById('statClearCount').textContent = clearCount;
+      document.getElementById('statHighScore').textContent = highScore;
+    }
+
+    function saveLocalStats(score) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const prev = raw ? JSON.parse(raw) : { clearCount: 0, highScore: 0 };
+        const next = {
+          clearCount: (prev.clearCount || 0) + 1,
+          highScore: Math.max(prev.highScore || 0, score)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {}
+    }
+
+    function finishApp() {
+      if (window.LearningApp && typeof window.LearningApp.finishPlay === 'function') {
+        window.LearningApp.finishPlay();
+      }
+    }
+
+    function pickRandomPatterns() {
+      for (let i = 0; i < PROBLEM_PATTERNS.length; i++) {
+        patternIndices[i] = Math.floor(Math.random() * PROBLEM_PATTERNS[i].length);
+      }
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      const bar = document.getElementById('devBar');
+      bar.style.display = 'flex';
+      document.getElementById('devProbBtn').textContent = `📂 問題 ${currentIdx + 1}/${PROBLEM_PATTERNS.length} ▶`;
+      document.getElementById('devPatBtn').textContent = `🎲 数字 ${patternIndices[currentIdx] + 1}/${PROBLEM_PATTERNS[currentIdx].length} ▶`;
+    }
+
+    function devCycleProblem() {
+      if (document.getElementById('startScreen').style.display !== 'none') {
+        startQuiz();
+        return;
+      }
+      currentIdx = (currentIdx + 1) % PROBLEM_PATTERNS.length;
+      renderProblem();
+    }
+
+    function devCyclePattern() {
+      if (document.getElementById('startScreen').style.display !== 'none') {
+        startQuiz();
+      }
+      patternIndices[currentIdx] = (patternIndices[currentIdx] + 1) % PROBLEM_PATTERNS[currentIdx].length;
+      renderProblem();
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progressDots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < PROBLEM_PATTERNS.length; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot' + (i === currentIdx ? ' active' : '') + (doneFlags[i] ? ' done' : '');
+        if (IS_DEV) {
+          d.style.cursor = 'pointer';
+          d.title = `問題 ${i + 1} (dev)`;
+          d.onclick = () => {
+            currentIdx = i;
+            renderProblem();
+          };
+        }
+        wrap.appendChild(d);
+      }
+      updateDevBar();
+    }
+
+    function startQuiz() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('resultCard').className = 'result-card';
+      document.getElementById('mainCard').style.display = 'flex';
+      currentIdx = 0;
+      doneFlags = PROBLEM_PATTERNS.map(() => false);
+      mistakeCount = 0;
+      pickRandomPatterns();
+      if (window.LearningApp && typeof window.LearningApp.startTimer === 'function') {
+        window.LearningApp.startTimer();
+      }
+      renderProblem();
+    }
+
+    function restartAll() {
+      loadStats();
+      startQuiz();
+    }
+
+    function buildSlotHtml(slotIndex, suffixText = '') {
+      const s = slots[slotIndex];
+      const cls = ['slot'];
+      if (s.val === '') cls.push('empty');
+      if (s.locked) cls.push('correct');
+      else if (s.wrong) cls.push('wrong');
+      else if (slotIndex === activeSlotIdx && !isAnswered) cls.push('active');
+      const disp = s.val === '' ? '？' : s.val;
+      return `<span class="${cls.join(' ')}" id="slot_${slotIndex}" onclick="selectSlot(${slotIndex})">${disp}</span>${suffixText}`;
+    }
+
+    function renderProblem() {
+      isAnswered = false;
+      slots = [];
+      stepCorrectFlags = [];
+      activeSlotIdx = 0;
+
+      const pat = PROBLEM_PATTERNS[currentIdx][patternIndices[currentIdx]];
+      const qBadge = document.getElementById('qBadge');
+      const qText = document.getElementById('qText');
+      const visualTitle = document.getElementById('visualTitle');
+      const visualCaption = document.getElementById('visualCaption');
+      const workspaceGrid = document.getElementById('workspaceGrid');
+      const visualPanel = document.getElementById('visualPanel');
+
+      if (currentIdx === 2) {
+        workspaceGrid.classList.add('single-col');
+        visualPanel.style.display = 'none';
+      } else {
+        workspaceGrid.classList.remove('single-col');
+        visualPanel.style.display = 'flex';
+      }
+
+      document.getElementById('btnCheck').style.display = 'inline-block';
+      document.getElementById('btnNext').className = 'btn-next';
+      const fb = document.getElementById('feedbackBox');
+      fb.className = 'feedback-box';
+      fb.textContent = '';
+
+      if (currentIdx === 0) {
+        qBadge.textContent = '問題 1/4（上p.19〜21）';
+        qText.textContent = `${pat.total}${pat.unit}の ${pat.item}を、${pat.people}人に 同じ数ずつ 分けると、1人分は 何${pat.unit}に なりますか。`;
+        visualTitle.textContent = `1人分の数をもとめる分け方（${pat.people}人に同じ数ずつ）`;
+        visualCaption.textContent = `[1人分の数] × ${pat.people} ＝ ${pat.total} だから、□ × ${pat.people} ＝ ${pat.total} の □ と同じになるね！`;
+
+        slots = [
+          { step: 0, answer: String(pat.people), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.perPerson), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.perPerson), val: '', locked: false, wrong: false }
+        ];
+        stepCorrectFlags = [false, false];
+
+      } else if (currentIdx === 1) {
+        qBadge.textContent = '問題 2/4（上p.22〜23）';
+        qText.textContent = `${pat.total}${pat.unit}の ${pat.item}を、1人に ${pat.perPerson}${pat.unit}ずつ 分けると、何人に 分けられますか。`;
+        visualTitle.textContent = `分けられる人数をもとめる分け方（1人に${pat.perPerson}${pat.unit}ずつ）`;
+        visualCaption.textContent = `${pat.perPerson} × [人数] ＝ ${pat.total} だから、${pat.perPerson} のだんの九九を使えば みつかるね！`;
+
+        slots = [
+          { step: 0, answer: String(pat.perPerson), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.people), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.people), val: '', locked: false, wrong: false }
+        ];
+        stepCorrectFlags = [false, false];
+
+      } else if (currentIdx === 2) {
+        qBadge.textContent = '問題 3/4（上p.24）';
+        qText.textContent = `「${pat.total} ÷ ${pat.d}」の式になる 2つの分け方の問題を、左右のカラムでそれぞれ計算してくらべましょう。`;
+        visualTitle.textContent = `2つの問題の図を くらべよう`;
+        visualCaption.textContent = `□ × ${pat.d} ＝ ${pat.total} も ${pat.d} × □ ＝ ${pat.total} も、どちらも ${pat.d} のだんの九九が使えるね！`;
+
+        slots = [
+          // 左カラム（① 1人分の数）：式 [15] ÷ [3] 、[5] × 3 ＝ 15 、答え [5] まい
+          { step: 0, answer: String(pat.total), val: '', locked: false, wrong: false },
+          { step: 0, answer: String(pat.d), val: '', locked: false, wrong: false },
+          { step: 0, answer: String(pat.q), val: '', locked: false, wrong: false },
+          { step: 0, answer: String(pat.q), val: '', locked: false, wrong: false },
+          // 右カラム（② 分けられる人数）：式 [15] ÷ [3] 、3 × [5] ＝ 15 、答え [5] 人
+          { step: 1, answer: String(pat.total), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.d), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.q), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.q), val: '', locked: false, wrong: false },
+          // まとめ：わる数の [3] のだんの九九
+          { step: 2, answer: String(pat.d), val: '', locked: false, wrong: false }
+        ];
+        stepCorrectFlags = [false, false, false];
+
+      } else if (currentIdx === 3) {
+        qBadge.textContent = '問題 4/4（上p.21・23）';
+        if (pat.mode === 'partitive') {
+          qText.textContent = `${pat.total}cm のテープを、同じ長さに ${pat.d}つに 切ると、1つ分は 何cm に なりますか。`;
+          visualTitle.textContent = `テープの図（同じ長さに ${pat.d}つに 切る）`;
+          visualCaption.textContent = `ぜんぶの長さ ${pat.total}cm を ${pat.d}つに 同じ長さずつ分けるから、わり算の式になるね！`;
+        } else {
+          qText.textContent = `${pat.total}cm のテープを、${pat.d}cm ずつに 切ると、何本に なりますか。`;
+          visualTitle.textContent = `テープの図（${pat.d}cm ずつに 切る）`;
+          visualCaption.textContent = `ぜんぶの長さ ${pat.total}cm から ${pat.d}cm が何本とれるかをもとめるから、わり算の式になるね！`;
+        }
+
+        slots = [
+          { step: 0, answer: String(pat.total), val: '', locked: false, wrong: false },
+          { step: 0, answer: String(pat.d), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.d), val: '', locked: false, wrong: false },
+          { step: 1, answer: String(pat.q), val: '', locked: false, wrong: false }
+        ];
+        stepCorrectFlags = [false, false];
+      }
+
+      initManipState();
+      renderProgressDots();
+      renderSvg();
+      renderSteps();
+    }
+
+    function renderSteps() {
+      const pat = PROBLEM_PATTERNS[currentIdx][patternIndices[currentIdx]];
+      const container = document.getElementById('stepsContainer');
+      let html = '';
+
+      const stepCls = (stIdx) => {
+        if (stepCorrectFlags[stIdx]) return 'step-card correct-step';
+        const hasWrong = slots.some(s => s.step === stIdx && s.wrong);
+        return hasWrong ? 'step-card wrong-step' : 'step-card';
+      };
+
+      if (currentIdx === 0) {
+        html += `
+          <div class="${stepCls(0)}">
+            <div class="step-head"><span class="step-badge">わり算の式</span><span>ぜんぶの数 ÷ 人数 の式をかきましょう。</span></div>
+            <div class="step-row one-line">
+              <span>式： ${pat.total} ÷</span> ${buildSlotHtml(0)}
+            </div>
+          </div>
+          <div class="${stepCls(1)}">
+            <div class="step-head"><span class="step-badge">九九で答えをみつける</span><span>「1人分の数 × ${pat.people} ＝ ${pat.total}」から答えをもとめましょう。</span></div>
+            <div class="step-row one-line">
+              ${buildSlotHtml(1)} <span>× ${pat.people} ＝ ${pat.total} だから、${pat.total} ÷ ${pat.people} ＝</span> ${buildSlotHtml(2, ` ${pat.unit}`)}
+            </div>
+          </div>
+        `;
+      } else if (currentIdx === 1) {
+        html += `
+          <div class="${stepCls(0)}">
+            <div class="step-head"><span class="step-badge">わり算の式</span><span>ぜんぶの数 ÷ 1人分の数 の式をかきましょう。</span></div>
+            <div class="step-row one-line">
+              <span>式： ${pat.total} ÷</span> ${buildSlotHtml(0)}
+            </div>
+          </div>
+          <div class="${stepCls(1)}">
+            <div class="step-head"><span class="step-badge">九九で答えをみつける</span><span>「${pat.perPerson} × 人数 ＝ ${pat.total}」から ${pat.perPerson} のだんの九九でもとめましょう。</span></div>
+            <div class="step-row one-line">
+              <span>${pat.perPerson} ×</span> ${buildSlotHtml(1)} <span>＝ ${pat.total} だから、${pat.total} ÷ ${pat.perPerson} ＝</span> ${buildSlotHtml(2, ' 人')}
+            </div>
+          </div>
+        `;
+      } else if (currentIdx === 2) {
+        const colCls = (stIdx, base) => {
+          if (stepCorrectFlags[stIdx]) return `compare-col-card ${base} correct-step`;
+          const hasWrong = slots.some(s => s.step === stIdx && s.wrong);
+          return hasWrong ? `compare-col-card ${base} wrong-step` : `compare-col-card ${base}`;
+        };
+        html += `
+          <div class="compare-cols">
+            <!-- 左カラム：① 1人分の数をもとめる問題 -->
+            <div class="${colCls(0, 'col-left')}">
+              <div class="step-head">
+                <span class="step-badge" style="background:#FEF3C7;color:#B45309;">① 1人分の数をもとめる問題</span>
+              </div>
+              <div class="compare-story">${pat.total}まいの色紙を、<strong>${pat.d}人に同じ数ずつ</strong>分けます。<br>1人分は何まいに なりますか。</div>
+              <div class="compare-formula-tag" style="border-color:#F59E0B;color:#92400E;">[1人分の数] × ${pat.d} ＝ ${pat.total}</div>
+              <div class="step-row one-line">
+                <span>わり算の式：</span> ${buildSlotHtml(0)} <span>÷</span> ${buildSlotHtml(1)}
+              </div>
+              <div class="step-row one-line">
+                <span>九九で考える：</span> ${buildSlotHtml(2)} <span>× ${pat.d} ＝ ${pat.total}</span>
+              </div>
+              <div class="step-row one-line">
+                <span>答え：</span> ${buildSlotHtml(3, ' まい')}
+              </div>
+            </div>
+
+            <!-- 右カラム：② 分けられる人数をもとめる問題 -->
+            <div class="${colCls(1, 'col-right')}">
+              <div class="step-head">
+                <span class="step-badge">② 分けられる人数をもとめる問題</span>
+              </div>
+              <div class="compare-story">${pat.total}まいの色紙を、<strong>1人に${pat.d}まいずつ</strong>分けます。<br>何人に分けられますか。</div>
+              <div class="compare-formula-tag" style="border-color:#0284C7;color:#0369A1;">${pat.d} × [人数] ＝ ${pat.total}</div>
+              <div class="step-row one-line">
+                <span>わり算の式：</span> ${buildSlotHtml(4)} <span>÷</span> ${buildSlotHtml(5)}
+              </div>
+              <div class="step-row one-line">
+                <span>九九で考える： ${pat.d} ×</span> ${buildSlotHtml(6)} <span>＝ ${pat.total}</span>
+              </div>
+              <div class="step-row one-line">
+                <span>答え：</span> ${buildSlotHtml(7, ' 人')}
+              </div>
+            </div>
+          </div>
+
+          <div class="${stepCls(2)}">
+            <div class="step-head"><span class="step-badge">まとめ</span></div>
+            <div class="step-row one-line">
+              <span>どちらも「${pat.total} ÷ ${pat.d}」の式になり、わる数の</span> ${buildSlotHtml(8)} <span>のだんの九九で答えをもとめられる。</span>
+            </div>
+          </div>
+        `;
+      } else if (currentIdx === 3) {
+        const unitLabel = pat.mode === 'partitive' ? 'cm' : '本';
+        html += `
+          <div class="${stepCls(0)}">
+            <div class="step-head"><span class="step-badge">わり算の式</span><span>図を見て、わり算の式をかきましょう。</span></div>
+            <div class="step-row one-line">
+              <span>式：</span> ${buildSlotHtml(0)} <span>÷</span> ${buildSlotHtml(1)}
+            </div>
+          </div>
+          <div class="${stepCls(1)}">
+            <div class="step-head"><span class="step-badge">九九を使って答えをもとめる</span></div>
+            <div class="step-row one-line">
+              <span>わる数の</span> ${buildSlotHtml(2)} <span>のだんの九九を使うと、答えは</span> ${buildSlotHtml(3, ` ${unitLabel}`)}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderSvg() {
+      const pat = PROBLEM_PATTERNS[currentIdx][patternIndices[currentIdx]];
+      const box = document.getElementById('svgContainer');
+
+      if (currentIdx === 0) {
+        const pCount = pat.people;
+        const perP = pat.perPerson;
+        const solved = stepCorrectFlags[1];
+        const emoji = getItemEmoji(pat.item);
+        const isEvenlyDone = manipState.sourceCount === 0 && manipState.plateCounts.every(c => c === perP);
+
+        let sourceTokensHtml = '';
+        if (manipState.sourceCount === 0) {
+          sourceTokensHtml = `<span class="source-empty-msg">${isEvenlyDone ? `✨ ${pCount}人に ${perP}${pat.unit}ずつ 同じ数に分けられたね！` : 'おさらに ぜんぶ のせたよ（同じ数ずつになっているかな？）'}</span>`;
+        } else {
+          for (let i = 0; i < manipState.sourceCount; i++) {
+            sourceTokensHtml += `<div class="drag-token" data-from="-1">${emoji}</div>`;
+          }
+        }
+
+        let platesHtml = '';
+        for (let i = 0; i < pCount; i++) {
+          const cnt = manipState.plateCounts[i];
+          const pOk = (manipState.sourceCount === 0 && cnt === perP) || solved;
+          let itemsHtml = '';
+          const dispCnt = solved && manipState.sourceCount === pat.total ? perP : cnt;
+          for (let j = 0; j < dispCnt; j++) {
+            itemsHtml += `<div class="drag-token" data-from="${i}">${emoji}</div>`;
+          }
+          platesHtml += `
+            <div class="plate-drop ${pOk ? 'plate-ok' : ''}" data-plate="${i}">
+              <span class="plate-head">${i + 1}人目のおさら</span>
+              <div class="plate-items">${itemsHtml}</div>
+              <span class="plate-count">${dispCnt > 0 ? dispCnt + pat.unit : '0' + pat.unit}</span>
+            </div>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="manip-stage">
+            <div class="source-tray ${manipState.sourceCount === 0 ? 'empty-tray' : ''}">${sourceTokensHtml}</div>
+            <div class="plates-row" style="grid-template-columns: repeat(${pCount}, 1fr);">${platesHtml}</div>
+            <div class="blackboard-bar">
+              <div class="bb-col"><span class="bb-num">${pat.total}</span><span class="bb-lbl">[ぜんぶの数]</span></div>
+              <span>÷</span>
+              <div class="bb-col"><span class="bb-num" style="color:#FDE047;">${stepCorrectFlags[0] ? pat.people : '□'}</span><span class="bb-lbl" style="color:#FDE047;">[人数]</span></div>
+              <span>＝</span>
+              <div class="bb-col"><span class="bb-num" style="color:#86EFAC;">${solved || isEvenlyDone ? pat.perPerson + pat.unit : '□'}</span><span class="bb-lbl" style="color:#86EFAC;">[1人分の数]</span></div>
+            </div>
+          </div>
+        `;
+
+        box.querySelectorAll('.drag-token').forEach(tok => {
+          tok.addEventListener('pointerdown', (ev) => {
+            const fromP = parseInt(tok.dataset.from, 10);
+            startPointerDrag(ev, fromP, emoji, false);
+          });
+        });
+
+      } else if (currentIdx === 1) {
+        const pCount = pat.people;
+        const perP = pat.perPerson;
+        const solved = stepCorrectFlags[1];
+        const emoji = getItemEmoji(pat.item);
+        const maxPlates = manipState.plateCounts.length; // 6 candidate plates
+        const exactPlates = manipState.plateCounts.filter(c => c === perP).length;
+        const nonZeroPlates = manipState.plateCounts.filter(c => c > 0).length;
+        const isAllDealt = manipState.sourceCount === 0 && exactPlates === pCount && nonZeroPlates === pCount;
+
+        let sourceTokensHtml = '';
+        if (manipState.sourceCount === 0) {
+          sourceTokensHtml = `<span class="source-empty-msg">${isAllDealt ? `✨ 1人に${perP}${pat.unit}ずつ分けると、<strong>${pCount}人</strong>に分けられたね！（あまりの${maxPlates - pCount}まいは空っぽ）` : `おさらにぜんぶのせたよ！（1さらに ${perP}${pat.unit}ずつ になっているかな？）`}</span>`;
+        } else {
+          for (let i = 0; i < manipState.sourceCount; i++) {
+            sourceTokensHtml += `<div class="drag-token" data-from="-1">${emoji}</div>`;
+          }
+        }
+
+        let platesHtml = '';
+        for (let i = 0; i < maxPlates; i++) {
+          const dispCnt = (solved && manipState.sourceCount === pat.total)
+            ? (i < pCount ? perP : 0)
+            : manipState.plateCounts[i];
+          const isExact = dispCnt === perP;
+          const isOver = dispCnt > perP;
+          let itemsHtml = '';
+          for (let j = 0; j < dispCnt; j++) {
+            itemsHtml += `<div class="drag-token" data-from="${i}">${emoji}</div>`;
+          }
+          platesHtml += `
+            <div class="plate-drop ${isExact ? 'plate-ok' : ''}" data-plate="${i}" style="min-height:80px;${isOver ? 'border-color:#DC2626;background:#FEF2F2;' : ''}">
+              <span class="plate-head">${i + 1}人目のおさら</span>
+              <div class="plate-items" style="min-height:36px;">${itemsHtml}</div>
+              <span class="plate-count" style="${isOver ? 'color:#DC2626;' : ''}">
+                ${dispCnt === 0 ? '0' + pat.unit : dispCnt + pat.unit + (isExact ? ' ◎' : '')}
+              </span>
+            </div>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="manip-stage">
+            <div class="source-tray ${manipState.sourceCount === 0 ? 'empty-tray' : ''}">${sourceTokensHtml}</div>
+            <div class="plates-row" style="grid-template-columns: repeat(3, 1fr);">${platesHtml}</div>
+            <div class="blackboard-bar">
+              <div class="bb-col"><span class="bb-num">${pat.total}</span><span class="bb-lbl">[ぜんぶの数]</span></div>
+              <span>÷</span>
+              <div class="bb-col"><span class="bb-num" style="color:#FDE047;">${stepCorrectFlags[0] ? pat.perPerson : '□'}</span><span class="bb-lbl" style="color:#FDE047;">[1人分の数]</span></div>
+              <span>＝</span>
+              <div class="bb-col"><span class="bb-num" style="color:#86EFAC;">${solved || isAllDealt ? pat.people + '人' : '□人'}</span><span class="bb-lbl" style="color:#86EFAC;">[人数]</span></div>
+            </div>
+          </div>
+        `;
+
+        box.querySelectorAll('.drag-token').forEach(tok => {
+          tok.addEventListener('pointerdown', (ev) => {
+            const fromP = parseInt(tok.dataset.from, 10);
+            startPointerDrag(ev, fromP, emoji, false);
+          });
+        });
+
+      } else if (currentIdx === 2) {
+        const s0 = stepCorrectFlags[0];
+        const s1 = stepCorrectFlags[1];
+        const s2 = stepCorrectFlags[2];
+        const qDisp0 = s0 ? pat.q : '□';
+        const qDisp1 = s1 ? pat.q : '□';
+
+        box.innerHTML = `
+          <svg viewBox="0 0 480 235" width="100%" style="max-width:480px;height:auto;">
+            <!-- 左：1人分の数をもとめる問題 -->
+            <rect x="12" y="10" width="220" height="168" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+            <text x="122" y="30" font-size="12" font-weight="900" fill="#B45309" text-anchor="middle">① 1人分の数をもとめる問題</text>
+            <text x="122" y="50" font-size="11.5" font-weight="800" fill="#334155" text-anchor="middle">${pat.total}まいを ${pat.d}人に同じ数ずつ分ける</text>
+            <rect x="28" y="62" width="188" height="34" rx="8" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.8"/>
+            <text x="122" y="84" font-size="13.5" font-weight="900" fill="#92400E" text-anchor="middle">[1人分の数] × ${pat.d} ＝ ${pat.total}</text>
+            <text x="122" y="122" font-size="17" font-weight="900" fill="${s0 ? '#15803D' : '#D97706'}" text-anchor="middle">${qDisp0} × ${pat.d} ＝ ${pat.total}</text>
+            <text x="122" y="156" font-size="13" font-weight="900" fill="#0F172A" text-anchor="middle">1人分は ${s0 ? pat.q : '？'} まい</text>
+
+            <!-- 右：分けられる人数をもとめる問題 -->
+            <rect x="248" y="10" width="220" height="168" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+            <text x="358" y="30" font-size="12" font-weight="900" fill="#0369A1" text-anchor="middle">② 分けられる人数をもとめる問題</text>
+            <text x="358" y="50" font-size="11.5" font-weight="800" fill="#334155" text-anchor="middle">${pat.total}まいを 1人に${pat.d}まいずつ分ける</text>
+            <rect x="264" y="62" width="188" height="34" rx="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.8"/>
+            <text x="358" y="84" font-size="13.5" font-weight="900" fill="#0369A1" text-anchor="middle">${pat.d} × [人数] ＝ ${pat.total}</text>
+            <text x="358" y="122" font-size="17" font-weight="900" fill="${s1 ? '#15803D' : '#0284C7'}" text-anchor="middle">${pat.d} × ${qDisp1} ＝ ${pat.total}</text>
+            <text x="358" y="156" font-size="13" font-weight="900" fill="#0F172A" text-anchor="middle">${s1 ? pat.q : '？'} 人に分けられる</text>
+
+            <!-- 下部まとめ：どちらもわる数のだんの九九 -->
+            <rect x="12" y="186" width="456" height="40" rx="10" fill="${s2 ? '#DCFCE7' : '#F1F5F9'}" stroke="${s2 ? '#16A34A' : '#94A3B8'}" stroke-width="2"/>
+            <text x="240" y="211" font-size="12.5" font-weight="900" fill="${s2 ? '#14532D' : '#0F172A'}" text-anchor="middle">
+              ${pat.q} × ${pat.d} ＝ ${pat.d} × ${pat.q} だから、どちらも「わる数（${pat.d}）のだんの九九」でもとめられる！
+            </text>
+          </svg>
+        `;
+
+      } else if (currentIdx === 3) {
+        const s1 = stepCorrectFlags[1];
+        const segCount = pat.mode === 'partitive' ? pat.d : pat.q;
+        const tapeW = 380;
+        const xStart = 50;
+        const segW = tapeW / segCount;
+
+        let divsSvg = '';
+        for (let i = 1; i < segCount; i++) {
+          const sx = xStart + i * segW;
+          divsSvg += `<line x1="${sx}" y1="92" x2="${sx}" y2="128" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3"/>`;
+        }
+
+        const subBraceEnd = xStart + segW;
+        const subLabel = pat.mode === 'partitive'
+          ? (s1 ? `1つ分 ${pat.q}cm` : `1つ分 ？cm（${pat.d}つに切る）`)
+          : `${pat.d}cm ずつ（${s1 ? pat.q + '本' : '何本？'}）`;
+
+        box.innerHTML = `
+          <svg viewBox="0 0 480 220" width="100%" style="max-width:480px;height:auto;">
+            <!-- 全体の長さラベル -->
+            <text x="240" y="45" font-size="17" font-weight="900" fill="#0F172A" text-anchor="middle">ぜんぶの長さ ${pat.total}cm</text>
+            <path d="M ${xStart},82 Q ${xStart + tapeW / 2},54 ${xStart + tapeW},82" fill="none" stroke="#475569" stroke-width="2"/>
+
+            <!-- テープ本体（教科書 p.21・23） -->
+            <rect x="${xStart}" y="92" width="${tapeW}" height="36" fill="#FDE047" stroke="#B45309" stroke-width="2.5"/>
+            <rect x="${xStart}" y="92" width="${segW}" height="36" fill="#FDE68A" stroke="#D97706" stroke-width="2.8"/>
+            ${divsSvg}
+
+            <!-- 1つ分の長さラベル -->
+            <path d="M ${xStart},134 Q ${(xStart + subBraceEnd) / 2},156 ${subBraceEnd},134" fill="none" stroke="#0284C7" stroke-width="2.2"/>
+            <text x="${Math.max(115, (xStart + subBraceEnd) / 2)}" y="176" font-size="15.5" font-weight="900" fill="#0369A1" text-anchor="middle">${subLabel}</text>
+
+            <text x="240" y="206" font-size="15" font-weight="900" fill="${s1 ? '#15803D' : '#475569'}" text-anchor="middle">
+              式： ${stepCorrectFlags[0] ? `${pat.total} ÷ ${pat.d}` : '□ ÷ □'} ＝ ${s1 ? pat.q : '□'}
+            </text>
+          </svg>
+        `;
+      }
+    }
+
+    function selectSlot(idx) {
+      if (isAnswered || idx < 0 || idx >= slots.length) return;
+      if (slots[idx].locked) return;
+      activeSlotIdx = idx;
+      renderSteps();
+    }
+
+    function pressKey(digit) {
+      if (isAnswered || slots.length === 0) return;
+      const s = slots[activeSlotIdx];
+      if (!s || s.locked) return;
+
+      if (s.wrong) {
+        s.val = digit;
+        s.wrong = false;
+      } else {
+        const maxLen = Math.max(2, s.answer.length);
+        if (s.val.length < maxLen) {
+          s.val = (s.val === '0') ? digit : s.val + digit;
+        }
+      }
+      renderSteps();
+    }
+
+    function pressBackspace() {
+      if (isAnswered || slots.length === 0) return;
+      const s = slots[activeSlotIdx];
+      if (!s || s.locked) return;
+      s.wrong = false;
+      s.val = s.val.slice(0, -1);
+      renderSteps();
+    }
+
+    function moveNextSlot() {
+      if (isAnswered) {
+        nextProblem();
+        return;
+      }
+      for (let i = activeSlotIdx + 1; i < slots.length; i++) {
+        if (!slots[i].locked) {
+          selectSlot(i);
+          return;
+        }
+      }
+      for (let i = 0; i < activeSlotIdx; i++) {
+        if (!slots[i].locked && slots[i].val === '') {
+          selectSlot(i);
+          return;
+        }
+      }
+      checkAnswer();
+    }
+
+    function checkAnswer() {
+      if (isAnswered) return;
+
+      let allOk = true;
+      let firstWrongIdx = -1;
+
+      slots.forEach((s, idx) => {
+        if (s.locked) return;
+        if (s.val === s.answer) {
+          s.wrong = false;
+        } else {
+          allOk = false;
+          s.wrong = true;
+          if (firstWrongIdx === -1) firstWrongIdx = idx;
+        }
+      });
+
+      for (let st = 0; st < stepCorrectFlags.length; st++) {
+        const stSlots = slots.filter(s => s.step === st);
+        if (stSlots.every(s => s.val === s.answer)) {
+          stepCorrectFlags[st] = true;
+          stSlots.forEach(s => {
+            s.locked = true;
+            s.wrong = false;
+          });
+        }
+      }
+
+      // Clear wrong values so that pressing Enter moves to the next wrong/empty slot
+      slots.forEach(s => {
+        if (s.wrong) s.val = '';
+      });
+
+      renderSvg();
+      renderSteps();
+
+      const fb = document.getElementById('feedbackBox');
+      if (allOk) {
+        isAnswered = true;
+        doneFlags[currentIdx] = true;
+        renderProgressDots();
+        fb.className = 'feedback-box ok';
+        fb.textContent = '🎉 せいかい！ わる数のだんの九九を使って わり算の答えがばっちりもとめられたね！';
+        document.getElementById('btnCheck').style.display = 'none';
+        const btnNext = document.getElementById('btnNext');
+        btnNext.className = 'btn-next show';
+        btnNext.textContent = (currentIdx < PROBLEM_PATTERNS.length - 1)
+          ? 'つぎの問題へ ▶（Enter）'
+          : 'けっかを見る 🏆（Enter）';
+      } else {
+        mistakeCount++;
+        fb.className = 'feedback-box ng';
+        fb.textContent = '💡 緑色のところはあっているよ！ わる数のだんの九九をとなえて たしかめてみよう。';
+        if (firstWrongIdx !== -1) {
+          activeSlotIdx = firstWrongIdx;
+          renderSteps();
+        }
+      }
+    }
+
+    function nextProblem() {
+      if (currentIdx < PROBLEM_PATTERNS.length - 1) {
+        currentIdx++;
+        renderProblem();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      document.getElementById('mainCard').style.display = 'none';
+      const rc = document.getElementById('resultCard');
+      rc.className = 'result-card show';
+      const score = Math.max(60, 100 - mistakeCount * 5);
+      const elapsed = (window.LearningApp && typeof window.LearningApp.getElapsedSeconds === 'function')
+        ? window.LearningApp.getElapsedSeconds()
+        : 0;
+      document.getElementById('resultStats').innerHTML = `
+        <span>🎯 スコア：<strong>${score}点</strong></span>
+        <span>⏱ タイム：<strong>${elapsed}秒</strong></span>
+      `;
+      saveLocalStats(score);
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+      if (window.LearningApp && typeof window.LearningApp.reportClear === 'function') {
+        window.LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      const startScreen = document.getElementById('startScreen');
+      if (startScreen && startScreen.style.display !== 'none') {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startQuiz();
+        }
+        return;
+      }
+      const resultCard = document.getElementById('resultCard');
+      if (resultCard && resultCard.classList.contains('show')) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          restartAll();
+        }
+        return;
+      }
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        pressKey(e.key);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        pressBackspace();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        moveNextSlot();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (isAnswered) {
+          nextProblem();
+        } else {
+          const hasEmpty = slots.some(s => !s.locked && s.val === '');
+          if (hasEmpty) moveNextSlot();
+          else checkAnswer();
+        }
+      }
+    });
+
+    loadStats();
+    updateDevBar();
+  </script>
+</body>
+</html>

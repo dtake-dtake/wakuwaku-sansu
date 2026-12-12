@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="app-title" content="(3けた)×(3けた)の筆算">
+  <meta name="subject" content="算数">
+  <meta name="grade" content="小4">
+  <meta name="unit" content="一億をこえる数">
+  <meta name="textbook-refs" content="啓林上p20">
+  <meta name="description" content="3けた×3けたの筆算と、かける数の十の位が0のときに段を省略する筆算を練習する5問ドリル！">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>(3けた)×(3けた)の筆算</title>
+    <script src="../../sdk.js"></script>
+    <script>
+    const APP_SETTINGS = {
+      title: "(3けた)×(3けた)の筆算",
+      description: "(3けた)×(3けた)のかけ算の筆算（とちゅうに0がある筆算・くり上がりのある筆算）をステップごとに練習する5問ドリル！",
+      grade: "小4",
+      subject: "算数",
+      unit: "一億をこえる数",
+      subUnit: "かけ算の筆算（上p.20〜21）",
+      tags: "計算ドリル,筆算,ランダム問題",
+      textbookRefs: "啓林上p20-21"
+};
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+        getStudentName() { return Promise.resolve("テスト児童"); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+    </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --c-bg-main: #E0F2F1;
+      --c-card-bg: #ffffff;
+      --c-grid-border: #B0BEC5;
+      --c-line-strong: #455A64;
+      --c-primary: #00897B;
+      --c-primary-light: #B2DFDB;
+      --c-accent: #FF7043;
+      --c-button-bg: #00897B;
+      --c-correct-bg: #E8F5E9;
+      --c-wrong-bg: #FFEBEE;
+      --c-text-correct: #2E7D32;
+      --c-text-wrong: #D32F2F;
+      --font-family: "M PLUS Rounded 1c", sans-serif;
+      --cell-size: 48px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--c-bg-main);
+      color: #4E342E;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+      background-image: radial-gradient(var(--c-primary-light) 2px, transparent 2px);
+      background-size: 30px 30px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      color: var(--c-primary);
+      margin: 4px 0;
+      text-align: center;
+      background: rgba(255,255,255,0.9);
+      padding: 4px 15px;
+      border-radius: 10px;
+      border-bottom: 3px solid var(--c-primary-light);
+    }
+    .page-header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      background: #fff;
+      padding: 4px 15px;
+      border-radius: 20px;
+      border: 2px solid var(--c-primary);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    }
+    #game-area {
+      display: none;
+      width: 100%;
+      max-width: 560px;
+      flex-direction: column;
+      align-items: center;
+    }
+    .top-nav-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .problem-number-display {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+      background: var(--c-accent);
+      padding: 4px 14px;
+      border-radius: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .dots-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .dot.done { background: #2E7D32; }
+    .dot.active {
+      background: var(--c-accent);
+      box-shadow: 0 0 0 3px rgba(255, 112, 67, 0.28);
+    }
+    .dot.done.active { background: #43A047; box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.35); }
+
+    .problem-card {
+      width: 100%;
+      background: var(--c-card-bg);
+      border-radius: 14px;
+      padding: 16px 14px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+      position: relative;
+      border: 3px solid var(--c-primary-light);
+    }
+
+    .hissan-grid {
+      display: grid;
+      grid-template-columns: repeat(6, var(--cell-size));
+      gap: 0;
+      border-top: 1px solid var(--c-grid-border);
+      border-left: 1px solid var(--c-grid-border);
+      font-size: 2.05rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #333;
+      background-color: #fff;
+      position: relative;
+      margin: 6px 0;
+    }
+
+    .cell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      position: relative;
+      border-right: 1px solid var(--c-grid-border);
+      border-bottom: 1px solid var(--c-grid-border);
+      z-index: 1;
+    }
+    .hissan-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background-color: var(--c-line-strong);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .input-cell {
+      width: 100%;
+      height: 100%;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      text-align: center;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      color: var(--c-accent);
+      outline: none;
+      padding: 0;
+      margin: 0;
+      z-index: 10;
+      cursor: pointer;
+    }
+    .input-cell:focus {
+      background-color: rgba(255, 243, 224, 0.7);
+      box-shadow: inset 0 0 0 3px var(--c-primary);
+    }
+    .carry-input {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      font-size: 0.85rem;
+      text-align: center;
+      border: 1px dashed #999;
+      border-radius: 4px;
+      background-color: #fff;
+      z-index: 20;
+      padding: 0;
+      margin: 0;
+      line-height: 18px;
+      box-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+      color: #777;
+      cursor: pointer;
+    }
+    .carry-input:focus {
+      border: 2px solid var(--c-primary);
+      background-color: #FFF3E0;
+      transform: scale(1.25);
+      z-index: 30;
+      color: var(--c-primary);
+    }
+    .carry-pos-tl { top: 2px; left: -11px; }
+
+    .carry-p1 { border-color: #F06292; color: #D81B60; background-color: #FCE4EC; }
+    .carry-p2 { border-color: #64B5F6; color: #1565C0; background-color: #E3F2FD; }
+    .carry-p3 { border-color: #81C784; color: #388E3C; background-color: #E8F5E9; }
+    .carry-add { border-color: #FFB74D; color: #E65100; background-color: #FFF3E0; }
+
+    .correct-bg { background-color: var(--c-correct-bg) !important; }
+    .wrong-bg { background-color: var(--c-wrong-bg) !important; }
+    .input-cell.correct { color: var(--c-text-correct); font-weight: 800; }
+    .carry-input.correct { color: var(--c-text-correct); border-style: solid; border-color: var(--c-text-correct); background-color: var(--c-correct-bg) !important; }
+    .input-cell.wrong { color: var(--c-text-wrong); font-weight: 800; }
+    .carry-input.wrong { color: var(--c-text-wrong); background-color: #FFCDD2; }
+    .symbol { font-family: sans-serif; font-size: 1.7rem; color: #555; }
+
+    .mini-numpad {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 8px;
+      background: #F1F8E9;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .np-btn {
+      font-family: var(--font-family);
+      font-size: 1.15rem;
+      font-weight: 800;
+      padding: 7px 0;
+      border-radius: 8px;
+      border: 1px solid #B0BEC5;
+      background: #fff;
+      color: #37474F;
+      box-shadow: 0 2px 0 #B0BEC5;
+      cursor: pointer;
+    }
+    .np-btn:active { transform: translateY(2px); box-shadow: none; }
+    .np-btn.sub { background: #CFD8DC; font-size: 0.92rem; }
+
+    .mode-select-container {
+      margin-bottom: 16px;
+      background: #fff;
+      padding: 12px 15px;
+      border-radius: 15px;
+      border: 2px solid var(--c-primary-light);
+      text-align: left;
+    }
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .mode-option:hover { background-color: #FFF3E0; }
+    .mode-option:has(input:checked) { background-color: #FFE0B2; box-shadow: 0 0 0 2px var(--c-primary); }
+    .mode-option input { transform: scale(1.4); accent-color: var(--c-primary); }
+    .mode-label { font-weight: 800; font-size: 1.02rem; color: #37474F; }
+
+    #start-area, #result-area {
+      background: #fff;
+      padding: 24px 20px;
+      border-radius: 15px;
+      text-align: center;
+      border: 4px solid var(--c-primary);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      max-width: 550px;
+      width: 95%;
+      margin-top: 8px;
+    }
+    .btn-area { margin-top: 8px; display: flex; justify-content: center; }
+    button.main-btn {
+      font-family: var(--font-family);
+      font-size: 1.2rem;
+      padding: 10px 36px;
+      border: none;
+      border-radius: 50px;
+      background-color: var(--c-button-bg);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 800;
+      box-shadow: 0 4px 0 #004D40;
+    }
+    button.main-btn:active { transform: translateY(3px); box-shadow: none; }
+    button.main-btn:disabled { background-color: #ccc; box-shadow: none; cursor: not-allowed; }
+    #check-btn { background-color: var(--c-accent); box-shadow: 0 4px 0 #BF360C; min-width: 220px; }
+    .star-rank { font-size: 3rem; color: #FFD700; text-shadow: 2px 2px 0 #FFA000; margin: 6px 0; }
+
+    .status-container {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      background-color: #FFF3E0;
+      border-radius: 10px;
+      padding: 8px;
+      margin: 12px 0;
+      border: 2px solid var(--c-primary-light);
+    }
+    .status-item { margin: 4px 10px; font-size: 0.9rem; color: #37474F; display: flex; flex-direction: column; align-items: center; }
+    .status-label { font-size: 0.78rem; color: #78909C; font-weight: bold; }
+    .status-val { font-size: 1.15rem; font-weight: 800; color: var(--c-primary); }
+
+    .history-container { margin-top: 14px; text-align: left; max-height: 150px; overflow-y: auto; }
+    .history-title { font-size: 0.95rem; font-weight: 800; color: var(--c-primary); border-bottom: 2px solid var(--c-primary-light); margin-bottom: 5px; }
+    .history-list { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
+    .history-item { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr 0.8fr; padding: 6px 5px; border-bottom: 1px solid #eee; align-items: center; }
+    .hist-date { color: #555; font-size: 0.78rem; }
+    .hist-rank { color: #FFD700; text-shadow: 1px 1px 0 #FFA000; font-size: 0.95rem; text-align: center; }
+    .hist-score { font-weight: 800; color: var(--c-primary); text-align: right; }
+    .hist-time { color: #78909C; text-align: right; }
+
+    #feedback-circle {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      width: 220px;
+      height: 220px;
+      border: 12px solid var(--c-accent);
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 100;
+    }
+    #feedback-circle.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    @media (max-width: 500px) {
+      :root { --cell-size: 40px; }
+      .hissan-grid { font-size: 1.75rem; }
+    }
+  
+            /* Compact 1-screen layout */
+    :root { --cell-size: 46px !important; }
+    body { padding: 10px 16px !important; }
+    .page-header { margin-bottom: 8px !important; padding: 5px 22px !important; font-size: 1.08rem !important; }
+    #start-area, #result-area { max-width: 680px !important; width: 100% !important; padding: 18px 24px !important; margin-top: 0 !important; }
+    .mode-select-container { margin-bottom: 10px !important; padding: 8px 14px !important; }
+    .mode-option { margin: 4px 0 !important; padding: 4px 8px !important; }
+    .status-container { margin: 8px 0 !important; padding: 6px !important; }
+    .history-container { margin-top: 10px !important; max-height: 110px !important; }
+    #game-area { max-width: 680px !important; width: 100% !important; }
+    .top-nav-row { margin-bottom: 6px !important; }
+    .problem-number-display { padding: 4px 14px !important; font-size: 0.9rem !important; }
+    .problem-card { padding: 12px 16px !important; margin-bottom: 8px !important; }
+    .hissan-grid { margin: 4px 0 !important; font-size: 1.95rem !important; }
+    .carry-input { width: 19px !important; height: 19px !important; font-size: 0.82rem !important; line-height: 17px !important; }
+    .mini-numpad { margin-top: 8px !important; padding: 7px 10px !important; gap: 6px !important; max-width: 480px !important; }
+    .np-btn { padding: 6px 0 !important; font-size: 1.15rem !important; }
+    .np-btn.sub { font-size: 0.92rem !important; }
+    .btn-area { margin-top: 6px !important; }
+    button.main-btn { padding: 9px 36px !important; font-size: 1.15rem !important; }
+    
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <span style="background:var(--c-primary); color:#fff; width:1.9em; height:1.9em; border-radius:50%; display:flex; justify-content:center; align-items:center; font-weight:800;" id="page-num">20</span>
+    <span id="sub-title-text" style="font-weight:800; color:var(--c-primary); margin-left:6px;">(3けた)×(3けた)の筆算</span>
+  </div>
+
+  <div id="start-area">
+    <h2 style="color:var(--c-primary); border:none; margin:0 0 12px 0;" id="start-title">学習のポイント</h2>
+
+    <div class="mode-select-container">
+        <div style="font-weight:800; color:var(--c-primary); margin-bottom:6px;">コースをえらんでね</div>
+        <label class="mode-option"><input type="radio" name="game-mode" value="standard" checked><span class="mode-label">くり上がりメモが先</span></label>
+        <label class="mode-option"><input type="radio" name="game-mode" value="reverse"><span class="mode-label">くり上がりメモがあと</span></label>
+        <label class="mode-option"><input type="radio" name="game-mode" value="mental"><span class="mode-label">くり上がりメモなし</span></label>
+    </div>
+
+    <div style="font-size:0.98rem; line-height:1.6; margin-bottom:14px; text-align:left; background:#FFF3E0; padding:12px; border-radius:10px; border:2px solid var(--c-primary-light);" id="start-desc"></div>
+
+    <div class="status-container">
+        <div class="status-item"><span class="status-label">今日のクリア</span><span class="status-val" id="start-daily-clear-val">0</span>回</div>
+        <div class="status-item"><span class="status-label">合計クリア</span><span class="status-val" id="start-total-clear-val">0</span>回</div>
+    </div>
+
+    <button id="start-btn" class="main-btn">スタート！ (Enter)</button>
+    <div class="history-container"><div class="history-title">さいきんのきろく</div><ul id="start-history-list" class="history-list"></ul></div>
+  </div>
+
+  <div id="game-area">
+    <div class="top-nav-row">
+      <div class="problem-number-display" id="q-badge">もんだい <span id="current-q-num">1</span> / <span id="total-q-num">5</span></div>
+      <div class="dots-bar" id="progress-dots"></div>
+    </div>
+
+    <div class="problem-card">
+      <div id="hissan-container"></div>
+      <div id="feedback-circle"></div>
+
+      <div class="mini-numpad">
+        <button type="button" class="np-btn" onclick="pressNumpad('1')">1</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('2')">2</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('3')">3</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('4')">4</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('5')">5</button>
+        <button type="button" class="np-btn sub" onclick="pressBackspace()">けす</button>
+
+        <button type="button" class="np-btn" onclick="pressNumpad('6')">6</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('7')">7</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('8')">8</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('9')">9</button>
+        <button type="button" class="np-btn" onclick="pressNumpad('0')">0</button>
+        <button type="button" class="np-btn sub" onclick="pressNextFocus()">次へ▶</button>
+      </div>
+    </div>
+
+    <div class="btn-area"><button id="check-btn" class="main-btn">できた！ (Enter)</button></div>
+  </div>
+
+  <div id="result-area" style="display:none;">
+    <h2 style="color:var(--c-accent); margin:0;">全問クリア！</h2>
+    <div id="result-stars" class="star-rank"></div>
+    <div id="result-msg" style="font-size:1.3rem; font-weight:800; margin:10px 0; color:#555;"></div>
+    <div id="result-score" style="font-size:1.15rem; margin-bottom:8px;"></div>
+
+    <div class="status-container">
+        <div class="status-item"><span class="status-label">ハイスコア</span><span class="status-val" id="high-score-val">0</span></div>
+        <div class="status-item"><span class="status-label">今日のクリア</span><span class="status-val" id="daily-clear-val">0</span></div>
+        <div class="status-item"><span class="status-label">合計クリア</span><span class="status-val" id="total-clear-val">0</span></div>
+    </div>
+    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:8px 0;">
+        <button id="retry-btn" class="main-btn" style="margin:0;">もういちど (Enter)</button>
+        <button type="button" class="main-btn" style="margin:0; background:#546E7A; box-shadow:0 4px 0 #37474F;" onclick="if(typeof LearningApp!=='undefined')LearningApp.finishPlay()">🚪 おわる</button>
+    </div>
+    <div class="history-container"><div class="history-title">これまでのきろく</div><ul id="result-history-list" class="history-list"></ul></div>
+  </div>
+
+  <script>
+    (function(){
+        const config = {
+            appId: "20_3keta_kakeru_3keta",
+            questionCount: 5,
+            targetTime: 400,
+            starThresholds: { star5: 160, star4: 130, star3: 100 }
+        };
+
+        const SESSION_KEY = "app_session_20_3keta_kakeru_3keta";
+        const _origRandom = Math.random.bind(Math);
+
+        let problems = [];
+        let currentProblemIndex = 0;
+        let clearedSet = new Set();
+        let sessionSeed = 1;
+        let startTime = 0;
+        let currentScore = 100;
+        let navigationOrder = [];
+        let incorrectInputs = [];
+        let currentMode = "standard";
+        let activeInputEl = null;
+
+        const APP_ID = config.appId;
+        const KEY_HS = `${APP_ID}:highScore`;
+        const KEY_STATUS = `${APP_ID}:status`;
+        const KEY_CLEAR = `${APP_ID}:clearCount`;
+        const KEY_DAILY_CLEAR = `${APP_ID}:dailyClear`;
+        const KEY_LAST_DATE = `${APP_ID}:lastDate`;
+        const KEY_HISTORY = `${APP_ID}:history`;
+        const KEY_MODE = `${APP_ID}:mode`;
+
+        function isPageReload() {
+            try {
+                const nav = performance.getEntriesByType && performance.getEntriesByType("navigation");
+                if (nav && nav.length > 0) return nav[0].type === "reload";
+                if (performance.navigation) return performance.navigation.type === 1;
+            } catch (e) {}
+            return false;
+        }
+
+        function saveSessionState() {
+            try {
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                    currentProblemIndex,
+                    cleared: Array.from(clearedSet),
+                    seed: sessionSeed,
+                    mode: currentMode
+                }));
+            } catch (e) {}
+        }
+
+        function loadSessionState(resetAll) {
+            if (resetAll || !isPageReload()) {
+                currentProblemIndex = 0;
+                clearedSet = new Set();
+                sessionSeed = Math.floor(_origRandom() * 2147483647) || 1;
+                saveSessionState();
+                return false;
+            }
+            try {
+                const raw = sessionStorage.getItem(SESSION_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.seed === "number" && parsed.seed > 0) sessionSeed = parsed.seed;
+                    if (typeof parsed.currentProblemIndex === "number" && parsed.currentProblemIndex >= 0) currentProblemIndex = parsed.currentProblemIndex;
+                    if (Array.isArray(parsed.cleared)) clearedSet = new Set(parsed.cleared);
+                    if (parsed.mode) currentMode = parsed.mode;
+                    return true;
+                }
+            } catch (e) {}
+            sessionSeed = Math.floor(_origRandom() * 2147483647) || 1;
+            return false;
+        }
+
+        function loadStats() {
+            const ls = localStorage;
+            const today = new Date().toDateString();
+            let lastDate = ls.getItem(KEY_LAST_DATE);
+            let dailyClear = parseInt(ls.getItem(KEY_DAILY_CLEAR) || 0);
+            if (lastDate !== today) dailyClear = 0;
+            return {
+                highScore: parseInt(ls.getItem(KEY_HS) || 0),
+                status: ls.getItem(KEY_STATUS) || "★☆☆☆☆",
+                totalClear: parseInt(ls.getItem(KEY_CLEAR) || 0),
+                dailyClear,
+                lastDate: lastDate || today,
+                history: JSON.parse(ls.getItem(KEY_HISTORY) || "[]")
+            };
+        }
+
+        function saveStats(score, starsStr, timeSec) {
+            const ls = localStorage;
+            const today = new Date().toDateString();
+            const currentStats = loadStats();
+            if (score > currentStats.highScore) {
+                ls.setItem(KEY_HS, score);
+                ls.setItem(KEY_STATUS, starsStr);
+            }
+            ls.setItem(KEY_CLEAR, currentStats.totalClear + 1);
+            ls.setItem(KEY_DAILY_CLEAR, currentStats.dailyClear + 1);
+            ls.setItem(KEY_LAST_DATE, today);
+
+            const now = new Date();
+            const dateStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+            const newEntry = { date: dateStr, score, stars: starsStr, time: timeSec, mode: currentMode };
+            const newHistory = [newEntry, ...currentStats.history].slice(0, 10);
+            ls.setItem(KEY_HISTORY, JSON.stringify(newHistory));
+            return loadStats();
+        }
+
+        function renderHistory(historyData, listId) {
+            const listEl = document.getElementById(listId);
+            if (!listEl) return;
+            listEl.innerHTML = "";
+            historyData.forEach(h => {
+                const li = document.createElement("li");
+                li.className = "history-item";
+                let modeLabel = "";
+                if (h.mode === "reverse") modeLabel = "(逆)";
+                if (h.mode === "mental") modeLabel = "(暗)";
+                li.innerHTML = `<span class="hist-date">${h.date}</span><span class="hist-rank">${h.stars}</span><span class="hist-score">${h.score}点${modeLabel}</span><span class="hist-time">${h.time}秒</span>`;
+                listEl.appendChild(li);
+            });
+        }
+
+        function updateStatsDisplay() {
+            const stats = loadStats();
+            if (document.getElementById("high-score-val")) {
+                document.getElementById("high-score-val").textContent = stats.highScore;
+                document.getElementById("daily-clear-val").textContent = stats.dailyClear;
+                document.getElementById("total-clear-val").textContent = stats.totalClear;
+            }
+            if (document.getElementById("start-daily-clear-val")) {
+                document.getElementById("start-daily-clear-val").textContent = stats.dailyClear;
+                document.getElementById("start-total-clear-val").textContent = stats.totalClear;
+            }
+            renderHistory(stats.history, "start-history-list");
+            renderHistory(stats.history, "result-history-list");
+        }
+
+        function randDigit(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function buildProblemData(a, b, badge) {
+            const a_digits = String(a).split("").map(Number);
+            const b_digits = String(b).split("").map(Number);
+            const skipTens = (b_digits[1] === 0);
+
+            const getSteps = (b_digit, startCol) => {
+                const steps = [];
+                let carry = 0;
+
+                let val = a_digits[2] * b_digit;
+                steps.push({ digit: val % 10, carry: Math.floor(val / 10), targetCol: startCol, carryTo: startCol - 1 });
+                carry = Math.floor(val / 10);
+
+                val = a_digits[1] * b_digit + carry;
+                steps.push({ digit: val % 10, carry: Math.floor(val / 10), targetCol: startCol - 1, carryTo: startCol - 2 });
+                carry = Math.floor(val / 10);
+
+                val = a_digits[0] * b_digit + carry;
+                if (val >= 10) {
+                    steps.push({ digit: val % 10, highDigit: Math.floor(val / 10), targetCol: startCol - 2, highCol: startCol - 3 });
+                } else {
+                    steps.push({ digit: val, targetCol: startCol - 2 });
+                }
+                return steps;
+            };
+
+            const p1_steps = getSteps(b_digits[2], 6);
+            const p2_steps = skipTens ? [] : getSteps(b_digits[1], 5);
+            const p3_steps = getSteps(b_digits[0], 4);
+
+            const p1 = a * b_digits[2];
+            const p2 = a * b_digits[1];
+            const p3 = a * b_digits[0];
+            const total = a * b;
+
+            const addCarries = [];
+            let temp1 = p1;
+            let temp2 = p2 * 10;
+            let temp3 = p3 * 100;
+            let c = 0;
+
+            for (let col = 6; col >= 1; col--) {
+                let d1 = temp1 % 10;
+                let d2 = temp2 % 10;
+                let d3 = temp3 % 10;
+                let s = d1 + d2 + d3 + c;
+                let nextCarry = Math.floor(s / 10);
+                if (nextCarry > 0 && col > 1) {
+                    addCarries.push({ col: col - 1, val: nextCarry });
+                }
+                c = nextCarry;
+                temp1 = Math.floor(temp1 / 10);
+                temp2 = Math.floor(temp2 / 10);
+                temp3 = Math.floor(temp3 / 10);
+            }
+
+            return { badge, a, b, p1, p2, p3, total, p1_steps, p2_steps, p3_steps, addCarries, skipTens, inputMap: {} };
+        }
+
+        function generateProblems() {
+            const arr = [];
+            // Q1: 基本の3けた×3けた（比較的計算しやすい数字）
+            {
+                const a = randDigit(1, 3) * 100 + randDigit(1, 4) * 10 + randDigit(2, 4);
+                const b = randDigit(1, 2) * 100 + randDigit(1, 3) * 10 + randDigit(2, 4);
+                arr.push(buildProblemData(a, b, "問題1（3けた×3けたの基本①）"));
+            }
+            // Q2: 標準の3けた×3けた
+            {
+                const a = randDigit(2, 6) * 100 + randDigit(2, 7) * 10 + randDigit(2, 8);
+                const b = randDigit(2, 5) * 100 + randDigit(2, 6) * 10 + randDigit(2, 7);
+                arr.push(buildProblemData(a, b, "問題2（3けた×3けたの基本②）"));
+            }
+            // Q3: かける数の十の位が0（段を省略する筆算①）
+            {
+                const a = randDigit(2, 5) * 100 + randDigit(1, 6) * 10 + randDigit(2, 7);
+                const b = randDigit(2, 4) * 100 + randDigit(2, 6);
+                arr.push(buildProblemData(a, b, "問題3（まん中が0の筆算①）"));
+            }
+            // Q4: かける数の十の位が0（段を省略する筆算②）
+            {
+                const a = randDigit(3, 8) * 100 + randDigit(2, 8) * 10 + randDigit(2, 8);
+                const b = randDigit(3, 7) * 100 + randDigit(3, 8);
+                arr.push(buildProblemData(a, b, "問題4（まん中が0の筆算②）"));
+            }
+            // Q5: かけられる数の十の位が0の筆算
+            {
+                const a = randDigit(3, 8) * 100 + randDigit(2, 8);
+                const b = randDigit(2, 6) * 100 + randDigit(2, 6) * 10 + randDigit(2, 6);
+                arr.push(buildProblemData(a, b, "問題5（上の数のまん中が0の筆算）"));
+            }
+            return arr;
+        }
+
+        function generateWithSessionSeed() {
+            let s = (sessionSeed || 1) >>> 0;
+            Math.random = function() {
+                s = (s + 0x6D2B79F5) >>> 0;
+                let t = Math.imul(s ^ (s >>> 15), 1 | s);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+            try {
+                return generateProblems();
+            } finally {
+                Math.random = _origRandom;
+            }
+        }
+
+        function renderDots() {
+            const bar = document.getElementById("progress-dots");
+            bar.innerHTML = "";
+            problems.forEach((_, idx) => {
+                const d = document.createElement("div");
+                d.className = "dot" + (clearedSet.has(idx) ? " done" : "") + (idx === currentProblemIndex ? " active" : "");
+                d.title = `問題 ${idx + 1}`;
+                d.onclick = () => jumpToQuestion(idx);
+                bar.appendChild(d);
+            });
+            const rstBtn = document.createElement("button");
+            rstBtn.type = "button";
+            rstBtn.textContent = "↺ はじめから";
+            rstBtn.style.cssText = "margin-left:6px;padding:3px 9px;border-radius:999px;border:1.5px solid #00897B;background:#fff;color:#00897B;font-family:inherit;font-size:0.74rem;font-weight:800;cursor:pointer;";
+            rstBtn.onclick = () => showStartScreen();
+            bar.appendChild(rstBtn);
+            if (typeof _renderDevControls === "function") _renderDevControls();
+        }
+
+        function jumpToQuestion(idx) {
+            if (idx < 0 || idx >= problems.length) return;
+            if (problems[currentProblemIndex] && navigationOrder.length > 0) {
+                problems[currentProblemIndex].savedValues = navigationOrder.map(el => el.value);
+            }
+            currentProblemIndex = idx;
+            saveSessionState();
+            document.getElementById("start-area").style.display = "none";
+            document.getElementById("result-area").style.display = "none";
+            document.getElementById("game-area").style.display = "flex";
+            renderCurrentProblem();
+        }
+
+        function showStartScreen() {
+            const _db = document.getElementById("dev-pattern-bar"); if (_db) _db.style.display = "none";
+            loadSessionState(true);
+            problems = generateWithSessionSeed();
+            document.getElementById("game-area").style.display = "none";
+            document.getElementById("result-area").style.display = "none";
+            document.getElementById("start-area").style.display = "block";
+            updateStatsDisplay();
+        }
+
+        function moveFocus(currentInput, direction) {
+            const list = incorrectInputs.length > 0 ? incorrectInputs : navigationOrder;
+            let idx = list.indexOf(currentInput);
+            if (idx === -1) return;
+            let nextIdx = idx + direction;
+            while (nextIdx >= 0 && nextIdx < list.length) {
+                if (!list[nextIdx].disabled) {
+                    list[nextIdx].focus();
+                    return;
+                }
+                nextIdx += direction;
+            }
+        }
+
+        window.pressNumpad = function(digit) {
+            if (!activeInputEl || activeInputEl.disabled) {
+                const firstOpen = navigationOrder.find(el => !el.disabled);
+                if (firstOpen) activeInputEl = firstOpen;
+                else return;
+            }
+            activeInputEl.value = digit;
+            moveFocus(activeInputEl, 1);
+        };
+
+        window.pressBackspace = function() {
+            if (!activeInputEl || activeInputEl.disabled) return;
+            if (activeInputEl.value !== "") {
+                activeInputEl.value = "";
+            } else {
+                moveFocus(activeInputEl, -1);
+            }
+        };
+
+        window.pressNextFocus = function() {
+            if (!activeInputEl) return;
+            moveFocus(activeInputEl, 1);
+        };
+
+        function renderCurrentProblem() {
+            const container = document.getElementById("hissan-container");
+            container.innerHTML = "";
+            document.getElementById("feedback-circle").className = "";
+            const btn = document.getElementById("check-btn");
+            btn.disabled = false;
+            btn.textContent = "できた！ (Enter)";
+
+            const prob = problems[currentProblemIndex];
+            document.getElementById("q-badge").textContent = prob.badge;
+            renderDots();
+
+            const grid = document.createElement("div");
+            grid.className = "hissan-grid";
+
+            const skipTens = prob.skipTens;
+            const gridRows = skipTens ? 5 : 6;
+            const p3Row = skipTens ? 4 : 5;
+            const totalRow = skipTens ? 5 : 6;
+
+            grid.style.gridTemplateRows = `repeat(${gridRows}, var(--cell-size))`;
+
+            const createInput = (correctVal, cellId, type="main") => {
+                const input = document.createElement("input");
+                input.type = "tel";
+                input.inputMode = "none";
+                input.className = (type === "carry") ? "carry-input" : "input-cell";
+                input.maxLength = 1;
+                input.id = cellId;
+                input.dataset.correct = correctVal;
+
+                input.addEventListener("input", function() {
+                    if (this.value.length >= 1) moveFocus(this, 1);
+                });
+                input.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") { e.preventDefault(); checkAnswer(); }
+                    else if (e.key >= "0" && e.key <= "9") {
+                        e.preventDefault();
+                        input.value = e.key;
+                        moveFocus(input, 1);
+                    } else if (e.key === "Backspace") {
+                        e.preventDefault();
+                        if (input.value !== "") input.value = "";
+                        else moveFocus(input, -1);
+                    } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+                        e.preventDefault();
+                        moveFocusSpatial(input, e.key);
+                    }
+                });
+                input.addEventListener("focus", function() {
+                    activeInputEl = this;
+                    this.select();
+                });
+                prob.inputMap[cellId] = correctVal;
+                return input;
+            };
+
+            function moveFocusSpatial(currentInput, key) {
+                const candidates = Array.from(container.querySelectorAll("input:not([disabled])")).filter(el => el !== currentInput);
+                if (candidates.length === 0) return;
+                const rect = currentInput.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                let bestCandidate = null;
+                let minDist = Infinity;
+
+                candidates.forEach(cand => {
+                    const cRect = cand.getBoundingClientRect();
+                    const ccx = cRect.left + cRect.width / 2;
+                    const ccy = cRect.top + cRect.height / 2;
+                    let isValid = false;
+                    if (key === "ArrowUp") isValid = (ccy < cy - 10);
+                    else if (key === "ArrowDown") isValid = (ccy > cy + 10);
+                    else if (key === "ArrowLeft") isValid = (ccx < cx - 10);
+                    else if (key === "ArrowRight") isValid = (ccx > cx + 10);
+
+                    if (isValid) {
+                        const dx = Math.abs(ccx - cx);
+                        const dy = Math.abs(ccy - cy);
+                        let dist = (key === "ArrowUp" || key === "ArrowDown") ? dy + dx * 2 : dx + dy * 2;
+                        if (dist < minDist) { minDist = dist; bestCandidate = cand; }
+                    }
+                });
+                if (bestCandidate) bestCandidate.focus();
+            }
+
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= 6; c++) {
+                    const cell = document.createElement("div");
+                    cell.className = "cell";
+                    cell.id = `cell-r${r}-c${c}`;
+                    grid.appendChild(cell);
+                }
+            }
+            container.appendChild(grid);
+
+            const lc1 = document.createElement("div");
+            lc1.className = "hissan-line";
+            lc1.style.top = "calc(var(--cell-size) * 2 - 2px)";
+            lc1.style.left = "var(--cell-size)";
+            lc1.style.width = "calc(100% - var(--cell-size))";
+            grid.appendChild(lc1);
+
+            const lc2 = document.createElement("div");
+            lc2.className = "hissan-line";
+            lc2.style.top = `calc(var(--cell-size) * ${p3Row} - 2px)`;
+            grid.appendChild(lc2);
+
+            const aStr = String(prob.a);
+            const bStr = String(prob.b);
+            const totalStr = String(prob.total);
+
+            document.getElementById("cell-r1-c4").textContent = aStr[0];
+            document.getElementById("cell-r1-c5").textContent = aStr[1];
+            document.getElementById("cell-r1-c6").textContent = aStr[2];
+
+            const sym = document.createElement("div");
+            sym.className = "symbol";
+            sym.textContent = "×";
+            document.getElementById("cell-r2-c2").appendChild(sym);
+            document.getElementById("cell-r2-c4").textContent = bStr[0];
+            document.getElementById("cell-r2-c5").textContent = bStr[1];
+            document.getElementById("cell-r2-c6").textContent = bStr[2];
+
+            navigationOrder = [];
+            incorrectInputs = [];
+
+            const registerStep = (carryVal, carryClass, carryCellId, answerVal, answerCellId) => {
+                let cm = null;
+                if (carryVal > 0 && currentMode !== "mental") {
+                    cm = createInput(carryVal, `c_${Math.random()}`, "carry");
+                    cm.classList.add("carry-pos-tl", carryClass);
+                    document.getElementById(carryCellId).appendChild(cm);
+                }
+                const res = createInput(answerVal, `a_${Math.random()}`);
+                document.getElementById(answerCellId).appendChild(res);
+
+                if (currentMode === "reverse") {
+                    navigationOrder.push(res);
+                    if (cm) navigationOrder.push(cm);
+                } else {
+                    if (cm) navigationOrder.push(cm);
+                    navigationOrder.push(res);
+                }
+            };
+
+            const renderPartial = (steps, rowIdx, prefix, carryClass) => {
+                registerStep(steps[0].carry, carryClass, `cell-r${rowIdx}-c${steps[0].targetCol}`, steps[0].digit, `cell-r${rowIdx}-c${steps[0].targetCol}`);
+                registerStep(steps[1].carry, carryClass, `cell-r${rowIdx}-c${steps[1].targetCol}`, steps[1].digit, `cell-r${rowIdx}-c${steps[1].targetCol}`);
+
+                if (steps[2].highDigit !== undefined) {
+                    if (currentMode === "reverse") {
+                        const res3 = createInput(steps[2].digit, `${prefix}_c${steps[2].targetCol}`);
+                        document.getElementById(`cell-r${rowIdx}-c${steps[2].targetCol}`).appendChild(res3);
+                        navigationOrder.push(res3);
+
+                        const resHigh = createInput(steps[2].highDigit, `${prefix}_c${steps[2].highCol}`);
+                        document.getElementById(`cell-r${rowIdx}-c${steps[2].highCol}`).appendChild(resHigh);
+                        navigationOrder.push(resHigh);
+                    } else {
+                        const resHigh = createInput(steps[2].highDigit, `${prefix}_c${steps[2].highCol}`);
+                        document.getElementById(`cell-r${rowIdx}-c${steps[2].highCol}`).appendChild(resHigh);
+                        navigationOrder.push(resHigh);
+
+                        const res3 = createInput(steps[2].digit, `${prefix}_c${steps[2].targetCol}`);
+                        document.getElementById(`cell-r${rowIdx}-c${steps[2].targetCol}`).appendChild(res3);
+                        navigationOrder.push(res3);
+                    }
+                } else {
+                    registerStep(0, "", "", steps[2].digit, `cell-r${rowIdx}-c${steps[2].targetCol}`);
+                }
+            };
+
+            renderPartial(prob.p1_steps, 3, "p1", "carry-p1");
+            if (!skipTens) {
+                renderPartial(prob.p2_steps, 4, "p2", "carry-p2");
+            }
+            renderPartial(prob.p3_steps, p3Row, "p3", "carry-p3");
+
+            const len = totalStr.length;
+            const startCol = 6 - len + 1;
+
+            for (let c = 6; c >= 1; c--) {
+                if (c === 2 && startCol === 1) {
+                    const p3StartCol = 4 - String(prob.p3).length + 1;
+                    const isOverflowOnly = (1 < p3StartCol);
+                    if (isOverflowOnly) {
+                        const val1 = totalStr[0];
+                        const res1 = createInput(val1, `total_c1`);
+                        document.getElementById(`cell-r${totalRow}-c1`).appendChild(res1);
+                        navigationOrder.push(res1);
+
+                        const val2 = totalStr[1];
+                        const res2 = createInput(val2, `total_c2`);
+                        document.getElementById(`cell-r${totalRow}-c2`).appendChild(res2);
+                        navigationOrder.push(res2);
+
+                        c--;
+                        continue;
+                    }
+                }
+
+                if (c >= startCol) {
+                    let carryVal = 0;
+                    const carryInfo = prob.addCarries.find(ac => ac.col === c - 1);
+                    let showMemo = false;
+
+                    if (carryInfo) {
+                        carryVal = carryInfo.val;
+                        const p3StartCol = 4 - String(prob.p3).length + 1;
+                        showMemo = true;
+                        if ((c - 1) === 1 && (c - 1) < p3StartCol) showMemo = false;
+                    }
+                    if (currentMode === "mental") showMemo = false;
+
+                    if (showMemo && carryVal > 0) {
+                        registerStep(carryVal, "carry-add", `cell-r${totalRow}-c${c}`, totalStr[c - startCol], `cell-r${totalRow}-c${c}`);
+                    } else {
+                        const res = createInput(totalStr[c - startCol], `total_c${c}`);
+                        document.getElementById(`cell-r${totalRow}-c${c}`).appendChild(res);
+                        navigationOrder.push(res);
+                    }
+                }
+            }
+
+            if (clearedSet.has(currentProblemIndex)) {
+                navigationOrder.forEach(inp => {
+                    inp.value = String(inp.dataset.correct);
+                    inp.classList.add("correct");
+                    const parentCell = inp.closest(".cell");
+                    if (parentCell && inp.classList.contains("input-cell")) {
+                        parentCell.classList.add("correct-bg");
+                    }
+                });
+            } else if (Array.isArray(prob.savedValues) && prob.savedValues.length === navigationOrder.length) {
+                navigationOrder.forEach((inp, idx) => {
+                    inp.value = prob.savedValues[idx] || "";
+                });
+            }
+            if (navigationOrder.length > 0) navigationOrder[0].focus();
+        }
+
+        function checkAnswer() {
+            let allCorrect = true;
+            incorrectInputs = [];
+
+            navigationOrder.forEach(input => {
+                const correct = String(input.dataset.correct);
+                const parentCell = input.closest(".cell");
+
+                input.classList.remove("correct", "wrong");
+                if (parentCell && input.classList.contains("input-cell")) parentCell.classList.remove("correct-bg", "wrong-bg");
+
+                if (input.value === correct) {
+                    input.classList.add("correct");
+                    if (parentCell && input.classList.contains("input-cell")) parentCell.classList.add("correct-bg");
+                    input.disabled = true;
+                } else {
+                    allCorrect = false;
+                    input.classList.add("wrong");
+                    if (parentCell && input.classList.contains("input-cell")) parentCell.classList.add("wrong-bg");
+                    incorrectInputs.push(input);
+                }
+            });
+
+            if (allCorrect) {
+                document.getElementById("feedback-circle").classList.add("show");
+                document.getElementById("check-btn").disabled = true;
+                document.getElementById("check-btn").textContent = "せいかい！";
+                clearedSet.add(currentProblemIndex);
+                saveSessionState();
+                renderDots();
+
+                if (window.confetti) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => {
+                    currentProblemIndex++;
+                    if (currentProblemIndex >= config.questionCount) showResult();
+                    else {
+                        saveSessionState();
+                        renderCurrentProblem();
+                    }
+                }, 1100);
+            } else {
+                currentScore = Math.max(0, currentScore - 5);
+                if (incorrectInputs.length > 0) {
+                    incorrectInputs[0].focus();
+                    incorrectInputs[0].select();
+                }
+            }
+        }
+
+        function showResult() {
+            const _db = document.getElementById("dev-pattern-bar"); if (_db) _db.style.display = "none";
+            document.getElementById("game-area").style.display = "none";
+            document.getElementById("result-area").style.display = "block";
+
+            const timeSec = Math.floor((Date.now() - startTime) / 1000);
+            let finalScore = currentScore;
+            if (timeSec < config.targetTime) finalScore += Math.floor((config.targetTime - timeSec) * 0.3);
+
+            let stars = "★☆☆☆☆";
+            let msg = "ファイト！";
+            if (finalScore >= config.starThresholds.star5) { stars = "★★★★★"; msg = "すばらしい！計算マスター！"; }
+            else if (finalScore >= config.starThresholds.star4) { stars = "★★★★☆"; msg = "よくがんばったね！"; }
+            else if (finalScore >= config.starThresholds.star3) { stars = "★★★☆☆"; msg = "合格！その調子！"; }
+            else if (finalScore >= 80) { stars = "★★☆☆☆"; msg = "あとすこし！"; }
+
+            document.getElementById("result-stars").textContent = stars;
+            document.getElementById("result-msg").textContent = msg;
+            document.getElementById("result-score").innerHTML = `スコア: <strong>${finalScore}</strong> 点<br><span style="font-size:0.95rem; color:#888;">タイム: ${timeSec}秒</span>`;
+
+            saveStats(finalScore, stars, timeSec);
+            if (typeof LearningApp !== 'undefined') {
+                LearningApp.reportClear(Math.min(100, finalScore));
+            }
+            updateStatsDisplay();
+
+            if (finalScore >= 100 && window.confetti) confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+        }
+
+        function updateDescription(mode) {
+            let desc = "";
+            if (mode === "standard") desc = `① 1の位、10の位、100の位の順に計算しよう。<br>② まん中が「0」の時は、その行をとばして上につめて書くよ！<br>③ くり上がりメモを忘れずに！`;
+            else if (mode === "reverse") desc = `① 先に答えを書いてから、くり上がりメモを入力しよう！<br>② まん中が「0」の時は行を上につめるよ。`;
+            else if (mode === "mental") desc = `① くり上がりは頭の中で！<br>② まん中が「0」の時は行を上につめるよ。答えだけをどんどん入力していこう。`;
+            document.getElementById("start-desc").innerHTML = desc;
+        }
+
+        function initGame(resetSeed) {
+            if (typeof LearningApp !== 'undefined') LearningApp.startTimer();
+            const radios = document.getElementsByName("game-mode");
+            for (const r of radios) if (r.checked) currentMode = r.value;
+            localStorage.setItem(KEY_MODE, currentMode);
+
+            if (resetSeed) loadSessionState(true);
+            problems = generateWithSessionSeed();
+            currentProblemIndex = 0;
+            currentScore = 100;
+            incorrectInputs = [];
+            startTime = Date.now();
+            saveSessionState();
+
+            document.getElementById("start-area").style.display = "none";
+            document.getElementById("result-area").style.display = "none";
+            document.getElementById("game-area").style.display = "flex";
+            renderCurrentProblem();
+        }
+
+        // Localhost Dev Switcher
+        const _IS_LOCAL_DEV = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+        let _devCatalog = null;
+
+        function _normTypeSig(q) {
+            if (!q) return "";
+            return String(q.badge || "").replace(/\d+/g, "#");
+        }
+
+        function _buildDevCatalog() {
+            if (!_IS_LOCAL_DEV) return null;
+            const savedSeed = sessionSeed;
+            const byQ = [];
+            for (let s = 1; s <= 60; s++) {
+                sessionSeed = s;
+                const qs = generateWithSessionSeed();
+                if (!Array.isArray(qs)) continue;
+                qs.forEach((q, idx) => {
+                    if (!byQ[idx]) byQ[idx] = new Map();
+                    const sig = _normTypeSig(q);
+                    const eKey = `${q.a}x${q.b}`;
+                    if (!byQ[idx].has(sig)) byQ[idx].set(sig, { seeds: [], seenExact: new Set() });
+                    const entry = byQ[idx].get(sig);
+                    if (!entry.seenExact.has(eKey) && entry.seeds.length < 15) {
+                        entry.seenExact.add(eKey);
+                        entry.seeds.push(s);
+                    }
+                });
+            }
+            sessionSeed = savedSeed;
+            return byQ.map(m => Array.from(m.entries()).map(([sig, obj]) => ({ sig, seeds: obj.seeds })));
+        }
+
+        function _renderDevControls() {
+            if (!_IS_LOCAL_DEV) return;
+            let bar = document.getElementById("dev-pattern-bar");
+            if (!bar) {
+                bar = document.createElement("div");
+                bar.id = "dev-pattern-bar";
+                bar.style.cssText = "position:fixed;bottom:10px;right:10px;z-index:9999;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1.5px dashed #f59e0b;background:rgba(255,251,235,0.96);color:#b45309;font-size:0.75rem;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,0.12);";
+                document.body.appendChild(bar);
+            }
+            if (!_devCatalog) _devCatalog = _buildDevCatalog();
+            const groups = (_devCatalog && _devCatalog[currentProblemIndex]) || [];
+            if (groups.length === 0) { bar.style.display = "none"; return; }
+            bar.style.display = "inline-flex";
+            bar.innerHTML = "";
+
+            const curSig = _normTypeSig(problems[currentProblemIndex]);
+            let gIdx = groups.findIndex(g => g.sig === curSig);
+            if (gIdx < 0) gIdx = 0;
+            const curGroup = groups[gIdx];
+            let sIdx = curGroup.seeds.indexOf(sessionSeed);
+            if (sIdx < 0) sIdx = 0;
+
+            const typeBtn = document.createElement("button");
+            typeBtn.type = "button";
+            typeBtn.textContent = `📂タイプ ${gIdx + 1}/${groups.length}` + (groups.length > 1 ? " ▶" : "");
+            typeBtn.style.cssText = "padding:2px 7px;border-radius:999px;border:1px solid #f59e0b;background:#fef3c7;color:#92400e;font-family:inherit;font-size:0.72rem;font-weight:800;cursor:" + (groups.length > 1 ? "pointer" : "default") + ";";
+            if (groups.length > 1) {
+                typeBtn.onclick = () => {
+                    const nextG = groups[(gIdx + 1) % groups.length];
+                    sessionSeed = nextG.seeds[0];
+                    clearedSet.delete(currentProblemIndex);
+                    saveSessionState();
+                    problems = generateWithSessionSeed();
+                    renderCurrentProblem();
+                };
+            }
+            bar.appendChild(typeBtn);
+
+            const numBtn = document.createElement("button");
+            numBtn.type = "button";
+            numBtn.textContent = `🎲数字 ${sIdx + 1}/${curGroup.seeds.length}` + (curGroup.seeds.length > 1 ? " ▶" : "");
+            numBtn.style.cssText = "padding:2px 7px;border-radius:999px;border:1px solid #f59e0b;background:#fff;color:#92400e;font-family:inherit;font-size:0.72rem;font-weight:800;cursor:" + (curGroup.seeds.length > 1 ? "pointer" : "default") + ";";
+            if (curGroup.seeds.length > 1) {
+                numBtn.onclick = () => {
+                    sessionSeed = curGroup.seeds[(sIdx + 1) % curGroup.seeds.length];
+                    clearedSet.delete(currentProblemIndex);
+                    saveSessionState();
+                    problems = generateWithSessionSeed();
+                    renderCurrentProblem();
+                };
+            }
+            bar.appendChild(numBtn);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedMode = localStorage.getItem(KEY_MODE);
+            if (savedMode) {
+                currentMode = savedMode;
+                const radios = document.getElementsByName("game-mode");
+                for (const r of radios) if (r.value === currentMode) r.checked = true;
+            }
+            updateDescription(currentMode);
+
+            const radios = document.getElementsByName("game-mode");
+            for (const r of radios) {
+                r.addEventListener("change", (e) => {
+                    currentMode = e.target.value;
+                    updateDescription(currentMode);
+                    localStorage.setItem(KEY_MODE, currentMode);
+                });
+            }
+
+            updateStatsDisplay();
+            document.getElementById("start-btn").addEventListener("click", () => initGame(false));
+            document.getElementById("retry-btn").addEventListener("click", () => initGame(true));
+            document.getElementById("check-btn").addEventListener("click", checkAnswer);
+
+            const wasReload = loadSessionState(false);
+            problems = generateWithSessionSeed();
+            if (wasReload) {
+                startTime = Date.now();
+                if (currentProblemIndex >= problems.length) currentProblemIndex = 0;
+                document.getElementById("start-area").style.display = "none";
+                document.getElementById("result-area").style.display = "none";
+                document.getElementById("game-area").style.display = "flex";
+                renderCurrentProblem();
+            }
+
+            document.addEventListener("keydown", (e) => {
+                if (document.getElementById("start-area").style.display !== "none") {
+                    if (e.key === "Enter") initGame(false);
+                } else if (document.getElementById("result-area").style.display !== "none") {
+                    if (e.key === "Enter") initGame(true);
+                }
+            });
+        });
+    })();
+  </script>
+</body>
+</html>

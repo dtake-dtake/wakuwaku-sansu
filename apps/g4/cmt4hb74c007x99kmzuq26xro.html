@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>何十÷何十（あまりあり）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "何十÷何十（あまりあり）",
+      description: "70÷20＝3あまり10のように、何十÷何十であまりのあるわり算をれんしゅうしよう！あまりの「0」をわすれずに書こう！",
+      grade: "小4",
+      subject: "算数",
+      unit: "2けたでわるわり算の筆算",
+      subUnit: "何十÷何十（あまりあり）",
+      tags: "計算ドリル,ランダム問題",
+      textbookRefs: "啓林上p104"
+    };
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+        getStudentName() { return Promise.resolve("テスト児童"); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fdf2f8;
+      --card: #ffffff;
+      --primary: #db2777;
+      --primary-dark: #be185d;
+      --primary-light: #fce7f3;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Meiryo", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(#fbcfe8 1.5px, transparent 1.5px);
+      background-size: 28px 28px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-wrap {
+      width: 100%;
+      max-width: 860px;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ffffff;
+      border: 2.5px solid #fbcfe8;
+      border-radius: 16px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    }
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+    .page-badge {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1.5px solid #f9a8d4;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #334155;
+    }
+    .stat-pill strong {
+      color: var(--primary-dark);
+    }
+    .main-card {
+      background: var(--card);
+      border-radius: 20px;
+      border: 3px solid #fbcfe8;
+      padding: 14px 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    }
+
+    /* スタート画面 */
+    .start-screen {
+      text-align: center;
+      padding: 20px 14px;
+    }
+    .start-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 6px 0 8px;
+    }
+    .start-lead {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+    .point-box {
+      background: #f8fafc;
+      border: 2px dashed #f9a8d4;
+      border-radius: 14px;
+      padding: 12px 16px;
+      max-width: 580px;
+      margin: 0 auto 18px;
+      text-align: left;
+    }
+    .point-title {
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+    .demo-box {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.7;
+      color: #1e293b;
+    }
+
+    /* 問題グリッド（2列×5行） */
+    .problems-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+      gap: 8px 12px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 680px) {
+      .problems-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        grid-auto-flow: row;
+      }
+    }
+    .prob-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 6px 10px;
+      transition: all 0.15s;
+    }
+    .prob-card.active {
+      background: #fdf2f8;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.16);
+    }
+    .prob-card.correct {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .prob-card.wrong {
+      background: var(--danger-light);
+      border-color: #fca5a5;
+    }
+    .prob-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .prob-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .prob-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .prob-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 0.82rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .prob-card.correct .prob-num {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .prob-card.wrong .prob-num {
+      background: var(--danger);
+      color: #ffffff;
+    }
+    .prob-expr {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .rem-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #475569;
+    }
+    .ans-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 50px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 2.5px solid #94a3b8;
+      background: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      cursor: pointer;
+    }
+    .ans-slot.r-slot {
+      min-width: 58px;
+    }
+    .ans-slot.active-slot {
+      border-color: var(--primary);
+      background: #fef9c3;
+      box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.22);
+    }
+    .ans-slot.correct-slot {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .ans-slot.wrong-slot {
+      border-color: var(--danger);
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .prob-hint {
+      display: none;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed #fca5a5;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #b45309;
+    }
+    .prob-card.wrong .prob-hint {
+      display: block;
+    }
+
+    /* 画面上の数字テンキー */
+    .keypad-box {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .key-btn {
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 2px 0 #cbd5e1;
+      font-family: inherit;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .key-btn.sub {
+      background: #e2e8f0;
+      font-size: 0.88rem;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 28px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--primary-dark);
+      font-family: inherit;
+    }
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--primary-dark);
+    }
+    .btn-blue {
+      background: var(--accent);
+      box-shadow: 0 3px 0 var(--accent-dark);
+    }
+    .btn-sub {
+      background: #64748b;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #475569;
+      font-family: inherit;
+    }
+
+    .feedback-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .feedback-banner.ok {
+      display: block;
+      background: #dcfce7;
+      border: 2px solid #86efac;
+      color: #166534;
+    }
+    .feedback-banner.ng {
+      display: block;
+      background: #fef2f2;
+      border: 2px solid #fca5a5;
+      color: #991b1b;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <div class="header-bar">
+      <div class="header-title">
+        <span class="page-badge">上 p.104</span>
+        <span>🎀 何十÷何十（あまりあり）</span>
+      </div>
+      <div class="stats-bar">
+        <span class="stat-pill">ハイスコア: <strong id="highScoreVal">0</strong>点</span>
+        <span class="stat-pill">クリア: <strong id="clearCountVal">0</strong>回</span>
+        <button type="button" id="resetBtn" style="display:none;padding:3px 9px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#475569;font-family:inherit;font-size:0.75rem;font-weight:800;cursor:pointer;" onclick="showStartScreen()">↺ はじめから</button>
+      </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <div class="main-card start-screen" id="startScreen">
+      <div style="font-size:2.8rem;line-height:1;">🎀</div>
+      <div class="start-title">何十÷何十（あまりあり）</div>
+      <div class="start-lead">
+        あまりの大きさに気をつけて、<br>
+        何十÷何十のわり算をとこう！（全10問）
+      </div>
+
+      <div class="point-box">
+        <div class="point-title">💡 学習のポイント（あまりの「0」をわすれずに！）</div>
+        <div style="font-size:0.88rem;font-weight:700;color:#334155;line-height:1.6;">
+          10のまとまりで考えてあまった数は、「10が何こあまったか」を表しています。
+        </div>
+        <div class="demo-box">
+          例：<strong>70 ÷ 20</strong><br>
+          0をかくして 7 ÷ 2 ＝ 3 あまり 1（10が1こあまる）<br>
+          だから答えは <strong>3 あまり <span style="color:#dc2626;font-size:1.1rem;">10</span></strong> です！
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="startQuiz()">🚀 スタート！（Enter）</button>
+    </div>
+
+    <!-- 問題画面 -->
+    <div class="main-card" id="quizScreen" style="display:none;">
+      <div class="problems-grid" id="problemsGrid"></div>
+
+      <div class="keypad-box" id="keypadBox">
+        <div class="numpad-grid">
+          <button type="button" class="key-btn" onclick="pressDigit('1')">1</button>
+          <button type="button" class="key-btn" onclick="pressDigit('2')">2</button>
+          <button type="button" class="key-btn" onclick="pressDigit('3')">3</button>
+          <button type="button" class="key-btn" onclick="pressDigit('4')">4</button>
+          <button type="button" class="key-btn" onclick="pressDigit('5')">5</button>
+          <button type="button" class="key-btn sub" onclick="pressBack()">⌫ けす</button>
+          <button type="button" class="key-btn" onclick="pressDigit('6')">6</button>
+          <button type="button" class="key-btn" onclick="pressDigit('7')">7</button>
+          <button type="button" class="key-btn" onclick="pressDigit('8')">8</button>
+          <button type="button" class="key-btn" onclick="pressDigit('9')">9</button>
+          <button type="button" class="key-btn" onclick="pressDigit('0')">0</button>
+          <button type="button" class="key-btn sub" onclick="moveFocus(1)">次へ▼</button>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn-primary" id="checkBtn" onclick="checkAnswers()">💮 まるつけ（Enter）</button>
+        <button type="button" class="btn-primary btn-blue" id="retryBtn" style="display:none;" onclick="startQuiz()">🔄 別の問題でもういちど（Enter）</button>
+        <button type="button" class="btn-sub" onclick="if(typeof LearningApp!=='undefined')LearningApp.finishPlay()">🚪 おわる</button>
+      </div>
+
+      <div class="feedback-banner" id="feedbackBanner"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_HS = "104_nanjyu_de_waru_amariari:hs";
+    const STORAGE_KEY_CLEAR = "104_nanjyu_de_waru_amariari:clearCount";
+
+    let problems = [];
+    // slots: each problem idx has 2 slots: slotIdx = idx*2 (quotient) and idx*2+1 (remainder)
+    let slotValues = [];
+    let slotLocked = [];
+    let slotWrongOverwrite = [];
+    let activeSlotIdx = 0;
+    let isAllCleared = false;
+    let startTime = 0;
+    let highScore = 0;
+    let clearCount = 0;
+
+    function loadStats() {
+      try {
+        highScore = Number(localStorage.getItem(STORAGE_KEY_HS) || 0);
+        clearCount = Number(localStorage.getItem(STORAGE_KEY_CLEAR) || 0);
+      } catch (e) {}
+      document.getElementById("highScoreVal").textContent = highScore;
+      document.getElementById("clearCountVal").textContent = clearCount;
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORAGE_KEY_HS, String(highScore));
+        localStorage.setItem(STORAGE_KEY_CLEAR, String(clearCount));
+      } catch (e) {}
+      document.getElementById("highScoreVal").textContent = highScore;
+      document.getElementById("clearCountVal").textContent = clearCount;
+    }
+
+    function generateProblems(count = 10) {
+      const candidates = [];
+      for (let divisor = 20; divisor <= 90; divisor += 10) {
+        for (let dividend = 30; dividend < 100; dividend += 10) {
+          if (dividend < divisor) continue;
+          const quotient = Math.floor(dividend / divisor);
+          const remainder = dividend % divisor;
+          if (quotient >= 1 && remainder > 0) {
+            candidates.push({ divisor, dividend, quotient, remainder });
+          }
+        }
+      }
+      const list = [];
+      const generated = new Set();
+      let guard = 0;
+      while (list.length < count && guard < 1000) {
+        guard++;
+        const p = candidates[Math.floor(Math.random() * candidates.length)];
+        const key = `${p.dividend}÷${p.divisor}`;
+        if (generated.has(key)) continue;
+        generated.add(key);
+        list.push(p);
+      }
+      while (list.length < count) {
+        list.push(candidates[Math.floor(Math.random() * candidates.length)]);
+      }
+      return list.sort(() => Math.random() - 0.5);
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("problemsGrid");
+      grid.innerHTML = "";
+      problems.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "prob-card";
+        card.id = `prob-card-${idx}`;
+
+        const qSlotIdx = idx * 2;
+        const rSlotIdx = idx * 2 + 1;
+
+        card.innerHTML = `
+          <div class="prob-main">
+            <div class="prob-left">
+              <span class="prob-num">${idx + 1}</span>
+              <span class="prob-expr">${p.dividend} ÷ ${p.divisor} ＝</span>
+            </div>
+            <div class="prob-right">
+              <span class="ans-slot q-slot" id="ans-slot-${qSlotIdx}" onclick="focusSlot(${qSlotIdx})">？</span>
+              <span class="rem-label">あまり</span>
+              <span class="ans-slot r-slot" id="ans-slot-${rSlotIdx}" onclick="focusSlot(${rSlotIdx})">？</span>
+            </div>
+          </div>
+          <div class="prob-hint" id="prob-hint-${idx}">💡 ${p.dividend / 10} ÷ ${p.divisor / 10} ＝ ${p.quotient} あまり ${p.remainder / 10}（10が${p.remainder / 10}こあまるのであまりは <strong>${p.remainder}</strong>）</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function showStartScreen() {
+      document.getElementById("quizScreen").style.display = "none";
+      document.getElementById("resetBtn").style.display = "none";
+      document.getElementById("startScreen").style.display = "block";
+    }
+
+    function startQuiz() {
+      problems = generateProblems(10);
+      slotValues = Array(problems.length * 2).fill("");
+      slotLocked = Array(problems.length * 2).fill(false);
+      slotWrongOverwrite = Array(problems.length * 2).fill(false);
+      activeSlotIdx = 0;
+      isAllCleared = false;
+      startTime = Date.now();
+      if (typeof LearningApp !== "undefined") LearningApp.startTimer();
+
+      document.getElementById("startScreen").style.display = "none";
+      document.getElementById("quizScreen").style.display = "block";
+      document.getElementById("resetBtn").style.display = "inline-block";
+      document.getElementById("checkBtn").style.display = "inline-block";
+      document.getElementById("retryBtn").style.display = "none";
+      const fb = document.getElementById("feedbackBanner");
+      fb.className = "feedback-banner";
+      fb.style.display = "none";
+
+      renderGrid();
+      focusSlot(0);
+    }
+
+    function focusSlot(sIdx) {
+      if (isAllCleared || sIdx < 0 || sIdx >= slotValues.length) return;
+      if (slotLocked[sIdx]) return;
+      activeSlotIdx = sIdx;
+      const activeProbIdx = Math.floor(sIdx / 2);
+      problems.forEach((_, i) => {
+        const card = document.getElementById(`prob-card-${i}`);
+        if (card) card.classList.toggle("active", i === activeProbIdx);
+      });
+      for (let i = 0; i < slotValues.length; i++) {
+        const el = document.getElementById(`ans-slot-${i}`);
+        if (el) el.classList.toggle("active-slot", i === activeSlotIdx);
+      }
+    }
+
+    function moveFocus(dir) {
+      if (isAllCleared) return;
+      const unlocked = [];
+      slotValues.forEach((_, i) => { if (!slotLocked[i]) unlocked.push(i); });
+      if (unlocked.length === 0) return;
+      const curPos = unlocked.indexOf(activeSlotIdx);
+      const nextPos = curPos === -1 ? 0 : (curPos + dir + unlocked.length) % unlocked.length;
+      focusSlot(unlocked[nextPos]);
+    }
+
+    function pressDigit(d) {
+      if (isAllCleared || slotLocked[activeSlotIdx]) return;
+      const slot = document.getElementById(`ans-slot-${activeSlotIdx}`);
+      const probIdx = Math.floor(activeSlotIdx / 2);
+      const isQuotientSlot = (activeSlotIdx % 2 === 0);
+      const card = document.getElementById(`prob-card-${probIdx}`);
+
+      if (slotWrongOverwrite[activeSlotIdx]) {
+        slotValues[activeSlotIdx] = "";
+        slotWrongOverwrite[activeSlotIdx] = false;
+        slot.classList.remove("wrong-slot");
+        if (!slotWrongOverwrite[probIdx * 2] && !slotWrongOverwrite[probIdx * 2 + 1]) {
+          card.classList.remove("wrong");
+        }
+      }
+
+      const maxLen = isQuotientSlot ? 1 : 2;
+      if (slotValues[activeSlotIdx].length >= maxLen) return;
+      slotValues[activeSlotIdx] += d;
+      slot.textContent = slotValues[activeSlotIdx];
+
+      // 最大けた数（商は1けた、あまりは2けた）に達したら次の未入力マスへ自動移動
+      if (slotValues[activeSlotIdx].length === maxLen) {
+        for (let step = 1; step <= slotValues.length; step++) {
+          const cand = (activeSlotIdx + step) % slotValues.length;
+          if (!slotLocked[cand] && (slotValues[cand] === "" || slotWrongOverwrite[cand])) {
+            focusSlot(cand);
+            break;
+          }
+        }
+      }
+    }
+
+    function pressBack() {
+      if (isAllCleared || slotLocked[activeSlotIdx]) return;
+      // あまりマスが空のときにけすをおしたら商マスへ戻る
+      if (activeSlotIdx % 2 === 1 && slotValues[activeSlotIdx] === "" && !slotLocked[activeSlotIdx - 1]) {
+        focusSlot(activeSlotIdx - 1);
+      }
+      const slot = document.getElementById(`ans-slot-${activeSlotIdx}`);
+      const probIdx = Math.floor(activeSlotIdx / 2);
+      const card = document.getElementById(`prob-card-${probIdx}`);
+      slotWrongOverwrite[activeSlotIdx] = false;
+      slot.classList.remove("wrong-slot");
+      if (!slotWrongOverwrite[probIdx * 2] && !slotWrongOverwrite[probIdx * 2 + 1]) {
+        card.classList.remove("wrong");
+      }
+      slotValues[activeSlotIdx] = slotValues[activeSlotIdx].slice(0, -1);
+      slot.textContent = slotValues[activeSlotIdx] || "？";
+    }
+
+    function handleEnterKey() {
+      if (isAllCleared) {
+        startQuiz();
+        return;
+      }
+      for (let step = 1; step <= slotValues.length; step++) {
+        const cand = (activeSlotIdx + step) % slotValues.length;
+        if (!slotLocked[cand] && (slotValues[cand] === "" || slotWrongOverwrite[cand])) {
+          focusSlot(cand);
+          return;
+        }
+      }
+      if (!slotLocked[activeSlotIdx] && (slotValues[activeSlotIdx] === "" || slotWrongOverwrite[activeSlotIdx])) {
+        return;
+      }
+      checkAnswers();
+    }
+
+    function checkAnswers() {
+      if (isAllCleared) return;
+      let correctProbCount = 0;
+      let firstWrongSlot = -1;
+
+      problems.forEach((p, idx) => {
+        const card = document.getElementById(`prob-card-${idx}`);
+        card.classList.remove("active", "correct", "wrong");
+
+        const qIdx = idx * 2;
+        const rIdx = idx * 2 + 1;
+        const qSlot = document.getElementById(`ans-slot-${qIdx}`);
+        const rSlot = document.getElementById(`ans-slot-${rIdx}`);
+        qSlot.classList.remove("active-slot", "correct-slot", "wrong-slot");
+        rSlot.classList.remove("active-slot", "correct-slot", "wrong-slot");
+
+        const isQOk = (slotValues[qIdx] === String(p.quotient));
+        const isROk = (slotValues[rIdx] === String(p.remainder));
+
+        if (isQOk) {
+          slotLocked[qIdx] = true;
+          slotWrongOverwrite[qIdx] = false;
+          qSlot.classList.add("correct-slot");
+        } else {
+          slotLocked[qIdx] = false;
+          slotWrongOverwrite[qIdx] = true;
+          qSlot.classList.add("wrong-slot");
+          if (firstWrongSlot === -1) firstWrongSlot = qIdx;
+        }
+
+        if (isROk) {
+          slotLocked[rIdx] = true;
+          slotWrongOverwrite[rIdx] = false;
+          rSlot.classList.add("correct-slot");
+        } else {
+          slotLocked[rIdx] = false;
+          slotWrongOverwrite[rIdx] = true;
+          rSlot.classList.add("wrong-slot");
+          if (firstWrongSlot === -1) firstWrongSlot = rIdx;
+        }
+
+        if (isQOk && isROk) {
+          card.classList.add("correct");
+          correctProbCount++;
+        } else {
+          card.classList.add("wrong");
+        }
+      });
+
+      const fb = document.getElementById("feedbackBanner");
+      if (correctProbCount === problems.length) {
+        isAllCleared = true;
+        const elapsed = (Date.now() - startTime) / 1000;
+        const baseTime = 200; // 10問×20秒
+        const bonus = Math.max(0, Math.floor(100 * (baseTime - elapsed) / baseTime));
+        const score = 100 + bonus;
+
+        clearCount++;
+        const isNewHigh = score > highScore;
+        if (isNewHigh) highScore = score;
+        saveStats();
+
+        fb.className = "feedback-banner ok";
+        fb.innerHTML = `🎉 全問せいかい！おめでとう！（タイム: <strong>${elapsed.toFixed(1)}秒</strong> ／ スコア: <strong>${score}点</strong>${isNewHigh ? " 🏆ハイスコア！" : ""}）`;
+        fb.style.display = "block";
+
+        document.getElementById("checkBtn").style.display = "none";
+        document.getElementById("retryBtn").style.display = "inline-block";
+
+        if (typeof LearningApp !== "undefined") {
+          LearningApp.reportScore(100);
+          LearningApp.reportClear(100, { isPerfect: true });
+        }
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 110, spread: 80, origin: { y: 0.65 } });
+        }
+      } else {
+        fb.className = "feedback-banner ng";
+        fb.innerHTML = `10問中 <strong>${correctProbCount}問</strong> せいかい！ 赤色のマスの数字（あまりの0など）をたしかめて直そう！`;
+        fb.style.display = "block";
+        if (firstWrongSlot !== -1) {
+          focusSlot(firstWrongSlot);
+        }
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (e.isComposing) return;
+      if (document.getElementById("startScreen").style.display !== "none") {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          startQuiz();
+        }
+        return;
+      }
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        pressDigit(e.key);
+      } else if (e.key >= "０" && e.key <= "９") {
+        e.preventDefault();
+        pressDigit(String.fromCharCode(e.key.charCodeAt(0) - 0xFEE0));
+      } else if (/^(Digit|Numpad)[0-9]$/.test(e.code || "")) {
+        e.preventDefault();
+        pressDigit((e.code || "").slice(-1));
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        pressBack();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        moveFocus(e.shiftKey ? -1 : 1);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        e.preventDefault();
+        moveFocus(1);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        moveFocus(-1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        handleEnterKey();
+      }
+    });
+
+    loadStats();
+  </script>
+</body>
+</html>

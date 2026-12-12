@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>おおきい かず（かずの かきかた）</title>
+  
+  <script src="../../sdk.js"></script>
+  <script>
+  // アプリのメタデータ
+  const APP_SETTINGS = {
+    title: "かずの かきかた",
+    description: "もんだいを よく よんで、おおきい かずの かきかたを れんしゅうしよう！",
+    grade: "小1",
+    subject: "算数",
+    unit: "大きい かず",
+tags: "しくみ理解,ランダム問題"
+  };
+
+  // ローカルテスト用フォールバック
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      _start: Date.now(),
+      _stats: { highScore: 0, clearCount: 5, todayClears: 2 },
+      startTimer: function() { this._start = Date.now(); },
+      getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+      getStudentName: function() { return Promise.resolve("テスト太郎"); },
+      getStats: function() { return Promise.resolve(this._stats); },
+      saveStats: function(s) { 
+        console.log("[SDK] 保存:", s); 
+        if (s.highScore > this._stats.highScore) this._stats.highScore = s.highScore;
+      },
+      reportScore: function(s) { console.log("[SDK] スコア:", s); },
+      reportClear: function(s) { 
+        console.log("[SDK] クリア:", s); 
+        this._stats.clearCount++;
+        this._stats.todayClears++;
+      },
+      finishPlay: function() { console.log("[SDK] 終了"); },
+      log: function(m) { console.log("[SDK]", m); }
+    };
+  }
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      height: 100svh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* 自作入力ボックスのスタイル */
+    .answer-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.8rem;
+      height: 3.8rem;
+      border-width: 3px;
+      border-radius: 0.85rem;
+      font-size: 2rem;
+      font-weight: 900;
+      margin-left: 0.5rem;
+      margin-right: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      vertical-align: middle;
+    }
+    /* 誤ったダブルタップズームを防止 */
+    .tenkey-btn {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-orange-50 flex flex-col justify-between items-center p-4">
+
+  <header class="text-center w-full max-w-[640px]">
+    <h1 class="text-xs font-bold text-orange-700 bg-orange-100 px-3 py-0.5 rounded-full inline-block">大きい かず</h1>
+    <h2 class="text-xl font-black text-gray-800 mt-0.5">かずの かきかた</h2>
+  </header>
+
+  <div id="start-screen" class="flex flex-col justify-between items-center flex-1 w-full max-w-[640px] mx-auto py-4">
+    <div class="text-center my-auto px-4 w-full">
+      <p class="text-base text-gray-700 font-bold mb-6 leading-relaxed">
+        毎回ちがう もんだいが出るよ！<br>ぜんぶで 6もん、がんばろう！
+      </p>
+      
+      <div id="stats-area" class="bg-white border-2 border-orange-200 rounded-2xl p-4 shadow-sm text-left space-y-2 hidden">
+        <p class="text-orange-800 font-black text-center border-b border-orange-100 pb-1 mb-2 text-sm">これまでの きろく</p>
+        <p class="text-gray-700 font-bold text-base">👑 さいこうてん: <span id="high-score" class="text-xl font-black text-orange-600">0</span> てん</p>
+        <p class="text-gray-700 font-bold text-base">🎉 ごうけいクリア: <span id="clear-count" class="text-xl font-black text-orange-600">0</span> かい</p>
+        <p class="text-gray-700 font-bold text-base">📅 きょうのクリア: <span id="today-clears" class="text-xl font-black text-orange-600">0</span> かい</p>
+      </div>
+    </div>
+    
+    <button id="start-btn" class="w-full max-w-xs bg-lime-500 hover:bg-lime-600 text-white font-black text-2xl py-3 rounded-2xl shadow-md border-b-4 border-lime-700 active:border-b-0 active:mt-1 transition-all" onclick="startGame()">
+      スタート
+    </button>
+  </div>
+
+  <div id="game-screen" class="hidden flex flex-col justify-between items-center flex-1 w-full max-w-[640px] mx-auto pb-2">
+    <div class="w-full px-2">
+      <div class="flex justify-between text-xs font-bold text-gray-500 mb-1">
+        <span>もんだい <span id="current-question-num">1</span> / <span id="total-question-num">6</span></span>
+      </div>
+      <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+        <div id="progress-bar-fill" class="bg-orange-400 h-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center my-3 px-2 w-full text-center">
+      <div id="question-content" class="text-xl md:text-2xl font-bold text-gray-800 bg-white border-4 border-orange-200 rounded-2xl p-5 w-full shadow-sm min-h-[110px] flex items-center justify-center whitespace-nowrap overflow-x-auto">
+        </div>
+    </div>
+
+    <div class="w-full px-2">
+      <div class="grid grid-cols-3 gap-2 w-full max-w-[460px] mx-auto">
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('1')">1</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('2')">2</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('3')">3</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('4')">4</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('5')">5</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('6')">6</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('7')">7</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('8')">8</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('9')">9</button>
+        <button type="button" class="tenkey-btn bg-red-100 border-2 border-red-300 active:bg-red-200 text-xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px] text-red-700" onclick="pressBackspace()">けす</button>
+        <button type="button" class="tenkey-btn bg-white border-2 border-gray-300 active:bg-gray-100 text-3xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressKey('0')">0</button>
+        <button type="button" class="tenkey-btn bg-lime-500 border-2 border-lime-600 active:bg-lime-600 text-white text-xl font-black py-3.5 rounded-2xl shadow-sm min-h-[68px]" onclick="pressSubmit()">けってい</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-screen" class="hidden flex flex-col justify-between items-center flex-1 w-full max-w-[640px] mx-auto py-4">
+    <div class="text-center my-auto px-4 w-full space-y-3">
+      <h3 id="result-message" class="text-xl font-black text-orange-700 mb-2">たいへん よくできました！</h3>
+      
+      <div class="bg-white border-4 border-orange-200 rounded-2xl p-4 shadow-sm space-y-1">
+        <p class="text-sm font-bold text-gray-500">あなたの とくてん</p>
+        <p class="text-5xl font-black text-orange-500"><span id="final-score">0</span> <span class="text-2xl text-gray-700">てん</span></p>
+        <p class="text-xs font-bold text-gray-400">かかった じかん: <span id="final-time" class="text-sm text-gray-700 font-bold">0</span> びょう</p>
+      </div>
+
+      <div id="result-stats-area" class="bg-orange-100 border-2 border-orange-200 rounded-xl p-3 text-left space-y-1 text-sm hidden">
+        <p class="text-orange-900 font-black text-center text-xs border-b border-orange-200 pb-1 mb-1">現在の クリア状況</p>
+        <p class="text-gray-700 font-bold">🎉 ごうけいクリア: <span id="result-clear-count" class="font-black text-orange-700 text-base">0</span> かい</p>
+        <p class="text-gray-700 font-bold">📅 きょうのクリア: <span id="result-today-clears" class="font-black text-orange-700 text-base">0</span> かい</p>
+      </div>
+    </div>
+
+    <div class="w-full px-4 space-y-2">
+      <button class="w-full bg-lime-500 hover:bg-lime-600 text-white font-black text-xl py-2.5 rounded-2xl shadow-md border-b-4 border-lime-700 active:border-b-0 transition-all" onclick="restartGame()">
+        もういちど する
+      </button>
+      <button class="w-full bg-gray-400 hover:bg-gray-500 text-white font-black text-lg py-2.5 rounded-2xl shadow-md border-b-4 border-gray-600 active:border-b-0 transition-all" onclick="finishGame()">
+        おわる
+      </button>
+    </div>
+  </div>
+
+  <div id="feedback-overlay" class="hidden fixed inset-0 bg-black bg-opacity-10 z-50 items-center justify-center">
+    <div id="feedback-text" class="text-9xl font-black"></div>
+  </div>
+
+  <script>
+    let questions = [];
+    let currentQuestionIndex = 0;
+    let correctCount = 0;
+    let score = 0;
+    let currentInputs = ["", ""];
+    let activeInputIndex = 0;
+
+    // 問題を動的にランダム生成する関数
+    function generateQuestions() {
+      const list = [];
+      
+      function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      const usedNumbers = new Set();
+      function getUniqueTensOnes() {
+        let t, o;
+        do {
+          t = getRandomInt(2, 9);
+          o = getRandomInt(1, 9);
+        } while (usedNumbers.has(t * 10 + o));
+        usedNumbers.add(t * 10 + o);
+        return { t, o };
+      }
+
+      // 【意図3⃣】十のくらい・一のくらいからの数値構成 (2問)
+      for (let i = 0; i < 2; i++) {
+        const { t, o } = getUniqueTensOnes();
+        list.push({
+          html: `十のくらいが ${t}、一のくらいが ${o} の かずは <span class="answer-box" data-index="0"></span>`,
+          answers: ["" + (t * 10 + o)],
+          maxLengths: [2]
+        });
+      }
+
+      // 【意図5⃣】10のまとまりと1のばらから数をあてる (2問)
+      const p5_1 = getUniqueTensOnes();
+      list.push({
+        html: `10が ${p5_1.t}つと 1が ${p5_1.o}つで <span class="answer-box" data-index="0"></span>`,
+        answers: ["" + (p5_1.t * 10 + p5_1.o)],
+        maxLengths: [2]
+      });
+      let p5_2_t = getRandomInt(2, 9);
+      list.push({
+        html: `10が ${p5_2_t}つで <span class="answer-box" data-index="0"></span>`,
+        answers: ["" + (p5_2_t * 10)],
+        maxLengths: [2]
+      });
+
+      // 【意図7⃣】数を10のまとまりと1のばらに分解する (2問)
+      const p7_1 = getUniqueTensOnes();
+      list.push({
+        html: `${p7_1.t * 10 + p7_1.o}は 10が <span class="answer-box" data-index="0"></span> つと 1が <span class="answer-box" data-index="1"></span> つ`,
+        answers: ["" + p7_1.t, "" + p7_1.o],
+        maxLengths: [1, 1]
+      });
+      let p7_2_t = getRandomInt(2, 9);
+      list.push({
+        html: `${p7_2_t * 10}は 10が <span class="answer-box" data-index="0"></span> つ`,
+        answers: ["" + p7_2_t],
+        maxLengths: [1]
+      });
+
+      // シャッフル
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+
+      return list;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initStartScreen();
+    });
+
+    // スタート画面の初期化
+    function initStartScreen() {
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      
+      LearningApp.getStats().then(stats => {
+        if (stats) {
+          document.getElementById('stats-area').classList.remove('hidden');
+          document.getElementById('high-score').innerText = stats.highScore !== undefined ? stats.highScore : 0;
+          document.getElementById('clear-count').innerText = stats.clearCount !== undefined ? stats.clearCount : 0;
+          document.getElementById('today-clears').innerText = stats.todayClears !== undefined ? stats.todayClears : 0;
+        }
+      }).catch(err => console.error(err));
+    }
+
+    // ゲーム開始
+    function startGame() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      
+      LearningApp.startTimer();
+      questions = generateQuestions();
+      currentQuestionIndex = 0;
+      correctCount = 0;
+      score = 0;
+      resetInputs();
+      
+      updateProgressBar();
+      showQuestion();
+    }
+
+    function resetInputs() {
+      currentInputs = ["", ""];
+      activeInputIndex = 0;
+    }
+
+    function showQuestion() {
+      const q = questions[currentQuestionIndex];
+      const container = document.getElementById('question-content');
+      container.innerHTML = q.html;
+      
+      const boxes = container.querySelectorAll('.answer-box');
+      boxes.forEach(box => {
+        box.addEventListener('click', (e) => {
+          activeInputIndex = parseInt(e.target.getAttribute('data-index'));
+          renderInputs();
+        });
+      });
+      
+      renderInputs();
+    }
+
+    function renderInputs() {
+      const container = document.getElementById('question-content');
+      const boxes = container.querySelectorAll('.answer-box');
+      boxes.forEach((box, idx) => {
+        box.innerText = currentInputs[idx] || "";
+        
+        if (idx === activeInputIndex) {
+          box.classList.add('border-orange-400', 'bg-orange-50', 'ring-4', 'ring-orange-200');
+          box.classList.remove('border-gray-300', 'bg-gray-50');
+        } else {
+          box.classList.remove('border-orange-400', 'bg-orange-50', 'ring-4', 'ring-orange-200');
+          box.classList.add('border-gray-300', 'bg-gray-50');
+        }
+      });
+    }
+
+    function updateProgressBar() {
+      document.getElementById('current-question-num').innerText = currentQuestionIndex + 1;
+      document.getElementById('total-question-num').innerText = questions.length;
+      const progressPercent = (currentQuestionIndex / questions.length) * 100;
+      document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+    }
+
+    function pressKey(char) {
+      const q = questions[currentQuestionIndex];
+      let currentVal = currentInputs[activeInputIndex] || "";
+      const maxLen = q.maxLengths[activeInputIndex];
+      
+      if (currentVal.length < maxLen) {
+        currentVal += char;
+        currentInputs[activeInputIndex] = currentVal;
+        
+        if (currentVal.length === maxLen && activeInputIndex < q.answers.length - 1) {
+          activeInputIndex++;
+        }
+        renderInputs();
+      }
+    }
+
+    function pressBackspace() {
+      let currentVal = currentInputs[activeInputIndex] || "";
+      if (currentVal.length > 0) {
+        currentVal = currentVal.slice(0, -1);
+        currentInputs[activeInputIndex] = currentVal;
+      } else {
+        if (activeInputIndex > 0) {
+          activeInputIndex--;
+          currentVal = currentInputs[activeInputIndex] || "";
+          currentVal = currentVal.slice(0, -1);
+          currentInputs[activeInputIndex] = currentVal;
+        }
+      }
+      renderInputs();
+    }
+
+    function pressSubmit() {
+      if (currentInputs.some(val => val.length > 0)) {
+        checkAnswer();
+      }
+    }
+
+    function checkAnswer() {
+      const q = questions[currentQuestionIndex];
+      let isCorrect = true;
+      
+      for (let i = 0; i < q.answers.length; i++) {
+        const inputVal = (currentInputs[i] || "").replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).trim();
+        if (inputVal !== q.answers[i]) {
+          isCorrect = false;
+          break;
+        }
+      }
+      
+      const overlay = document.getElementById('feedback-overlay');
+      const text = document.getElementById('feedback-text');
+      
+      if (isCorrect) {
+        text.innerText = "〇";
+        text.className = "text-9xl font-black text-red-500 animate-bounce";
+        confetti({ particleCount: 25, spread: 40, origin: { y: 0.7 } });
+        correctCount++;
+      } else {
+        text.innerText = "×";
+        text.className = "text-9xl font-black text-blue-500 opacity-80";
+      }
+      
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      
+      setTimeout(() => {
+        overlay.classList.remove('flex');
+        overlay.classList.add('hidden');
+        
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+          resetInputs();
+          updateProgressBar();
+          showQuestion();
+        } else {
+          showResult();
+        }
+      }, 1200);
+    }
+
+    function showResult() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      
+      score = Math.round((correctCount / questions.length) * 100);
+      document.getElementById('final-score').innerText = score;
+      
+      const elapsed = LearningApp.getElapsedSeconds();
+      document.getElementById('final-time').innerText = elapsed;
+      
+      if (score >= 80) {
+        LearningApp.reportClear(score);
+        document.getElementById('result-message').innerText = "たいへん よくできました！🌟";
+        document.getElementById('result-message').className = "text-2xl font-black text-orange-700 mb-4 animate-pulse";
+        
+        const duration = 2 * 1000;
+        const end = Date.now() + duration;
+        (function frame() {
+          confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+          confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+          if (Date.now() < end) { requestAnimationFrame(frame); }
+        }());
+      } else {
+        document.getElementById('result-message').innerText = "もうすこしで クリア！つぎも がんばろう！";
+        document.getElementById('result-message').className = "text-xl font-black text-gray-600 mb-4";
+      }
+      
+      LearningApp.getStats().then(stats => {
+        let currentHigh = (stats && stats.highScore !== undefined) ? stats.highScore : 0;
+        if (score > currentHigh) {
+          LearningApp.saveStats({ highScore: score });
+        }
+        return LearningApp.getStats();
+      }).then(latestStats => {
+        if (latestStats) {
+          document.getElementById('result-stats-area').classList.remove('hidden');
+          document.getElementById('result-clear-count').innerText = latestStats.clearCount !== undefined ? latestStats.clearCount : 0;
+          document.getElementById('result-today-clears').innerText = latestStats.todayClears !== undefined ? latestStats.todayClears : 0;
+        }
+      }).catch(err => console.error(err));
+    }
+
+    function restartGame() {
+      document.getElementById('result-screen').classList.add('hidden');
+      startGame();
+    }
+
+    function finishGame() {
+      LearningApp.finishPlay();
+    }
+
+    // キーボード操作対応
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('start-screen').classList.contains('hidden')) {
+        if (e.key === 'Enter') {
+          startGame();
+        }
+      }
+      else if (!document.getElementById('game-screen').classList.contains('hidden')) {
+        if (e.key >= '0' && e.key <= '9') {
+          pressKey(e.key);
+        } else if (e.key === 'Backspace') {
+          pressBackspace();
+        } else if (e.key === 'Enter') {
+          pressSubmit();
+        }
+      }
+      else if (!document.getElementById('result-screen').classList.contains('hidden')) {
+        if (e.key === 'Enter') {
+          restartGame();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

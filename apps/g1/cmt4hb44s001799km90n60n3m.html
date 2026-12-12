@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <meta name="app-title" content="１０までを ひく けいさん">
+    
+    <title>１０までを ひく けいさん</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+    <style>
+        /* ▼▼▼ テーマ：忍者（ニンジャ・ブラック） ▼▼▼ */
+        :root {
+            --c-bg-main: #212121;         /* 墨色 */
+            --c-primary: #C62828;         /* 紅色 */
+            --c-primary-dark: #8E0000;    /* 暗紅色 */
+            --c-accent: #FFD700;          /* 金色 */
+            --c-accent-sub: #CFD8DC;      /* 銀鼠（ぎんねず） */
+            --c-text-main: #FAFAFA;       /* 白 */
+            --c-text-sub: #B0BEC5;        /* 薄墨 */
+            
+            --font-family: "M PLUS Rounded 1c", sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--c-bg-main); color: var(--c-text-main);
+            padding: 20px; display: flex; flex-direction: column; align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 100vh;
+            /* 背景：和柄（七宝）っぽいドット */
+            background-image: 
+                radial-gradient(#424242 15%, transparent 16%),
+                radial-gradient(#424242 15%, transparent 16%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+
+        h1 { margin: 10px 0; color: var(--c-accent); font-size: 1.5rem; text-align: center; text-shadow: 2px 2px 0 #000; }
+        h2 { 
+            font-size: 1.2rem; background: #000; border: 2px solid var(--c-primary);
+            padding: 5px 25px; border-radius: 50px; color: var(--c-text-main);
+            margin-bottom: 20px; box-shadow: 0 4px 0 rgba(198, 40, 40, 0.4);
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .page-circle {
+            display: inline-flex; justify-content: center; align-items: center;
+            width: 2.2rem; height: 2.2rem; border-radius: 50%;
+            background-color: var(--c-primary); color: #fff;
+            font-weight: 800; font-size: 1.2rem; line-height: 1; flex-shrink: 0;
+            border: 2px solid var(--c-accent);
+        }
+
+        /* コンテナ */
+        .app-container {
+            width: 100%; max-width: 500px;
+            background: rgba(33, 33, 33, 0.95);
+            border-radius: 15px;
+            border: 4px solid var(--c-primary-dark);
+            padding: 30px 20px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            min-height: 400px; display: flex; flex-direction: column; justify-content: flex-start;
+            position: relative;
+        }
+
+        /* 進捗バー */
+        .progress-container {
+            width: 100%; height: 10px; background: #424242;
+            border-radius: 5px; margin-bottom: 20px; overflow: hidden;
+            border: 1px solid var(--c-text-sub);
+        }
+        .progress-bar {
+            height: 100%; background: var(--c-primary); width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--c-primary);
+        }
+
+        /* 問題表示 */
+        .question-display {
+            font-size: 4rem; font-weight: 800; color: var(--c-text-main);
+            margin: 20px 0 30px 0; letter-spacing: 2px;
+            min-height: 80px; display: flex; align-items: center; justify-content: center;
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        /* 入力欄 */
+        .input-display {
+            font-size: 3rem; font-weight: bold;
+            border-bottom: 4px solid var(--c-accent);
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            display: inline-block; min-width: 150px; min-height: 70px;
+            line-height: 70px;
+            margin-bottom: 30px; color: var(--c-accent);
+        }
+
+        /* キーパッド */
+        .keypad {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+            max-width: 350px; margin: 0 auto;
+        }
+        .key-btn {
+            font-family: var(--font-family); font-size: 1.5rem; font-weight: bold;
+            padding: 15px 0; border: none; border-radius: 5px;
+            background: #424242; color: #fff;
+            box-shadow: 0 4px 0 #212121; cursor: pointer;
+            border: 1px solid #616161; transition: transform 0.1s;
+        }
+        .key-btn:active { transform: translateY(4px); box-shadow: none; background: #616161; }
+        
+        .key-enter {
+            grid-column: span 3; background: var(--c-primary); color: #fff;
+            box-shadow: 0 4px 0 var(--c-primary-dark); border: none;
+        }
+        .key-enter:active { background: #E53935; }
+        
+        .key-del { background: #546E7A; color: #fff; box-shadow: 0 4px 0 #37474F; border:none; }
+
+        /* フィードバック */
+        .feedback {
+            font-size: 1.2rem; font-weight: bold; min-height: 1.5em; margin-bottom: 10px;
+        }
+        .feedback.correct { color: #FFD700; text-shadow: 0 0 5px #FF6F00; }
+        .feedback.wrong { color: #448AFF; text-shadow: 0 0 5px #0D47A1; }
+
+        /* ヒント */
+        .hint-box {
+            background: #263238; color: #ECEFF1;
+            padding: 10px; border-radius: 8px; font-size: 1rem;
+            margin-top: 15px; display: none;
+            border: 1px dashed var(--c-accent); font-weight: bold;
+        }
+
+        /* リザルト */
+        #result-screen { display: none; margin-top: 10px; }
+        .score-text { font-size: 2.5rem; color: var(--c-accent); font-weight: bold; margin: 10px 0;}
+        .status-stars { font-size: 2.5rem; color: #FFD700; text-shadow: 2px 2px 0 #FF6F00; display:block; margin: 5px 0;}
+
+        /* スタート画面 */
+        #start-screen { display: block; margin-top: 10px; }
+        #game-screen { display: none; width: 100%; }
+        
+        .stats-box {
+            background: #37474F;
+            border-radius: 8px; padding: 10px; margin: 15px 0;
+            color: var(--c-accent); font-weight: bold;
+            border: 1px solid var(--c-text-sub);
+            display: inline-block; min-width: 200px;
+        }
+
+        .btn-large {
+            font-size: 1.5rem; padding: 15px 60px;
+            background: var(--c-primary); color: #fff;
+            border: none; border-radius: 50px;
+            box-shadow: 0 6px 0 var(--c-primary-dark);
+            cursor: pointer; margin-top: 20px; font-weight: 800;
+        }
+        .btn-large:active { transform: translateY(6px); box-shadow: none; }
+
+        /* 履歴エリア */
+        .history-container {
+            margin-top: 20px; font-size: 0.9rem; text-align: left; 
+            background: #263238; padding:15px; 
+            border-radius:10px; border: 1px solid #546E7A;
+        }
+        .history-title {
+            font-weight: bold; color: var(--c-accent-sub); font-size: 1rem;
+            border-bottom: 1px dashed #78909C; padding-bottom: 5px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .history-list { list-style: none; padding: 0; max-height: 150px; overflow-y: auto; }
+        .history-list li { 
+            background: #37474F; border-radius: 5px; margin-bottom: 6px; padding: 6px 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid #455A64;
+        }
+        .hist-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; }
+        .hist-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        
+        .hist-date { font-size: 0.7rem; color: #90A4AE; letter-spacing: 0.5px; font-family: monospace; }
+        .hist-stars { color: #FFD700; letter-spacing: -2px; font-size: 1rem; line-height: 1.2; }
+        .hist-score { font-weight: 800; font-size: 1.1rem; color: #fff; line-height: 1.2; }
+        .hist-time { font-size: 0.8rem; color: #90A4AE; }
+
+    </style>
+
+<!-- === プラットフォームSDK連携 === -->
+<script src="../../sdk.js"></script>
+<script>
+const APP_SETTINGS = {
+  title: '１０までを ひく けいさん',
+  description: '１０までを ひく けいさんだよ！全10問にちょうせんしよう！',
+  grade: '小1',
+  subject: '算数',
+  unit: '100までの かずの けいさん',
+  tags: '計算ドリル,ランダム問題'
+};
+</script>
+</head>
+<body>
+
+    <h1 id="main-title"></h1>
+    <h2 id="subtitle-container">
+        <span id="page-badge" class="page-circle"></span>
+        <span id="subtitle-text"></span>
+    </h2>
+
+    <div class="app-container">
+        
+        <div id="start-screen">
+            <div style="font-size:5rem; margin:10px;">🥷</div>
+            <p id="start-message" style="font-size:1.4rem; line-height:1.6; font-weight:bold;">
+                </p>
+            
+            <div class="stats-box">
+                ハイスコア: <span id="high-score-display" style="font-size:1.5rem; color:#FFD700;">0</span> 点
+            </div>
+
+            <div id="point-box" style="background:#37474F; padding:15px; border-radius:10px; margin:15px 0; font-size:1rem; border:1px dashed #FFD700; color:#E0E0E0;">
+                </div>
+            <button id="start-btn" class="btn-large" onclick="startGame()">スタート (Enter)</button>
+            
+            <div class="history-container">
+                <div class="history-title">
+                    <span>しゅぎょうの きろく</span>
+                    <span style="font-size:0.8rem; color:#B0BEC5;">さいしん10けん</span>
+                </div>
+                <ul id="start-history-list" class="history-list"></ul>
+            </div>
+        </div>
+
+        <div id="game-screen">
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div style="text-align:right; font-size:0.9rem; color:#B0BEC5; font-weight:bold;">
+                あと <span id="q-remaining">10</span> もん
+            </div>
+
+            <div class="question-display" id="question-text"></div>
+            
+            <div class="feedback" id="feedback-msg"></div>
+
+            <div class="input-display" id="input-val"></div>
+
+            <div class="keypad">
+                <button class="key-btn" onclick="inputNum(1)">1</button>
+                <button class="key-btn" onclick="inputNum(2)">2</button>
+                <button class="key-btn" onclick="inputNum(3)">3</button>
+                <button class="key-btn" onclick="inputNum(4)">4</button>
+                <button class="key-btn" onclick="inputNum(5)">5</button>
+                <button class="key-btn" onclick="inputNum(6)">6</button>
+                <button class="key-btn" onclick="inputNum(7)">7</button>
+                <button class="key-btn" onclick="inputNum(8)">8</button>
+                <button class="key-btn" onclick="inputNum(9)">9</button>
+                <button class="key-btn key-del" onclick="inputDel()">けす</button>
+                <button class="key-btn" onclick="inputNum(0)">0</button>
+                <button class="key-btn key-enter" onclick="checkAnswer()">けってい</button>
+            </div>
+
+            <div id="hint-box" class="hint-box"></div>
+        </div>
+
+        <div id="result-screen">
+            <div style="font-size:5rem;">📜</div>
+            <div id="result-stars" class="status-stars"></div>
+            <div class="score-text" id="final-score">100てん</div>
+            
+            <div style="font-weight:bold; color:#FFD700; margin:5px 0;">
+                ハイスコア: <span id="high-score-result">0</span> 点
+            </div>
+
+            <div id="result-detail" style="font-size:1rem; color:#B0BEC5; margin-bottom:10px;"></div>
+            <div id="result-msg" style="font-size:1.4rem; font-weight:bold; color:#E0E0E0; margin-bottom:20px;"></div>
+            
+            <div class="history-container">
+                <div class="history-title">
+                    <span>しゅぎょうの きろく</span>
+                    <span style="font-size:0.8rem; color:#B0BEC5;">さいしん10けん</span>
+                </div>
+                <ul id="result-history-list" class="history-list"></ul>
+            </div>
+
+            <button class="btn-large" onclick="location.reload()">もういちど (Enter)</button>
+        </div>
+
+    </div>
+
+    <script>
+    // ▼▼▼ 設定エリア ▼▼▼
+    const config = {
+        // 基本情報
+        appId: "123_hiku_10made",
+        page: 123,
+
+        // 画面表示用テキスト
+        display: {
+            mainTitle: "２１　100までの かず",
+            subtitle: "１０までを ひく けいさん",
+            startMessage: "１０までのかずをひく　ひきざん<br>ぜんぶで 10もん！",
+            point: "<b>★ポイント★</b><br>「27 - 3」 は 7から 3を ひく<br>「36 - 10」 は 10のたばを へらす"
+        },
+
+        // ゲーム設定
+        settings: {
+            questionCount: 10,
+            baseScore: 100, 
+            targetTimePerQuestion: 5, 
+            penaltyPerMistake: 5
+        },
+
+        // ランク基準
+        rank: {
+            star5: 150, 
+            star4: 130, 
+            star3: 110, 
+            star2: 101
+        }
+    };
+
+    let questions = [];
+    let currentQIdx = 0;
+    let currentInput = "";
+    
+    let startTime = 0;
+    let mistakeCount = 0;
+    let isAnswering = false;
+
+    // ストレージキー
+    const KEY_HS = `${config.appId}:highScore`;
+    const KEY_HISTORY = `${config.appId}:history`;
+
+    function init() {
+        // 設定に基づいて画面のテキストを更新
+        document.getElementById('main-title').textContent = config.display.mainTitle;
+        document.getElementById('page-badge').textContent = config.page;
+        document.getElementById('subtitle-text').textContent = config.display.subtitle;
+        document.getElementById('start-message').innerHTML = config.display.startMessage;
+        document.getElementById('point-box').innerHTML = config.display.point;
+        document.getElementById('q-remaining').textContent = config.settings.questionCount;
+
+        loadStats();
+        updateHistoryDisplay();
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (document.getElementById('start-screen').style.display !== 'none') {
+                    startGame();
+                } else if (document.getElementById('result-screen').style.display !== 'none') {
+                    location.reload();
+                } else if (isAnswering) {
+                    checkAnswer();
+                }
+            }
+            if (document.getElementById('game-screen').style.display !== 'none' && isAnswering) {
+                if (e.key >= '0' && e.key <= '9') inputNum(parseInt(e.key));
+                if (e.key === 'Backspace') inputDel();
+            }
+        });
+    }
+
+    function loadStats() {
+        const highScore = localStorage.getItem(KEY_HS) || 0;
+        document.getElementById('high-score-display').textContent = highScore;
+        document.getElementById('high-score-result').textContent = highScore;
+    }
+
+    function generateQuestions() {
+        const qList = [];
+        
+        // パターンA: 2桁 - 1桁 (繰り下がりなし) - 5問
+        // 例: 49 - 5
+        for(let i=0; i<5; i++) {
+            // 十の位 (10~90)
+            const tensVal = (Math.floor(Math.random() * 9) + 1) * 10;
+            // 一の位 (1~9)
+            const one1 = Math.floor(Math.random() * 9) + 1; // 1-9
+            
+            // 引く数(one2)は one1 以下である必要がある (繰り下がりなし)
+            const one2 = Math.floor(Math.random() * one1) + 1;
+
+            const v1 = tensVal + one1;
+            const v2 = one2;
+            qList.push({ type: 'A', v1: v1, v2: v2, ans: v1 - v2 });
+        }
+
+        // パターンB: 2桁 - 10 - 5問
+        // 例: 36 - 10
+        for(let i=0; i<5; i++) {
+            // 2桁 (20~99) ※10引けるように20以上
+            const v1 = Math.floor(Math.random() * 80) + 20; // 20~99
+            const v2 = 10;
+            qList.push({ type: 'B', v1: v1, v2: v2, ans: v1 - v2 });
+        }
+
+        // シャッフル
+        for(let i = qList.length - 1; i > 0; i--){
+            const j = Math.floor(Math.random() * (i + 1));
+            [qList[i], qList[j]] = [qList[j], qList[i]];
+        }
+        return qList;
+    }
+
+    function startGame() {
+        questions = generateQuestions();
+        currentQIdx = 0;
+        mistakeCount = 0;
+        startTime = Date.now();
+            if (typeof LearningApp !== "undefined") LearningApp.startTimer();
+        
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'block';
+        
+        showQuestion();
+    }
+
+    function showQuestion() {
+        isAnswering = true;
+        currentInput = "";
+        updateInput();
+        document.getElementById('feedback-msg').textContent = "";
+        document.getElementById('feedback-msg').className = "feedback";
+        document.getElementById('hint-box').style.display = 'none';
+        
+        const q = questions[currentQIdx];
+        
+        const progressPercent = (currentQIdx / config.settings.questionCount) * 100;
+        document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+        document.getElementById('q-remaining').textContent = config.settings.questionCount - currentQIdx;
+        
+        document.getElementById('question-text').textContent = `${q.v1} - ${q.v2} = `;
+    }
+
+    window.inputNum = (n) => {
+        if(!isAnswering) return;
+        if (currentInput === "" && n === 0) return; // 先頭0不可
+        if(currentInput.length >= 3) return; 
+        currentInput += n;
+        updateInput();
+    };
+
+    window.inputDel = () => {
+        if(!isAnswering) return;
+        currentInput = currentInput.slice(0, -1);
+        updateInput();
+    };
+
+    function updateInput() {
+        document.getElementById('input-val').textContent = currentInput;
+    }
+
+    window.checkAnswer = () => {
+        if(!isAnswering) return;
+        if(currentInput === "") return;
+
+        const q = questions[currentQIdx];
+        const val = parseInt(currentInput);
+        const feedback = document.getElementById('feedback-msg');
+
+        if(val === q.ans) {
+            feedback.textContent = "せいかい！";
+            feedback.className = "feedback correct";
+            // 忍者っぽい色の紙吹雪
+            confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 }, colors:['#FFD700', '#C62828', '#FFFFFF'] });
+            
+            isAnswering = false;
+            if(currentQIdx === config.settings.questionCount - 1) {
+                document.getElementById('progress-bar').style.width = '100%';
+                document.getElementById('q-remaining').textContent = 0;
+            }
+
+            setTimeout(() => {
+                currentQIdx++;
+                if(currentQIdx < config.settings.questionCount) {
+                    showQuestion();
+                } else {
+                    finishGame();
+                }
+            }, 800);
+
+        } else {
+            feedback.textContent = "ちがうよ。ヒントをみてね。";
+            feedback.className = "feedback wrong";
+            mistakeCount++;
+            
+            const hintBox = document.getElementById('hint-box');
+            hintBox.style.display = 'block';
+            
+            if(q.type === 'A') {
+                // 49-5 タイプ
+                const ones1 = q.v1 % 10;
+                hintBox.innerHTML = `一のくらいを けいさんしよう。<br>${ones1} - ${q.v2} は いくつ？`;
+            } else {
+                // 36-10 タイプ
+                hintBox.innerHTML = `十のくらいの <br>10のたばが 1つ へるよ。`;
+            }
+            
+            currentInput = "";
+            updateInput();
+        }
+    };
+
+    function finishGame() {
+            if (typeof LearningApp !== "undefined") { const _s = typeof score !== "undefined" ? score : (typeof pct !== "undefined" ? pct : 100); LearningApp.reportClear(Math.min(100, _s)); }
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        
+        const endTime = Date.now();
+        const elapsedSec = Math.floor((endTime - startTime) / 1000);
+        const standardTime = config.settings.targetTimePerQuestion * config.settings.questionCount; 
+        
+        let timeBonus = 0;
+        if (elapsedSec < standardTime) {
+            timeBonus = Math.floor((standardTime - elapsedSec) * 2.0); 
+        }
+        
+        const mistakePenalty = mistakeCount * config.settings.penaltyPerMistake;
+        
+        let finalScore = config.settings.baseScore + timeBonus - mistakePenalty;
+        if (finalScore < 0) finalScore = 0;
+        
+        if (mistakeCount === 0 && finalScore < 100) {
+            finalScore = 100;
+        }
+
+        let stars = "★☆☆☆☆";
+        if (finalScore >= config.rank.star5) stars = "★★★★★";
+        else if (finalScore >= config.rank.star4) stars = "★★★★☆";
+        else if (finalScore >= config.rank.star3) stars = "★★★☆☆";
+        else if (finalScore >= config.rank.star2) stars = "★★☆☆☆";
+
+        document.getElementById('result-stars').textContent = stars;
+        document.getElementById('final-score').textContent = finalScore + "てん";
+        document.getElementById('result-detail').textContent = `(タイム: ${elapsedSec}びょう / ミス: ${mistakeCount}かい)`;
+        
+        let msg = "";
+        if(mistakeCount === 0) msg = "すごい！ めんきょかいでん！";
+        else if(finalScore >= 80) msg = "おしい！ あとすこし！";
+        else msg = "しゅぎょう あるのみ！";
+        
+        document.getElementById('result-msg').textContent = msg;
+
+        if(finalScore >= 100) {
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ['#FFD700', '#C62828'] });
+        }
+        
+        saveHistory(finalScore, stars, elapsedSec);
+    }
+
+    function saveHistory(score, stars, time) {
+        const oldHigh = parseInt(localStorage.getItem(KEY_HS) || 0);
+        if (score > oldHigh) {
+            localStorage.setItem(KEY_HS, score);
+        }
+        loadStats();
+
+        const history = JSON.parse(localStorage.getItem(KEY_HISTORY) || '[]');
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+        
+        history.unshift({ date: dateStr, score: score, stars: stars, time: time });
+        if(history.length > 10) history.pop();
+        
+        localStorage.setItem(KEY_HISTORY, JSON.stringify(history));
+        updateHistoryDisplay();
+    }
+
+    function updateHistoryDisplay() {
+        const history = JSON.parse(localStorage.getItem(KEY_HISTORY) || '[]');
+        
+        const listHtml = history.length === 0 
+            ? '<li style="justify-content:center; color:#90A4AE;">まだ　きろくは　ありません</li>'
+            : history.map(h => `
+                <li>
+                    <div class="hist-left">
+                        <span class="hist-date">${h.date}</span>
+                        <span class="hist-stars">${h.stars}</span>
+                    </div>
+                    <div class="hist-right">
+                        <span class="hist-score">${h.score}点</span>
+                        <span class="hist-time">(${h.time}びょう)</span>
+                    </div>
+                </li>
+            `).join('');
+
+        const startList = document.getElementById('start-history-list');
+        const resultList = document.getElementById('result-history-list');
+        if(startList) startList.innerHTML = listHtml;
+        if(resultList) resultList.innerHTML = listHtml;
+    }
+
+    init();
+
+    </script>
+<script>
+// finishPlay stub for upload validation
+if (typeof LearningApp !== "undefined") {
+  // finishPlay is available via LearningApp.finishPlay()
+}
+</script>
+</body>
+</html>

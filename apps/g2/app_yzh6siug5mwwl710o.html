@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>かかった 時間を しらべよう（何分間・1時間）</title>
+  <meta name="description" content="2つの 時計を くらべて、はじまってから おわるまでの 時間が 何分間かを しらべよう！長い はりが ひとまわり する 1時間＝60分も マスターしよう！（上p.27〜29,125）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "かかった 時間を しらべよう（何分間・1時間）",
+    description: "2つの 時計を くらべて、はじまってから おわるまでの 時間が 何分間かを しらべよう！長い はりが ひとまわり する 1時間＝60分も マスターしよう！（上p.27〜29,125）",
+    grade: "小2",
+    subject: "算数",
+    unit: "時こくと 時間",
+    subUnit: "時間の あらわし方（p.28〜29）",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林上p27-29,125"
+  };
+
+  if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve('テスト児童'); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #ECFDF5;
+      --c-panel: #FFFFFF;
+      --c-primary: #059669;
+      --c-primary-dark: #047857;
+      --c-primary-light: #D1FAE5;
+      --c-primary-border: #6EE7B7;
+      --c-accent: #F97316;
+      --c-correct: #16A34A;
+      --c-wrong: #DC2626;
+      --c-text: #0F172A;
+      --font-main: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: var(--c-bg);
+      background-image: radial-gradient(#A7F3D0 1.4px, transparent 1.4px);
+      background-size: 22px 22px;
+      color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 6px 12px;
+      display: grid;
+      grid-template-rows: 42px 1fr 54px;
+      gap: 6px;
+    }
+
+    /* オーバーレイ */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(236, 253, 245, 0.96);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-primary-border);
+      border-radius: 24px;
+      padding: 18px 28px;
+      max-width: 680px; width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block;
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.88rem;
+      padding: 4px 14px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .overlay-title {
+      font-size: 1.48rem; font-weight: 900; color: var(--c-primary-dark); margin: 4px 0 8px;
+    }
+    .overlay-desc {
+      font-size: 0.96rem; font-weight: 700; color: #334155; line-height: 1.55; margin: 0 0 12px;
+    }
+    .point-box {
+      background: #FFFBEB; border: 2px solid #FDE68A;
+      border-radius: 14px; padding: 10px 14px; text-align: left;
+      font-size: 0.92rem; font-weight: 800; color: #78350F; line-height: 1.65; margin-bottom: 12px;
+    }
+    .stats-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 14px; }
+    .stat-pill {
+      background: #F1F5F9; border: 2px solid #E2E8F0;
+      border-radius: 12px; padding: 6px 14px; font-size: 0.88rem; font-weight: 800; color: #475569;
+    }
+    .stat-pill b { font-size: 1.12rem; color: var(--c-primary-dark); margin: 0 2px; }
+    .btn-primary {
+      background: var(--c-primary); color: #FFFFFF; border: none; border-radius: 999px;
+      padding: 12px 34px; font-family: var(--font-main); font-size: 1.15rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 4px 0 var(--c-primary-dark);
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--c-primary-dark); }
+    .btn-secondary {
+      background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; border-radius: 999px;
+      padding: 10px 24px; font-family: var(--font-main); font-size: 1.02rem; font-weight: 900; cursor: pointer;
+    }
+
+    /* 上部バー */
+    .top-bar {
+      background: var(--c-panel);
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 14px; padding: 0 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .title-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .top-title { font-size: 1.04rem; font-weight: 900; color: var(--c-primary-dark); white-space: nowrap; }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-size: 0.78rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .progress-dots { display: flex; align-items: center; gap: 6px; }
+    .p-dot { width: 12px; height: 12px; border-radius: 50%; background: #CBD5E1; transition: all 0.2s; }
+    .p-dot.active { background: var(--c-accent); transform: scale(1.22); }
+    .p-dot.done { background: var(--c-correct); }
+    .p-dot.dev-warp { cursor: pointer; }
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155; border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 4px 11px; font-family: var(--font-main); font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .dev-bar { display: none; align-items: center; gap: 6px; }
+    .dev-bar.show { display: flex; }
+    .dev-btn {
+      background: #1E293B; color: #F8FAFC; border: none; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main); font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+
+    /* メインパネル */
+    .main-card {
+      background: var(--c-panel);
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 8px 16px;
+      display: flex; flex-direction: column; gap: 6px;
+      min-height: 0; overflow: hidden;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .q-top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .q-head-left { display: flex; align-items: center; gap: 8px; }
+    .q-num-badge {
+      background: var(--c-primary); color: #FFFFFF;
+      font-size: 0.84rem; font-weight: 900; padding: 3px 12px; border-radius: 999px; white-space: nowrap;
+    }
+    .q-tag-badge {
+      background: #FFF7ED; color: #C2410C; border: 1.6px solid #FDBA74;
+      font-size: 0.82rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .story-pill {
+      flex: 1 1 0; min-width: 0;
+      background: #FFFBEB; border: 2px solid #FDE68A; border-radius: 11px;
+      padding: 5px 12px;
+      font-size: 0.98rem; font-weight: 800; color: #0F172A;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* 2つの時計ステージ */
+    .clocks-row {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 220px 1fr;
+      align-items: center;
+      gap: 8px;
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 6px 14px;
+    }
+    .clock-panel {
+      height: 100%; min-height: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    }
+    .clock-cap {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.88rem; font-weight: 900; padding: 2px 11px; border-radius: 999px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .clock-cap.start { background: #E0F2FE; color: #0369A1; border: 1.5px solid #7DD3FC; }
+    .clock-cap.end { background: #DCFCE7; color: #166534; border: 1.5px solid #86EFAC; }
+    .clock-svg-box {
+      flex: 1 1 0; min-height: 0; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .clock-svg-box svg {
+      height: 100%; width: auto; max-height: 188px; max-width: 100%; display: block;
+    }
+
+    .center-controls {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      text-align: center;
+    }
+    .arrow-big {
+      font-size: 2rem; font-weight: 900; color: #059669; line-height: 1;
+    }
+    .btn-anim-sweep {
+      background: #F97316; color: #FFFFFF;
+      border: none; border-radius: 999px;
+      padding: 8px 14px;
+      font-family: var(--font-main); font-size: 0.88rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #C2410C;
+      transition: transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn-anim-sweep:active { transform: translateY(2px); box-shadow: 0 1px 0 #C2410C; }
+    .btn-anim-sweep.active { background: #0284C7; box-shadow: 0 3px 0 #0369A1; }
+    .sector-legend {
+      font-size: 0.78rem; font-weight: 800; color: #475569; line-height: 1.4;
+      background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 5px 8px;
+    }
+
+    /* 回答エリア */
+    .answer-strip {
+      display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;
+    }
+    .answer-card-row {
+      background: #F0FDF4; border: 2px solid #86EFAC; border-radius: 13px;
+      padding: 7px 14px;
+      display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+    }
+    .answer-card-row.wrong-state { background: #FEF2F2; border-color: #FCA5A5; }
+    .q-ask-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 1.04rem; font-weight: 900; color: #0F172A;
+    }
+    .step-badge-mini {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--c-primary); color: #FFFFFF;
+      font-size: 0.82rem; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .num-slot {
+      width: 74px; height: 42px;
+      border-radius: 11px; border: 2.8px solid #94A3B8; background: #FFFFFF;
+      color: #0F172A; font-family: var(--font-main); font-size: 1.48rem; font-weight: 900;
+      text-align: center; outline: none; cursor: pointer; transition: all 0.12s; padding: 0;
+    }
+    .num-slot.active-slot {
+      border-color: var(--c-accent); background: #FFF7ED;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+    }
+    .num-slot.active-slot.overwrite-ready {
+      background: #C2410C; color: #FFFFFF; border-color: #7C2D12;
+    }
+    .num-slot.correct {
+      border-color: var(--c-correct); background: #DCFCE7; color: #166534;
+      cursor: default; box-shadow: none;
+    }
+    .num-slot.wrong {
+      border-color: var(--c-wrong); background: #FEE2E2; color: #991B1B;
+    }
+
+    .feedback-box {
+      min-height: 36px; border-radius: 10px; padding: 5px 12px;
+      font-size: 0.92rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      background: #F1F5F9; color: #334155; border: 2px solid #E2E8F0; line-height: 1.3;
+    }
+    .feedback-box.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .feedback-box.ng { background: #FEF2F2; color: #991B1B; border-color: #FCA5A5; }
+
+    /* 下部1列キーパッド */
+    .bottom-keypad {
+      background: var(--c-panel); border: 2.5px solid var(--c-primary-border);
+      border-radius: 14px; padding: 5px 8px;
+      display: grid; grid-template-columns: repeat(10, 1fr) 0.95fr 0.95fr 1.25fr 1.25fr 2.15fr;
+      gap: 5px; align-items: stretch; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .k-btn {
+      border: 2px solid #CBD5E1; border-radius: 10px; background: #FFFFFF; color: #0F172A;
+      font-family: var(--font-main); font-size: 1.18rem; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 0 #CBD5E1; transition: transform 0.08s; padding: 0; white-space: nowrap;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn { background: #F1F5F9; color: #334155; font-size: 0.9rem; }
+    .k-btn.nav { background: #ECFDF5; border-color: #6EE7B7; color: #047857; font-size: 0.92rem; }
+    .btn-check-main {
+      background: var(--c-primary); color: #FFFFFF; border: none; border-radius: 10px;
+      font-family: var(--font-main); font-size: 0.98rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 var(--c-primary-dark); padding: 0 8px; white-space: nowrap;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c-primary-dark); }
+    .btn-check-main.next-mode { background: var(--c-correct); box-shadow: 0 3px 0 #15803D; }
+  </style>
+</head>
+<body>
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小2 算数・上 p.27〜29・125</span>
+      <h1 class="overlay-title">かかった 時間を しらべよう</h1>
+      <p class="overlay-desc">
+        2つの 時計を くらべて、はじまってから おわるまでの <strong>時間（何分間）</strong> を しらべよう！（5もん）
+      </p>
+      <div class="point-box">
+        ⏱️ <strong>長い はりが 1めもり うごく 時間</strong> が <strong>1分</strong>、<strong>ひとまわり する 時間</strong> が <strong>1時間（60分）</strong> だよ！<br />
+        🔄 「▶ 長い はりを うごかす」を おすと、はりが うごいた あとに 色が ついて 見やすいよ！
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">クリア回数<b id="st-clears">0</b>回</div>
+        <div class="stat-pill">ベストスコア<b id="st-best">-</b>点</div>
+      </div>
+      <button id="btn-start" class="btn-primary">▶ スタート！（5もん）</button>
+    </div>
+  </div>
+
+  <!-- けっか画面 -->
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">クリア！</span>
+      <h2 class="overlay-title">🎉 よく できました！</h2>
+      <div id="res-stars" style="font-size:2.1rem; color:#F59E0B; margin:2px 0;">★★★★★</div>
+      <div style="font-size:2.3rem; font-weight:900; color:#047857; margin:2px 0;">
+        <span id="res-score">100</span><span style="font-size:1.1rem;"> 点</span>
+      </div>
+      <p id="res-detail" class="overlay-desc" style="margin-bottom:14px;">タイム: 0びょう / まちがい: 0回</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-retry" class="btn-primary">🔄 もう一ど ちょうせん</button>
+        <button id="btn-finish" class="btn-secondary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-group">
+        <span class="top-title">⏱️ かかった 時間を しらべよう（何分間・1時間）</span>
+        <span class="badge-page">上 p.27〜29・125</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button id="dev-q-btn" class="dev-btn" type="button">📂 もんだい 1/5 ▶</button>
+          <button id="dev-v-btn" class="dev-btn" type="button">🎲 数字を かえる ▶</button>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" class="btn-mini-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <main class="main-card">
+      <div class="q-top-row">
+        <div class="q-head-left">
+          <span id="q-num-badge" class="q-num-badge">もんだい 1 / 5</span>
+          <span id="q-tag-badge" class="q-tag-badge">0分から</span>
+        </div>
+        <div id="story-pill" class="story-pill"></div>
+      </div>
+
+      <div class="clocks-row">
+        <div class="clock-panel">
+          <span id="cap-start" class="clock-cap start">はじまり</span>
+          <div id="clock-start" class="clock-svg-box"></div>
+        </div>
+
+        <div class="center-controls">
+          <div class="arrow-big">➡</div>
+          <button id="btn-sweep" class="btn-anim-sweep" type="button">▶ 長い はりを うごかす</button>
+          <div id="sector-legend" class="sector-legend">
+            うごいた ぶんを いろで ぬって たしかめよう！
+          </div>
+        </div>
+
+        <div class="clock-panel">
+          <span id="cap-end" class="clock-cap end">おわり</span>
+          <div id="clock-end" class="clock-svg-box"></div>
+        </div>
+      </div>
+
+      <div class="answer-strip">
+        <div id="answer-card-row" class="answer-card-row"></div>
+        <div id="feedback-box" class="feedback-box"></div>
+      </div>
+    </main>
+
+    <!-- 下部1列キーパッド -->
+    <div class="bottom-keypad">
+      <button class="k-btn" data-k="1" type="button">1</button>
+      <button class="k-btn" data-k="2" type="button">2</button>
+      <button class="k-btn" data-k="3" type="button">3</button>
+      <button class="k-btn" data-k="4" type="button">4</button>
+      <button class="k-btn" data-k="5" type="button">5</button>
+      <button class="k-btn" data-k="6" type="button">6</button>
+      <button class="k-btn" data-k="7" type="button">7</button>
+      <button class="k-btn" data-k="8" type="button">8</button>
+      <button class="k-btn" data-k="9" type="button">9</button>
+      <button class="k-btn" data-k="0" type="button">0</button>
+      <button class="k-btn nav" data-k="PREV" type="button">◀</button>
+      <button class="k-btn nav" data-k="NEXT" type="button">▶</button>
+      <button class="k-btn fn" data-k="BS" type="button">⌫ けす</button>
+      <button class="k-btn nav" data-k="ADV" type="button">つぎへ</button>
+      <button id="btn-check" class="btn-check-main" type="button">💮 まるつけ（Enter）</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_2nen_028_jikan_no_shirabekata_v1';
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerdown', () => { try { window.focus(); } catch (_) {} }, { capture: true });
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    const fmtTime = (h, m) => m === 0 ? `${h}時ちょうど` : `${h}時${m}分`;
+
+    const QUESTION_BANK = [
+      {
+        mode: 'minutes_from_zero',
+        tag: 'ちょうどの 時こくから',
+        variants: [
+          { h1: 9, m1: 0, h2: 9, m2: 18, ans: 18, story: 'たろうさんが としょかんで 本を よんだ 時間は？' },
+          { h1: 7, m1: 0, h2: 7, m2: 24, ans: 24, story: '家から 学校まで あるいて 行った 時間は？' },
+          { h1: 10, m1: 0, h2: 10, m2: 32, ans: 32, story: 'ずこうの 時間に 絵を かいた 時間は？' },
+          { h1: 4, m1: 0, h2: 4, m2: 19, ans: 19, story: 'はなこさんが 公園で あそんだ 時間は？' }
+        ]
+      },
+      {
+        mode: 'minutes_same_hour',
+        tag: '同じ 時の なか',
+        variants: [
+          { h1: 12, m1: 15, h2: 12, m2: 40, ans: 25, story: 'きゅう食が はじまってから おわるまでの 時間は？' },
+          { h1: 10, m1: 10, h2: 10, m2: 35, ans: 25, story: '朝の やすみに おにわで あそんだ 時間は？' },
+          { h1: 2, m1: 20, h2: 2, m2: 55, ans: 35, story: 'おんがくの じゅぎょうを うけた 時間は？' },
+          { h1: 4, m1: 15, h2: 4, m2: 50, ans: 35, story: 'うちで さんすうの れんしゅうを した 時間は？' }
+        ]
+      },
+      {
+        mode: 'minutes_cross_12',
+        tag: '12を またぐ 時間',
+        variants: [
+          { h1: 7, m1: 40, h2: 8, m2: 10, ans: 30, story: '朝 おきてから 家を 出るまでの 時間は？' },
+          { h1: 8, m1: 45, h2: 9, m2: 15, ans: 30, story: '朝の どく書をして いた 時間は？' },
+          { h1: 10, m1: 50, h2: 11, m2: 25, ans: 35, story: 'としょかんから 家に 帰るまでの 時間は？' },
+          { h1: 3, m1: 35, h2: 4, m2: 20, ans: 45, story: '公園で 友だちと あそんだ 時間は？' }
+        ]
+      },
+      {
+        mode: 'one_hour_60',
+        tag: '1時間 ＝ 60分',
+        variants: [
+          { h1: 7, m1: 30, h2: 8, m2: 30, ans1: 1, ans2: 60, story: 'おきてから 学校が はじまるまでの 時間は？' },
+          { h1: 9, m1: 15, h2: 10, m2: 15, ans1: 1, ans2: 60, story: 'どうぶつ園を まわった 時間は？' },
+          { h1: 1, m1: 40, h2: 2, m2: 40, ans1: 1, ans2: 60, story: 'えいがを はじめから おわりまで 見た 時間は？' },
+          { h1: 3, m1: 20, h2: 4, m2: 20, ans1: 1, ans2: 60, story: 'たろうさんが おてつだいを した 時間は？' }
+        ]
+      },
+      {
+        mode: 'minutes_cross_12_1min',
+        tag: '1分きざみの 時間',
+        variants: [
+          { h1: 3, m1: 45, h2: 4, m2: 12, ans: 27, story: '公園を 出てから 家に つくまでの 時間は？' },
+          { h1: 4, m1: 50, h2: 5, m2: 18, ans: 28, story: 'えきから 家まで あるいた 時間は？' },
+          { h1: 2, m1: 38, h2: 3, m2: 15, ans: 37, story: 'はなこさんが おかしを つくった 時間は？' },
+          { h1: 8, m1: 46, h2: 9, m2: 13, ans: 27, story: '朝 家を 出てから 友だちの 家まで 行った 時間は？' }
+        ]
+      }
+    ];
+
+    const state = {
+      qIdx: 0,
+      variantIdxs: [0, 0, 0, 0, 0],
+      solvedQuestions: [false, false, false, false, false],
+      mistakes: 0,
+      startAt: 0,
+      questionSolved: false,
+      slots: {},
+      slotCorrect: {},
+      slotWrong: {},
+      slotOverwrite: {},
+      focusTarget: 'slot:s1',
+      sweepProgress: 0, // 0 = show end static; >0..1 = animated sweep active
+      sweepActive: false,
+      rafId: null,
+      feedback: { type: '', text: '' }
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elClockStart = document.getElementById('clock-start');
+    const elClockEnd = document.getElementById('clock-end');
+    const elCapStart = document.getElementById('cap-start');
+    const elCapEnd = document.getElementById('cap-end');
+    const elStory = document.getElementById('story-pill');
+    const elBtnSweep = document.getElementById('btn-sweep');
+    const elLegend = document.getElementById('sector-legend');
+    const elAnswerRow = document.getElementById('answer-card-row');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+
+    function currentQ() { return QUESTION_BANK[state.qIdx]; }
+    function currentV() { return currentQ().variants[state.variantIdxs[state.qIdx]]; }
+
+    function getStepIds(mode) {
+      return mode === 'one_hour_60' ? ['s1', 's2'] : ['s1'];
+    }
+
+    function getElapsedMinutes(v) {
+      let diff = (v.h2 * 60 + v.m2) - (v.h1 * 60 + v.m1);
+      if (diff <= 0) diff += 12 * 60;
+      return diff;
+    }
+
+    function loadStats() {
+      let local = { clears: 0, best: null };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (_) {}
+      document.getElementById('st-clears').textContent = local.clears || 0;
+      document.getElementById('st-best').textContent = (local.best != null) ? local.best : '-';
+      try {
+        LearningApp.getStats().then(st => {
+          if (!st) return;
+          const c = Math.max(local.clears || 0, st.clearCount || st.clears || 0);
+          const b = Math.max(local.best || 0, st.bestScore || st.highScore || 0);
+          document.getElementById('st-clears').textContent = c;
+          if (b > 0) document.getElementById('st-best').textContent = b;
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
+    function saveStats(score) {
+      let local = { clears: 0, best: null };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (_) {}
+      local.clears = (local.clears || 0) + 1;
+      if (local.best == null || score > local.best) local.best = score;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(local)); } catch (_) {}
+      try { LearningApp.saveStats({ clearCount: local.clears, bestScore: local.best }); } catch (_) {}
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      QUESTION_BANK.forEach((_, idx) => {
+        const d = document.createElement('span');
+        d.className = 'p-dot' +
+          (idx === state.qIdx ? ' active' : '') +
+          (state.solvedQuestions[idx] ? ' done' : '') +
+          (IS_DEV ? ' dev-warp' : '');
+        if (IS_DEV) {
+          d.title = `もんだい ${idx + 1}`;
+          d.addEventListener('click', () => { state.qIdx = idx; loadQuestion(); });
+        }
+        wrap.appendChild(d);
+      });
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').textContent = `📂 もんだい ${state.qIdx + 1}/${QUESTION_BANK.length} ▶`;
+    }
+
+    function stopSweep() {
+      if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    }
+
+    function loadQuestion() {
+      stopSweep();
+      const q = currentQ();
+      const v = currentV();
+      state.questionSolved = false;
+      state.slots = {};
+      state.slotCorrect = {};
+      state.slotWrong = {};
+      state.slotOverwrite = {};
+      getStepIds(q.mode).forEach(k => { state.slots[k] = ''; });
+      state.focusTarget = 'slot:s1';
+      state.sweepActive = false;
+      state.sweepProgress = 0;
+      state.feedback = { type: '', text: '2つの 時計を 見て、かかった 時間を こたえよう！' };
+
+      document.getElementById('q-num-badge').textContent = `もんだい ${state.qIdx + 1} / ${QUESTION_BANK.length}`;
+      document.getElementById('q-tag-badge').textContent = q.tag;
+      elStory.textContent = v.story;
+      elCapStart.textContent = `はじまり：${fmtTime(v.h1, v.m1)}`;
+      elCapEnd.textContent = `おわり：${fmtTime(v.h2, v.m2)}`;
+      elBtnCheck.className = 'btn-check-main';
+      elBtnCheck.textContent = '💮 まるつけ（Enter）';
+
+      renderDots();
+      updateDevBar();
+      renderAll();
+    }
+
+    function polarPt(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function sectorPath(cx, cy, r, startDeg, sweepDeg) {
+      if (sweepDeg <= 0.1) return '';
+      if (sweepDeg >= 359.5) {
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" opacity="0.58"`;
+      }
+      const p1 = polarPt(cx, cy, r, startDeg);
+      const p2 = polarPt(cx, cy, r, startDeg + sweepDeg);
+      const largeArc = sweepDeg > 180 ? 1 : 0;
+      return `<path d="M${cx},${cy} L${p1.x.toFixed(1)},${p1.y.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${p2.x.toFixed(1)},${p2.y.toFixed(1)} Z"`;
+    }
+
+    function buildClockSvg(h, m, opts = {}) {
+      const cx = 110, cy = 110;
+      const showGuide = opts.showGuide !== false;
+      const sweepElapsedMin = opts.sweepElapsedMin || 0;
+      const startDeg = opts.startDeg || 0;
+      const startTotalMin = opts.startTotalMin || 0;
+      const showGhost = !!opts.showGhost;
+      let inner = '';
+
+      inner += `<circle cx="${cx}" cy="${cy}" r="92" fill="#FFFFFF" stroke="${opts.ringColor || '#0284C7'}" stroke-width="3.4"/>`;
+
+      // 経過扇形（アニメーション中または完了時）
+      if (sweepElapsedMin > 0) {
+        const totalSweepDeg = sweepElapsedMin * 6;
+        const m1Mod = startDeg / 6;
+        const toTwelveDeg = m1Mod === 0 ? 360 : (60 - m1Mod) * 6;
+        if (sweepElapsedMin >= 60) {
+          inner += `<circle cx="${cx}" cy="${cy}" r="84" fill="#A7F3D0" opacity="0.62"/>`;
+        } else if (m1Mod !== 0 && totalSweepDeg > toTwelveDeg) {
+          // 12まで（オレンジ）・12から（水色）の2色扇形
+          inner += sectorPath(cx, cy, 84, startDeg, toTwelveDeg) + ` fill="#FDE68A" opacity="0.65"/>`;
+          inner += sectorPath(cx, cy, 84, 0, totalSweepDeg - toTwelveDeg) + ` fill="#BAE6FD" opacity="0.68"/>`;
+        } else {
+          inner += sectorPath(cx, cy, 84, startDeg, totalSweepDeg) + ` fill="#BAE6FD" opacity="0.68"/>`;
+        }
+      }
+
+      // 60分目もり & 5分目もり
+      for (let i = 0; i < 60; i++) {
+        const deg = i * 6;
+        const isFive = (i % 5 === 0);
+        const p1 = polarPt(cx, cy, isFive ? 78 : 83, deg);
+        const p2 = polarPt(cx, cy, 89, deg);
+        inner += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${isFive ? '#047857' : '#94A3B8'}" stroke-width="${isFive ? 2.4 : 1.2}" stroke-linecap="round"/>`;
+      }
+
+      // 1..12 数字
+      for (let n = 1; n <= 12; n++) {
+        const pt = polarPt(cx, cy, 64, n * 30);
+        inner += `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="15.5" font-weight="900" fill="#0F172A">${n}</text>`;
+      }
+
+      // 5とび外周ガイド（長針を数えやすく）
+      if (showGuide) {
+        for (let k = 1; k <= 12; k++) {
+          const pt = polarPt(cx, cy, 102, k * 30);
+          inner += `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="900" fill="#0369A1">${k === 12 ? 60 : k * 5}</text>`;
+        }
+      }
+
+      // はじめの針の点線ゴースト
+      if (showGhost) {
+        const ghH = ((startTotalMin / 60) % 12) * 30;
+        const ghM = (startTotalMin % 60) * 6;
+        const gpM = polarPt(cx, cy, 74, ghM);
+        const gpH = polarPt(cx, cy, 45, ghH);
+        inner += `<line x1="${cx}" y1="${cy}" x2="${gpH.x.toFixed(1)}" y2="${gpH.y.toFixed(1)}" stroke="#FCA5A5" stroke-width="5" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+        inner += `<line x1="${cx}" y1="${cy}" x2="${gpM.x.toFixed(1)}" y2="${gpM.y.toFixed(1)}" stroke="#93C5FD" stroke-width="3.2" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+      }
+
+      // 短い針（連続角度）
+      const hourDeg = ((h % 12) + m / 60) * 30;
+      const hTip = polarPt(cx, cy, 46, hourDeg);
+      const hTail = polarPt(cx, cy, 10, hourDeg + 180);
+      inner += `<line x1="${hTail.x.toFixed(1)}" y1="${hTail.y.toFixed(1)}" x2="${hTip.x.toFixed(1)}" y2="${hTip.y.toFixed(1)}" stroke="#DC2626" stroke-width="6.4" stroke-linecap="round"/>`;
+
+      // 長い針
+      const minDeg = m * 6;
+      const mTip = polarPt(cx, cy, 75, minDeg);
+      const mTail = polarPt(cx, cy, 12, minDeg + 180);
+      inner += `<line x1="${mTail.x.toFixed(1)}" y1="${mTail.y.toFixed(1)}" x2="${mTip.x.toFixed(1)}" y2="${mTip.y.toFixed(1)}" stroke="#1D4ED8" stroke-width="3.8" stroke-linecap="round"/>`;
+
+      inner += `<circle cx="${cx}" cy="${cy}" r="5.2" fill="#0F172A"/>`;
+      inner += `<circle cx="${cx}" cy="${cy}" r="2" fill="#FFFFFF"/>`;
+
+      return `<svg viewBox="-8 -8 236 236" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    function renderClocksOnly() {
+      const q = currentQ();
+      const v = currentV();
+      const elapsed = getElapsedMinutes(v);
+      const startTotal = (v.h1 % 12) * 60 + v.m1;
+      const p = state.sweepActive ? state.sweepProgress : (state.questionSolved ? 1 : 0);
+      const curTotal = startTotal + elapsed * p;
+      const curH = (Math.floor(curTotal / 60) % 12) || 12;
+      const curM = curTotal % 60;
+
+      elClockStart.innerHTML = buildClockSvg(v.h1, v.m1, { ringColor: '#0284C7', showGuide: true });
+      if (state.sweepActive || state.questionSolved) {
+        elClockEnd.innerHTML = buildClockSvg(curH, curM, {
+          ringColor: '#16A34A',
+          showGuide: true,
+          sweepElapsedMin: elapsed * p,
+          startDeg: v.m1 * 6,
+          startTotalMin: startTotal,
+          showGhost: true
+        });
+      } else {
+        elClockEnd.innerHTML = buildClockSvg(v.h2, v.m2, { ringColor: '#16A34A', showGuide: true });
+      }
+    }
+
+    function renderAll() {
+      const q = currentQ();
+      const v = currentV();
+      renderClocksOnly();
+
+      if (state.sweepActive) {
+        elBtnSweep.classList.add('active');
+        elBtnSweep.textContent = '🔄 はじめに もどす';
+      } else {
+        elBtnSweep.classList.remove('active');
+        elBtnSweep.textContent = '▶ 長い はりを うごかす';
+      }
+
+      if (q.mode === 'one_hour_60') {
+        elLegend.textContent = '長い はりが ぐるっと ひとまわり するよ！';
+      } else if (q.mode === 'minutes_cross_12' || q.mode === 'minutes_cross_12_1min') {
+        elLegend.textContent = '🟡12まで ＋ 🔵12から を あわせて 考えよう！';
+      } else {
+        elLegend.textContent = 'うごいた ぶんに いろが つくよ！';
+      }
+
+      const slotHtml = (sid, w = 74) => {
+        const isAct = (state.focusTarget === `slot:${sid}`);
+        const cls = state.slotCorrect[sid] ? 'correct'
+          : (state.slotWrong[sid] ? 'wrong' : '') + (isAct ? ' active-slot' : '') + (isAct && state.slotOverwrite[sid] ? ' overwrite-ready' : '');
+        return `<input type="text" inputmode="none" readonly class="num-slot ${cls}" style="width:${w}px;" data-slot="${sid}" value="${state.slots[sid] || ''}" placeholder="?" />`;
+      };
+
+      const anyWrong = getStepIds(q.mode).some(k => state.slotWrong[k]);
+      elAnswerRow.className = 'answer-card-row' + (anyWrong && !state.questionSolved ? ' wrong-state' : '');
+
+      if (q.mode === 'one_hour_60') {
+        elAnswerRow.innerHTML = `
+          <div class="q-ask-item">
+            <span class="step-badge-mini">1</span>
+            <span>長い はりが ひとまわり する 時間は</span>
+            ${slotHtml('s1', 64)}
+            <span>時間</span>
+          </div>
+          <div class="q-ask-item">
+            <span class="step-badge-mini">2</span>
+            <span>1時間 ＝</span>
+            ${slotHtml('s2', 74)}
+            <span>分</span>
+          </div>
+        `;
+      } else {
+        elAnswerRow.innerHTML = `
+          <div class="q-ask-item">
+            <span>かかった 時間は</span>
+            ${slotHtml('s1', 82)}
+            <span>分間</span>
+          </div>
+        `;
+      }
+
+      elAnswerRow.querySelectorAll('.num-slot').forEach(inp => {
+        inp.addEventListener('pointerdown', () => {
+          window.focus();
+          const sid = inp.dataset.slot;
+          if (!state.slotCorrect[sid] && !state.questionSolved) {
+            setFocus(`slot:${sid}`);
+          }
+        });
+      });
+
+      const fbCls = state.feedback.type === 'ok' ? 'ok' : (state.feedback.type === 'ng' ? 'ng' : '');
+      elFeedback.className = `feedback-box ${fbCls}`;
+      elFeedback.textContent = state.feedback.text;
+    }
+
+    function startSweepAnimation() {
+      stopSweep();
+      if (state.sweepActive) {
+        state.sweepActive = false;
+        state.sweepProgress = 0;
+        renderAll();
+        return;
+      }
+      state.sweepActive = true;
+      state.sweepProgress = 0;
+      renderAll();
+
+      const tStart = performance.now();
+      const duration = currentQ().mode === 'one_hour_60' ? 1200 : 850;
+      const step = (now) => {
+        const p = Math.min(1, (now - tStart) / duration);
+        // easeOutCubic
+        state.sweepProgress = 1 - Math.pow(1 - p, 3);
+        renderClocksOnly();
+        if (p < 1) {
+          state.rafId = requestAnimationFrame(step);
+        } else {
+          state.sweepProgress = 1;
+          renderClocksOnly();
+        }
+      };
+      state.rafId = requestAnimationFrame(step);
+    }
+
+    function getFocusOrder() {
+      if (state.questionSolved) return [];
+      return getStepIds(currentQ().mode).filter(k => !state.slotCorrect[k]).map(k => `slot:${k}`);
+    }
+
+    function setFocus(target) {
+      state.focusTarget = target;
+      if (target && target.startsWith('slot:')) {
+        const sid = target.split(':')[1];
+        if (!state.slotCorrect[sid] && (state.slots[sid] || '').length > 0) {
+          state.slotOverwrite[sid] = true;
+        }
+      }
+      renderAll();
+    }
+
+    function inputDigit(d) {
+      if (state.questionSolved) return;
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+
+      let cur = state.slots[sid] || '';
+      if (state.slotOverwrite[sid]) {
+        cur = d;
+        state.slotOverwrite[sid] = false;
+        state.slotWrong[sid] = false;
+      } else {
+        if (cur.length >= 2) return;
+        cur = (cur === '0') ? d : (cur + d);
+        state.slotWrong[sid] = false;
+      }
+      state.slots[sid] = cur;
+      renderAll();
+    }
+
+    function inputBackspace() {
+      if (state.questionSolved) return;
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+      state.slotWrong[sid] = false;
+      state.slotOverwrite[sid] = false;
+      state.slots[sid] = (state.slots[sid] || '').slice(0, -1);
+      renderAll();
+    }
+
+    function handleEnterOrCheck(isEnter) {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      if (isEnter) {
+        const order = getFocusOrder();
+        const idx = order.indexOf(state.focusTarget);
+        if (idx >= 0) {
+          for (let i = idx + 1; i < order.length; i++) {
+            const sid = order[i].split(':')[1];
+            if ((state.slots[sid] || '') === '') {
+              setFocus(order[i]);
+              return;
+            }
+          }
+        }
+        const anyEmpty = order.find(t => (state.slots[t.split(':')[1]] || '') === '');
+        if (anyEmpty && anyEmpty !== state.focusTarget) {
+          setFocus(anyEmpty);
+          return;
+        }
+      }
+      checkAnswer();
+    }
+
+    function advanceFocus() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const order = getFocusOrder();
+      const idx = order.indexOf(state.focusTarget);
+      if (idx >= 0 && idx < order.length - 1) setFocus(order[idx + 1]);
+      else checkAnswer();
+    }
+
+    function moveFocusByDir(dir) {
+      const order = getFocusOrder();
+      if (order.length === 0) return;
+      const idx = order.indexOf(state.focusTarget);
+      const next = (idx === -1) ? 0 : (idx + dir + order.length) % order.length;
+      setFocus(order[next]);
+    }
+
+    function checkAnswer() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const q = currentQ();
+      const v = currentV();
+      const hints = [];
+
+      if (q.mode === 'one_hour_60') {
+        const v1 = parseInt(state.slots.s1, 10);
+        const v2 = parseInt(state.slots.s2, 10);
+        if (!state.slotCorrect.s1) {
+          if (v1 === v.ans1) { state.slotCorrect.s1 = true; state.slotWrong.s1 = false; }
+          else {
+            state.slotWrong.s1 = true; state.slotOverwrite.s1 = true;
+            hints.push('① 長い はりが ひとまわり する 時間は「1時間」だよ！');
+          }
+        }
+        if (!state.slotCorrect.s2) {
+          if (v2 === v.ans2) { state.slotCorrect.s2 = true; state.slotWrong.s2 = false; }
+          else {
+            state.slotWrong.s2 = true; state.slotOverwrite.s2 = true;
+            hints.push('② 長い はりが ひとまわり すると、60めもり うごくよ！ 1時間 ＝ 60分！');
+          }
+        }
+        if (state.slotCorrect.s1 && state.slotCorrect.s2) {
+          markQuestionSolved(`⭕ せいかい！ 長い はりが ひとまわり すると 1時間 ＝ 60分 だね！`);
+          return;
+        }
+      } else {
+        const v1 = parseInt(state.slots.s1, 10);
+        if (v1 === v.ans) {
+          state.slotCorrect.s1 = true;
+          state.slotWrong.s1 = false;
+          const okDetail = (v.m1 > v.m2)
+            ? `⭕ せいかい！ 12まで ${60 - v.m1}分 ＋ 12から ${v.m2}分 ＝ ${v.ans}分間 だね！`
+            : `⭕ せいかい！ かかった 時間は ${v.ans}分間 だね！`;
+          markQuestionSolved(okDetail);
+          return;
+        } else {
+          state.slotWrong.s1 = true;
+          state.slotOverwrite.s1 = true;
+          if (!state.sweepActive) startSweepAnimation();
+          if (v.m1 === 0) {
+            hints.push(`12 から 長い はりが いくつ うごいたか、めもりを かぞえよう！`);
+          } else if (v.m1 < v.m2) {
+            hints.push(`長い はりが ${v.m1} から ${v.m2} まで 5とびや 1めもりで いくつ うごいたかな？`);
+          } else {
+            hints.push(`🟡12まで あと ${60 - v.m1}分！ それに 🔵12からの ${v.m2}分を あわせよう！`);
+          }
+        }
+      }
+
+      state.mistakes++;
+      state.feedback = { type: 'ng', text: hints[0] || 'もう一ど 数えて みよう！' };
+      const order = getFocusOrder();
+      if (order.length > 0) setFocus(order[0]);
+      else renderAll();
+    }
+
+    function markQuestionSolved(okText) {
+      stopSweep();
+      state.questionSolved = true;
+      state.sweepActive = true;
+      state.sweepProgress = 1;
+      state.solvedQuestions[state.qIdx] = true;
+      state.focusTarget = null;
+      state.feedback = { type: 'ok', text: okText };
+      elBtnCheck.className = 'btn-check-main next-mode';
+      elBtnCheck.textContent = (state.qIdx < QUESTION_BANK.length - 1) ? 'つぎの もんだいへ ▶' : 'けっかを 見る 🎉';
+      renderDots();
+      renderAll();
+      try { confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } }); } catch (_) {}
+    }
+
+    function goNextQuestion() {
+      if (state.qIdx < QUESTION_BANK.length - 1) {
+        state.qIdx++;
+        loadQuestion();
+      } else {
+        finishAll();
+      }
+    }
+
+    function finishAll() {
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      const stars = score >= 95 ? '★★★★★' : (score >= 85 ? '★★★★☆' : '★★★☆☆');
+      document.getElementById('res-stars').textContent = stars;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}びょう / まちがい: ${state.mistakes}回`;
+
+      saveStats(score);
+      try { LearningApp.reportScore(score, { mistakes: state.mistakes, elapsed }); } catch (_) {}
+      try { LearningApp.reportClear({ score, elapsed, mistakes: state.mistakes }); } catch (_) {}
+
+      elResult.classList.remove('hidden');
+      try { confetti({ particleCount: 95, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
+    }
+
+    function startSession() {
+      QUESTION_BANK.forEach((q, idx) => {
+        state.variantIdxs[idx] = Math.floor(Math.random() * q.variants.length);
+      });
+      state.qIdx = 0;
+      state.solvedQuestions = [false, false, false, false, false];
+      state.mistakes = 0;
+      state.startAt = Date.now();
+      try { LearningApp.startTimer(); } catch (_) {}
+      elStart.classList.add('hidden');
+      elResult.classList.add('hidden');
+      loadQuestion();
+    }
+
+    document.querySelectorAll('.k-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        window.focus();
+        const k = btn.dataset.k;
+        if (/^[0-9]$/.test(k)) inputDigit(k);
+        else if (k === 'BS') inputBackspace();
+        else if (k === 'ADV') advanceFocus();
+        else if (k === 'PREV') moveFocusByDir(-1);
+        else if (k === 'NEXT') moveFocusByDir(1);
+      });
+    });
+
+    elBtnCheck.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      window.focus();
+      handleEnterOrCheck(false);
+    });
+
+    elBtnSweep.addEventListener('click', startSweepAnimation);
+
+    window.addEventListener('keydown', (e) => {
+      if (!elStart.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.code === 'Enter') { e.preventDefault(); startSession(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.code === 'Enter') { e.preventDefault(); startSession(); }
+        return;
+      }
+      let digit = null;
+      if (/^[0-9]$/.test(e.key)) digit = e.key;
+      else if (/^Digit([0-9])$/.test(e.code)) digit = e.code.slice(5);
+      else if (/^Numpad([0-9])$/.test(e.code)) digit = e.code.slice(6);
+
+      if (digit !== null) { e.preventDefault(); inputDigit(digit); return; }
+      if (e.key === 'Backspace' || e.code === 'Backspace') { e.preventDefault(); inputBackspace(); return; }
+      if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); handleEnterOrCheck(true); return; }
+      if (e.key === 'Tab') { e.preventDefault(); moveFocusByDir(e.shiftKey ? -1 : 1); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); moveFocusByDir(1); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveFocusByDir(-1); return; }
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startSession);
+    document.getElementById('btn-retry').addEventListener('click', startSession);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (confirm('はじめから やりなおしますか？')) startSession();
+    });
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      try { LearningApp.finishPlay(); } catch (_) {}
+      elResult.classList.add('hidden');
+      elStart.classList.remove('hidden');
+      loadStats();
+    });
+
+    document.getElementById('dev-q-btn').addEventListener('click', () => {
+      state.qIdx = (state.qIdx + 1) % QUESTION_BANK.length;
+      loadQuestion();
+    });
+    document.getElementById('dev-v-btn').addEventListener('click', () => {
+      const q = currentQ();
+      state.variantIdxs[state.qIdx] = (state.variantIdxs[state.qIdx] + 1) % q.variants.length;
+      loadQuestion();
+    });
+
+    loadStats();
+    startSession();
+    elStart.classList.remove('hidden');
+  })();
+  </script>
+</body>
+</html>

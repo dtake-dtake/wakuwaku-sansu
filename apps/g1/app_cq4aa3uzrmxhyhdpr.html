@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>9の かあどを みつけよう</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "9の かあどを みつけよう",
+      description: "ひきざんかあどの なかから、こたえが 9に なる かあどを ぜんぶ みつけよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "ひきざん（2）",
+      subUnit: "こたえが 9の かあど（p.82）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p82"
+    };
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { --primary: #2563EB; --primary-dark: #1D4ED8; --ok: #16A34A; --ok-soft: #DCFCE7; --ng: #DC2626; --ng-soft: #FEE2E2; --ink: #0F172A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #EFF6FF; color: var(--ink); font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif; user-select: none; }
+    #app-shell { width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; background: #FFFFFF; position: relative; overflow: hidden; }
+    #top-bar { height: 40px; flex: 0 0 40px; background: linear-gradient(90deg, #1D4ED8, #2563EB); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 16px; font-weight: 900; }
+    .ref-pill { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    #remain-pill { font-size: 13.5px; font-weight: 900; background: #FEF08A; color: #1E3A8A; padding: 3px 12px; border-radius: 999px; }
+    #btn-reset { height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 14px; background: #F8FAFC; }
+    #prompt-bar { flex: 0 0 44px; background: #EFF6FF; border: 2px solid #BFDBFE; border-radius: 13px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
+    #prompt-text { font-size: 19px; font-weight: 900; color: #1E3A8A; }
+    #card-grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px 12px; }
+    .calc-card {
+      background: #FFFFFF; border: 2.6px solid #CBD5E1; border-radius: 15px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-family: inherit; font-size: 30px; font-weight: 900; color: var(--ink);
+      cursor: pointer; box-shadow: 0 3px 0 #CBD5E1; transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
+      position: relative;
+    }
+    .calc-card:hover:not(:disabled) { border-color: #60A5FA; background: #EFF6FF; }
+    .calc-card:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .calc-card.found { background: var(--ok-soft); border-color: var(--ok); color: #14532D; box-shadow: 0 3px 0 #16A34A; cursor: default; }
+    .calc-card.miss { background: var(--ng-soft); border-color: var(--ng); color: #991B1B; animation: shake 0.28s ease; }
+    .dot-chip { width: 22px; height: 22px; border-radius: 999px; background: #0284C7; border: 2px solid #FFFFFF; box-shadow: 0 0 0 2px #0369A1; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    #clear-overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.56); display: none; align-items: center; justify-content: center; z-index: 30; }
+    #clear-overlay.show { display: flex; }
+    .clear-card { width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px; border: 3px solid #93C5FD; padding: 28px 24px; text-align: center; box-shadow: 0 18px 40px rgba(15,23,42,0.25); }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">9の かあどを みつけよう</span>
+        <span class="ref-pill">p.82</span>
+      </div>
+      <div class="top-right">
+        <span id="remain-pill">あと 6まい</span>
+        <button id="btn-reset" type="button">あたらしい もんだい</button>
+      </div>
+    </header>
+    <div id="main-body">
+      <div id="prompt-bar">
+        <span id="prompt-text">こたえが 9 に なる かあどを ぜんぶ おしましょう。</span>
+      </div>
+      <div id="card-grid"></div>
+    </div>
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 ぜんぶ みつけた！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const state = { target: 9, cards: [], mistakes: 0, totalTargets: 0, foundCount: 0, round: 0 };
+
+    function shuffle(a) {
+      const r = a.slice();
+      for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+      return r;
+    }
+
+    function initGame(isFirst) {
+      LearningApp.startTimer();
+      const targets = [9, 8, 7, 6];
+      state.target = isFirst ? 9 : targets[state.round % targets.length];
+      state.round++;
+      state.mistakes = 0;
+
+      const hits = [], decoys = [];
+      for (let a = 11; a <= 18; a++) {
+        for (let b = 2; b <= 9; b++) {
+          const diff = a - b;
+          if (diff < 2 || diff > 9) continue;
+          if (diff === state.target) hits.push({ a, b, diff });
+          else decoys.push({ a, b, diff });
+        }
+      }
+      const pickedHits = shuffle(hits).slice(0, Math.min(6, hits.length));
+      const pickedDecoys = shuffle(decoys).slice(0, 16 - pickedHits.length);
+      state.cards = shuffle([...pickedHits, ...pickedDecoys]).map(c => ({ ...c, found: false, miss: false }));
+      state.totalTargets = pickedHits.length;
+      state.foundCount = 0;
+      document.getElementById('clear-overlay').classList.remove('show');
+      render();
+    }
+
+    function render() {
+      const rem = state.totalTargets - state.foundCount;
+      document.getElementById('prompt-text').textContent = `こたえが ${state.target} に なる かあどを ぜんぶ おしましょう。`;
+      document.getElementById('remain-pill').textContent = rem > 0 ? `あと ${rem}まい` : 'クリア！';
+
+      const grid = document.getElementById('card-grid');
+      grid.innerHTML = state.cards.map((c, i) => {
+        const cls = ['calc-card'];
+        if (c.found) cls.push('found');
+        if (c.miss) cls.push('miss');
+        return `<button type="button" class="${cls.join(' ')}" data-i="${i}" ${c.found ? 'disabled' : ''}>${c.a} － ${c.b}${c.found ? '<span class="dot-chip"></span>' : ''}</button>`;
+      }).join('');
+
+      grid.querySelectorAll('.calc-card').forEach(btn => {
+        btn.addEventListener('click', () => onTap(Number(btn.dataset.i)));
+      });
+    }
+
+    function onTap(i) {
+      const c = state.cards[i];
+      if (c.found) return;
+      if (c.diff === state.target) {
+        c.found = true;
+        c.miss = false;
+        state.foundCount++;
+        render();
+        if (state.foundCount === state.totalTargets) {
+          const elapsed = LearningApp.getElapsedSeconds();
+          document.getElementById('clear-score-text').textContent = `こたえが ${state.target} の かあどを ${state.totalTargets}まい ぜんぶ みつけたよ！（まちがい：${state.mistakes}かい）`;
+          document.getElementById('clear-overlay').classList.add('show');
+          try {
+            LearningApp.reportScore(state.totalTargets, state.totalTargets, { elapsedSeconds: elapsed, mistakes: state.mistakes });
+            LearningApp.reportClear({ score: state.totalTargets, total: state.totalTargets, elapsedSeconds: elapsed });
+          } catch (_) {}
+          if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+        }
+      } else {
+        state.mistakes++;
+        c.miss = true;
+        render();
+        setTimeout(() => { c.miss = false; render(); }, 350);
+      }
+    }
+
+    document.getElementById('btn-reset').addEventListener('click', () => initGame(false));
+    document.getElementById('btn-retry').addEventListener('click', () => initGame(false));
+    document.getElementById('btn-finish').addEventListener('click', () => { try { LearningApp.finishPlay(); } catch (_) {} document.getElementById('clear-overlay').classList.remove('show'); });
+
+    initGame(true);
+  </script>
+</body>
+</html>

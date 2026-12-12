@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>場合の数の調べ方（組み合わせと並べ方）</title>
+    <script src="../../sdk.js"></script>
+    <script>
+const APP_SETTINGS = {
+    title: "場合の数の調べ方（組み合わせと並べ方）",
+    description: "落ちや重なりがないように表や樹形図を使って、「組み合わせ」と「並べ方」が何通りあるかを順序よく調べる全4問！",
+    grade: "小6",
+    subject: "算数",
+    unit: "場合を順序よく整理して",
+    subUnit: "場合の数の調べ方（p.70〜75）",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林p70-75"
+};
+
+if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.round((Date.now() - this._t0) / 1000); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+    };
+}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --c-bg: #F0F9FF;
+            --c-card: #FFFFFF;
+            --c-primary: #0284C7;
+            --c-primary-dark: #0369A1;
+            --c-primary-light: #E0F2FE;
+            --c-accent: #F59E0B;
+            --c-accent-light: #FEF3C7;
+            --c-correct: #16A34A;
+            --c-correct-bg: #DCFCE7;
+            --c-wrong: #DC2626;
+            --c-wrong-bg: #FEE2E2;
+            --c-text: #0F172A;
+            --c-muted: #475569;
+            --c-border: #BAE6FD;
+            --font-main: 'M PLUS Rounded 1c', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+            background: var(--c-bg);
+            color: var(--c-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-shell {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 10px 14px 16px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+        }
+
+        /* ヘッダー */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--c-card);
+            border: 2.5px solid var(--c-border);
+            border-radius: 14px;
+            padding: 8px 16px;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.08);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge-grade {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.8rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .badge-page {
+            background: var(--c-primary-light);
+            color: var(--c-primary-dark);
+            border: 1.5px solid #7DD3FC;
+            font-weight: 800;
+            font-size: 0.78rem;
+            padding: 2px 9px;
+            border-radius: 8px;
+        }
+
+        .app-title {
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: var(--c-primary-dark);
+            margin: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .point-btn {
+            background: var(--c-accent-light);
+            color: #B45309;
+            border: 2px solid var(--c-accent);
+            border-radius: 10px;
+            padding: 4px 12px;
+            font-family: var(--font-main);
+            font-weight: 800;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .point-btn:active { transform: scale(0.96); }
+
+        .progress-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .p-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #CBD5E1;
+            border: 2px solid #94A3B8;
+        }
+        .p-dot.active {
+            background: var(--c-accent);
+            border-color: #D97706;
+            transform: scale(1.15);
+        }
+        .p-dot.done {
+            background: var(--c-correct);
+            border-color: #15803D;
+        }
+
+        /* 画面切り替え */
+        .screen {
+            display: none;
+            flex: 1;
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* スタート・結果カード */
+        .card-panel {
+            background: var(--c-card);
+            border: 3px solid var(--c-border);
+            border-radius: 20px;
+            padding: 24px 28px;
+            max-width: 780px;
+            width: 100%;
+            margin: auto;
+            box-shadow: 0 8px 24px rgba(2, 132, 199, 0.1);
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: var(--c-primary-light);
+            color: var(--c-primary-dark);
+            font-weight: 900;
+            font-size: 0.9rem;
+            padding: 4px 16px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+
+        .hero-title {
+            font-size: 1.55rem;
+            font-weight: 900;
+            color: var(--c-primary-dark);
+            margin: 4px 0 12px;
+        }
+
+        .hero-desc {
+            font-size: 0.96rem;
+            line-height: 1.75;
+            color: var(--c-text);
+            margin: 0 auto 16px;
+            max-width: 660px;
+            font-weight: 700;
+        }
+
+        .formula-summary {
+            background: #F8FAFC;
+            border: 2px dashed #7DD3FC;
+            border-radius: 14px;
+            padding: 12px 16px;
+            text-align: left;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
+            line-height: 1.95;
+            font-weight: 700;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .stat-chip {
+            background: var(--c-primary-light);
+            border: 2px solid #7DD3FC;
+            border-radius: 12px;
+            padding: 6px 16px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--c-primary-dark);
+        }
+
+        .primary-btn {
+            background: linear-gradient(180deg, #0EA5E9, #0284C7);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 34px;
+            font-family: var(--font-main);
+            font-size: 1.15rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #075985;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .primary-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #075985;
+        }
+
+        /* プレイ画面：左右2カラム */
+        .work-grid {
+            display: grid;
+            grid-template-columns: 1.14fr 1fr;
+            gap: 16px;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        @media (max-width: 860px) {
+            .work-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 左カラム：問題文＋SVG図解 */
+        .visual-card {
+            background: var(--c-card);
+            border: 2.5px solid var(--c-border);
+            border-radius: 18px;
+            padding: 14px 16px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.07);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .q-header-card {
+            background: #F0F9FF;
+            border: 2px solid #BAE6FD;
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+
+        .q-prompt-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .q-badges-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .q-num-badge {
+            background: var(--c-primary-dark);
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.8rem;
+            padding: 2px 10px;
+            border-radius: 999px;
+        }
+
+        .q-cat-badge {
+            background: #FEF3C7;
+            color: #B45309;
+            border: 1.5px solid #F59E0B;
+            font-weight: 800;
+            font-size: 0.78rem;
+            padding: 1px 10px;
+            border-radius: 999px;
+        }
+
+        .q-prompt-text {
+            font-size: 1.0rem;
+            font-weight: 800;
+            line-height: 1.75;
+            color: var(--c-text);
+        }
+
+        .svg-stage {
+            width: 100%;
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            flex: 1;
+            min-height: 310px;
+        }
+
+        .svg-stage svg {
+            width: 100%;
+            height: auto;
+            max-height: 360px;
+            display: block;
+            overflow: visible;
+        }
+
+        /* 右カラム：ステップ入力＋アクション */
+        .steps-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .step-card {
+            background: var(--c-card);
+            border: 2.5px solid #CBD5E1;
+            border-radius: 16px;
+            padding: 13px 16px;
+            transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+        }
+
+        .step-card.active-step {
+            border-color: var(--c-primary);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            background: #F8FAFC;
+        }
+
+        .step-card.correct-step {
+            border-color: var(--c-correct);
+            background: #F0FDF4;
+        }
+
+        .step-card.wrong-step {
+            border-color: var(--c-wrong);
+            background: #FEF2F2;
+        }
+
+        .step-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .step-label {
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: var(--c-primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.5;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--c-primary);
+            color: #fff;
+            font-size: 0.76rem;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .equation-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 1.12rem;
+            font-weight: 900;
+            color: var(--c-text);
+            min-height: 42px;
+        }
+
+        .sentence-body {
+            font-size: 1.02rem;
+            font-weight: 800;
+            line-height: 2.25;
+            color: var(--c-text);
+        }
+
+        .choice-pill {
+            background: #FFFFFF;
+            border: 2.5px solid #94A3B8;
+            border-radius: 12px;
+            padding: 6px 14px;
+            font-family: var(--font-main);
+            font-size: 0.98rem;
+            font-weight: 900;
+            color: var(--c-text);
+            cursor: pointer;
+            transition: all 0.12s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .choice-pill:hover:not(:disabled) {
+            border-color: var(--c-primary);
+            background: #F0F9FF;
+        }
+        .choice-pill.selected {
+            border-color: var(--c-primary-dark);
+            background: var(--c-primary-light);
+            color: var(--c-primary-dark);
+            box-shadow: 0 2px 0 #0284C7;
+        }
+        .choice-pill.selected.correct {
+            border-color: var(--c-correct);
+            background: var(--c-correct-bg);
+            color: #14532D;
+            box-shadow: none;
+        }
+        .choice-pill.selected.wrong {
+            border-color: var(--c-wrong);
+            background: var(--c-wrong-bg);
+            color: #7F1D1D;
+        }
+
+        .num-slot {
+            width: 68px;
+            height: 40px;
+            border: 2.5px solid #64748B;
+            border-radius: 10px;
+            background: #FFF;
+            font-family: var(--font-main);
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-align: center;
+            color: var(--c-text);
+            outline: none;
+            transition: border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
+        }
+        .num-slot.inline-slot {
+            width: 58px;
+            height: 36px;
+            font-size: 1.12rem;
+            margin: 0 3px;
+            vertical-align: middle;
+        }
+        .num-slot.active-input {
+            border-color: var(--c-primary);
+            background: #F0F9FF;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+        .num-slot.correct {
+            border-color: var(--c-correct);
+            background: var(--c-correct-bg);
+            color: #14532D;
+        }
+        .num-slot.wrong {
+            border-color: var(--c-wrong);
+            background: var(--c-wrong-bg);
+            color: #991B1B;
+        }
+
+        /* コンパクト2段ナンバーバー */
+        .numpad-bar {
+            background: #F1F5F9;
+            border: 2px solid #CBD5E1;
+            border-radius: 14px;
+            padding: 7px 8px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+        .pad-btn {
+            background: #FFFFFF;
+            border: 2px solid #94A3B8;
+            border-radius: 9px;
+            height: 36px;
+            font-family: var(--font-main);
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: var(--c-text);
+            cursor: pointer;
+            box-shadow: 0 2px 0 #94A3B8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pad-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .pad-btn.pad-sub {
+            background: #E2E8F0;
+            font-size: 0.85rem;
+            color: #334155;
+        }
+        .pad-btn.pad-next {
+            background: #E0F2FE;
+            border-color: #38BDF8;
+            color: #0369A1;
+            font-size: 0.82rem;
+        }
+
+        .feedback-box {
+            display: none;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 0.92rem;
+            font-weight: 800;
+            line-height: 1.65;
+        }
+        .feedback-box.show {
+            display: block;
+        }
+        .feedback-box.ok {
+            background: var(--c-correct-bg);
+            border: 2px solid var(--c-correct);
+            color: #14532D;
+        }
+        .feedback-box.ng {
+            background: #FFFBEB;
+            border: 2px solid var(--c-accent);
+            color: #92400E;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .check-btn {
+            flex: 1;
+            background: linear-gradient(180deg, #0EA5E9, #0284C7);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 18px;
+            font-family: var(--font-main);
+            font-size: 1.08rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #075985;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .check-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #075985;
+        }
+
+        .next-btn {
+            flex: 1;
+            display: none;
+            background: linear-gradient(180deg, #22C55E, #16A34A);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 18px;
+            font-family: var(--font-main);
+            font-size: 1.08rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #15803D;
+        }
+        .next-btn.show {
+            display: inline-block;
+        }
+
+        /* モーダル */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-backdrop.show {
+            display: flex;
+        }
+        .modal-card {
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 20px;
+            max-width: 620px;
+            width: 100%;
+            padding: 20px 24px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+        <div class="header-left">
+            <span class="badge-grade">小6算数</span>
+            <span class="badge-page">p.70〜75</span>
+            <h1 class="app-title">場合の数の調べ方（組み合わせと並べ方）</h1>
+        </div>
+        <div class="header-right">
+            <button type="button" class="point-btn" id="btn-open-point">💡 ポイント</button>
+            <div class="progress-dots" id="progress-dots"></div>
+        </div>
+    </header>
+
+    <!-- スタート画面 -->
+    <section class="screen active" id="screen-start">
+        <div class="card-panel">
+            <div class="hero-badge">単元6：場合を順序よく整理して（1）</div>
+            <h2 class="hero-title">場合の数の調べ方（組み合わせと並べ方）</h2>
+            <p class="hero-desc">
+                「落ち（見落とし）」や「重なり（同じものを2回数える）」がないように、<strong>表</strong>や<strong>樹形図（じゅけいず）</strong>をかいて、組み合わせと並べ方が何通りあるか調べよう！
+            </p>
+            <div class="formula-summary">
+                📌 <strong>組み合わせと並べ方の重要ポイント</strong><br>
+                ① <strong>組のつくり方（組み合わせ）</strong>：「AとB」と「BとA」は<strong>同じ組</strong>になるので、重なりを除いて数えます。<br>
+                ② <strong>4つから3つ選ぶ組</strong>：「選ばない1つ（のこり）」に注目すると、4通りだとすぐわかります。<br>
+                ③ <strong>並べ方（樹形図）</strong>：順番がちがえば<strong>ちがう並べ方</strong>になります。先頭を決めて枝分かれの図（樹形図）をかくと、落ちや重なりなく調べられます。
+            </div>
+            <div class="stats-bar">
+                <div class="stat-chip">🏆 クリア回数：<span id="stat-clears">0</span>回</div>
+                <div class="stat-chip">⭐ 最高スコア：<span id="stat-highscore">0</span>点</div>
+            </div>
+            <button type="button" class="primary-btn" id="btn-start">🚀 れんしゅうを始める（Enter）</button>
+        </div>
+    </section>
+
+    <!-- プレイ画面 -->
+    <section class="screen" id="screen-play">
+        <div class="work-grid">
+            <div class="visual-card">
+                <div class="q-header-card">
+                    <div class="q-prompt-row">
+                        <div class="q-badges-left">
+                            <span class="q-num-badge" id="q-num-badge">第1問 / 4</span>
+                            <span class="q-cat-badge" id="q-cat-badge">組のつくり方（2つ選ぶ）</span>
+                        </div>
+                    </div>
+                    <div class="q-prompt-text" id="q-prompt-text">問題文</div>
+                </div>
+                <div class="svg-stage" id="svg-stage"></div>
+            </div>
+
+            <div class="steps-col">
+                <div class="step-card" id="step-card-0">
+                    <div class="step-top">
+                        <div class="step-label"><span class="step-num">①</span><span id="step-label-0">ステップ1</span></div>
+                    </div>
+                    <div class="equation-row" id="step-body-0"></div>
+                </div>
+
+                <div class="step-card" id="step-card-1">
+                    <div class="step-top">
+                        <div class="step-label"><span class="step-num">②</span><span id="step-label-1">ステップ2</span></div>
+                    </div>
+                    <div class="equation-row" id="step-body-1"></div>
+                </div>
+
+                <div class="step-card" id="step-card-2">
+                    <div class="step-top">
+                        <div class="step-label"><span class="step-num">③</span><span id="step-label-2">ステップ3</span></div>
+                    </div>
+                    <div class="equation-row" id="step-body-2"></div>
+                </div>
+
+                <!-- 2段ナンバーバー -->
+                <div class="numpad-bar" id="numpad-bar">
+                    <button type="button" class="pad-btn" data-key="1">1</button>
+                    <button type="button" class="pad-btn" data-key="2">2</button>
+                    <button type="button" class="pad-btn" data-key="3">3</button>
+                    <button type="button" class="pad-btn" data-key="4">4</button>
+                    <button type="button" class="pad-btn" data-key="5">5</button>
+                    <button type="button" class="pad-btn pad-sub" data-key="BS">⌫</button>
+                    <button type="button" class="pad-btn" data-key="6">6</button>
+                    <button type="button" class="pad-btn" data-key="7">7</button>
+                    <button type="button" class="pad-btn" data-key="8">8</button>
+                    <button type="button" class="pad-btn" data-key="9">9</button>
+                    <button type="button" class="pad-btn" data-key="0">0</button>
+                    <button type="button" class="pad-btn pad-next" data-key="NEXT">次へ▼</button>
+                </div>
+
+                <div class="feedback-box" id="feedback-box"></div>
+
+                <div class="action-row">
+                    <button type="button" class="check-btn" id="btn-check">💮 まるつけ（Enter）</button>
+                    <button type="button" class="next-btn" id="btn-next">つぎの問題へ ➔（Enter）</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section class="screen" id="screen-result">
+        <div class="card-panel">
+            <div class="hero-badge">🎉 クリアおめでとう！</div>
+            <h2 class="hero-title" id="result-title">場合の数の調べ方 マスター！</h2>
+            <p class="hero-desc" id="result-summary"></p>
+            <div class="stats-bar">
+                <div class="stat-chip">🎯 スコア：<span id="res-score">100</span>点</div>
+                <div class="stat-chip">⏱ タイム：<span id="res-time">0</span>秒</div>
+                <div class="stat-chip">💡 ミス回数：<span id="res-miss">0</span>回</div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                <button type="button" class="primary-btn" id="btn-retry">🔁 もういちど（新しい問題）</button>
+                <button type="button" class="primary-btn" id="btn-finish" style="background:linear-gradient(180deg,#64748B,#334155); box-shadow:0 5px 0 #0F172A;">🚪 おわる</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ポイントモーダル -->
+<div class="modal-backdrop" id="modal-point">
+    <div class="modal-card">
+        <h3 style="margin:0 0 10px; color:var(--c-primary-dark); font-size:1.15rem;">💡 組み合わせと並べ方のまとめ</h3>
+        <div style="font-size:0.9rem; line-height:1.85; font-weight:700; color:var(--c-text);">
+            <p style="margin:0 0 8px;"><strong>1. 組のつくり方（組み合わせ）</strong><br>
+            ・試合の対戦や2種類を選ぶ問題では、「AとB」「BとA」は<strong>同じ組</strong>なので1回だけ数えます。<br>
+            ・4種類から2種類を選ぶ組は <code>3 ＋ 2 ＋ 1 ＝ 6通り</code>、5種類から2種類を選ぶ組は <code>4 ＋ 3 ＋ 2 ＋ 1 ＝ 10通り</code> になります。</p>
+            <p style="margin:0 0 8px;"><strong>2. 「選ばないもの」に注目するくふう</strong><br>
+            ・4種類から3種類を選ぶときは、<strong>選ばない1種類（のこり）</strong>がどれかで考えると、4通りだと簡単に見つかります。</p>
+            <p style="margin:0;"><strong>3. 並べ方と樹形図（じゅけいず）</strong><br>
+            ・リレーの走る順やカードで整数をつくる問題では、順番が変わると別の並べ方になります。1番目を固定して<strong>樹形図</strong>をかくと、1つあたりの枝の数のかけ算で全部の数がわかります。</p>
+        </div>
+        <div style="text-align:right; margin-top:14px;">
+            <button type="button" class="primary-btn" id="btn-close-point" style="padding:8px 24px; font-size:0.95rem;">とじる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const TOTAL_QUESTIONS = 4;
+    const LOCAL_STATS_KEY = 'sansu_6nen_070_baai_no_kazu_no_shirabekata_v1';
+
+    let questions = [];
+    let currentIdx = 0;
+    let mistakeCount = 0;
+    let isAnswered = false;
+
+    let stepDefs = [];
+    let slotDefs = [];
+    let stepValues = [];
+    let wrongFlags = [];
+    let correctFlags = [];
+    let activeSlotIdx = 0;
+
+    function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function normalizeNum(str) {
+        if (!str) return '';
+        return str
+            .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+            .replace(/[．。]/g, '.')
+            .replace(/[^0-9.]/g, '');
+    }
+
+    function generateQuestions() {
+        const list = [];
+
+        // Q1: 組のつくり方①（n個から2個選ぶ組み合わせ：4種類のケーキ→6通り または 5種類のケーキ→10通り、p.71）
+        const q1Pool = [
+            {
+                n: 4,
+                iconKind: 'cake',
+                panelTitle: '4種類のケーキ',
+                theme: '4種類のケーキ（A，B，C，D）から、ちがう2種類を選んで買います。',
+                unitLabel: '種類',
+                actionLabel: '2種類の選び方',
+                firstCount: 3,
+                sumExpr: '3 ＋ 2 ＋ 1',
+                total: 6,
+                items: ['A', 'B', 'C', 'D'],
+                itemDetails: [
+                    { code: 'A', name: 'ショート', cakeId: 0 },
+                    { code: 'B', name: 'チョコ', cakeId: 1 },
+                    { code: 'C', name: 'チーズ', cakeId: 2 },
+                    { code: 'D', name: 'まっちゃ', cakeId: 3 }
+                ]
+            },
+            {
+                n: 4,
+                iconKind: 'cake',
+                panelTitle: '4種類のケーキ',
+                theme: '4種類のケーキ（A，B，C，D）から、ちがう2種類を選んで買います。',
+                unitLabel: '種類',
+                actionLabel: '2種類の選び方',
+                firstCount: 3,
+                sumExpr: '3 ＋ 2 ＋ 1',
+                total: 6,
+                items: ['A', 'B', 'C', 'D'],
+                itemDetails: [
+                    { code: 'A', name: 'ショート', cakeId: 0 },
+                    { code: 'B', name: 'チョコ', cakeId: 1 },
+                    { code: 'C', name: 'チーズ', cakeId: 2 },
+                    { code: 'D', name: 'タルト', cakeId: 4 }
+                ]
+            },
+            {
+                n: 5,
+                iconKind: 'cake',
+                panelTitle: '5種類のケーキ',
+                theme: '5種類のケーキ（A，B，C，D，E）から、ちがう2種類を選んで買います。',
+                unitLabel: '種類',
+                actionLabel: '2種類の選び方',
+                firstCount: 4,
+                sumExpr: '4 ＋ 3 ＋ 2 ＋ 1',
+                total: 10,
+                items: ['A', 'B', 'C', 'D', 'E'],
+                itemDetails: [
+                    { code: 'A', name: 'ショート', cakeId: 0 },
+                    { code: 'B', name: 'チョコ', cakeId: 1 },
+                    { code: 'C', name: 'チーズ', cakeId: 2 },
+                    { code: 'D', name: 'まっちゃ', cakeId: 3 },
+                    { code: 'E', name: 'タルト', cakeId: 4 }
+                ]
+            }
+        ];
+        const p1 = pick(q1Pool);
+        list.push({
+            type: 'comb_pair',
+            cat: '組のつくり方（2つ選ぶ）',
+            data: p1,
+            prompt: `${p1.theme}買い方は全部で何通りありますか。`,
+            steps: [
+                {
+                    kind: 'num',
+                    label: `Aを選んで買う組み合わせは、何通りありますか`,
+                    prefix: 'Aを選んで買う ＝',
+                    suffix: '通り',
+                    ans: String(p1.firstCount)
+                },
+                {
+                    kind: 'num',
+                    label: `買い方は全部で何通りありますか`,
+                    prefix: '全部で',
+                    suffix: '通り',
+                    ans: String(p1.total)
+                }
+            ],
+            explain: `Aと組む買い方が <strong>${p1.firstCount}通り</strong>、Bと組む買い方が <strong>${p1.firstCount - 1}通り</strong>…と、同じ組み合わせが重ならないように順にたしていくと、<code>${p1.sumExpr} ＝ <strong>${p1.total}通り</strong></code> になります。`
+        });
+
+        // Q2: 組のつくり方②（4種類から3種類選ぶ＝「選ばない1種類」に注目する、p.72）
+        const q2Pool = [
+            {
+                groupName: '4種類のアイスクリーム（バニラ，チョコ，いちご，まっちゃ）',
+                items: ['バニラ', 'チョコ', 'いちご', 'まっちゃ'],
+                targetRowIdx: 1,
+                rowLabel: '②',
+                missingName: 'いちご'
+            },
+            {
+                groupName: '4種類のサンドイッチ（たまご，ハム，ツナ，チーズ）',
+                items: ['たまご', 'ハム', 'ツナ', 'チーズ'],
+                targetRowIdx: 2,
+                rowLabel: '③',
+                missingName: 'ハム'
+            },
+            {
+                groupName: '4種類のおかし（クッキー，チョコ，グミ，ポテト）',
+                items: ['クッキー', 'チョコ', 'グミ', 'ポテト'],
+                targetRowIdx: 3,
+                rowLabel: '④',
+                missingName: 'クッキー'
+            }
+        ];
+        const p2 = pick(q2Pool);
+        const otherChoices2 = p2.items.filter(n => n !== p2.missingName).slice(0, 2);
+        list.push({
+            type: 'comb_complement',
+            cat: '組のつくり方（3つ選ぶ）',
+            data: p2,
+            prompt: `${p2.groupName}から、ちがう3種類を選びます。選び方は全部で何通りありますか。`,
+            steps: [
+                {
+                    kind: 'choice',
+                    label: `表の ${p2.rowLabel} の組で、選ばない1つ［ ア ］はどれですか`,
+                    choices: shuffle([p2.missingName, ...otherChoices2]),
+                    ans: p2.missingName
+                },
+                {
+                    kind: 'num',
+                    label: `3種類の選び方は、全部で何通りありますか`,
+                    prefix: '全部で',
+                    suffix: '通り',
+                    ans: '4'
+                }
+            ],
+            explain: `4種類から3種類を選ぶときは、「選ばない1種類（×）」がどれかを考えると簡単に見つかります。選ばないものが4通りあるので、選び方も全部で <strong>4通り</strong> になります。`
+        });
+
+        // Q3: 並べ方①（4つのものをすべて並べる順列：4×6＝24通り、p.73）
+        const q3Pool = [
+            {
+                context: 'A，B，C，D の4人がリレーの走る順番を決めます。',
+                firstLabel: '第1走者',
+                leadCount: 4,
+                perLead: 6,
+                total: 24,
+                items: ['A', 'B', 'C', 'D']
+            },
+            {
+                context: '1，2，3，4 の4枚のカードをすべて並べて、4けたの整数をつくります。',
+                firstLabel: '千の位',
+                leadCount: 4,
+                perLead: 6,
+                total: 24,
+                items: ['1', '2', '3', '4']
+            }
+        ];
+        const p3 = pick(q3Pool);
+        const a0 = p3.items[0];
+        const a1 = p3.items[1];
+        const a2 = p3.items[2];
+        const a3 = p3.items[3];
+        list.push({
+            type: 'perm_all4',
+            cat: '並べ方と樹形図（4つ並べる）',
+            data: { ...p3, a0, a1, a2, a3 },
+            prompt: `${p3.context}並べ方は全部で何通りありますか。`,
+            steps: [
+                {
+                    kind: 'num',
+                    label: `1番目が「${a0}」のとき、並べ方は何通りありますか`,
+                    prefix: `1番目が「${a0}」のとき ＝`,
+                    suffix: '通り',
+                    ans: '6'
+                },
+                {
+                    kind: 'num',
+                    label: `並べ方は全部で何通りありますか`,
+                    prefix: '全部で',
+                    suffix: '通り',
+                    ans: '24'
+                }
+            ],
+            explain: `1番目が「${a0}」のとき <strong>6通り</strong> あり、1番目の選び方が ${a0}・${a1}・${a2}・${a3} の4通りあるので、<code>6 × 4 ＝ <strong>24通り</strong></code> です。`
+        });
+
+        // Q4: 並べ方②（4枚から2枚選んで並べる or 0を含むカードで2けたの整数をつくる、p.74）
+        const q4Mode = pick(['no_zero', 'with_zero']);
+        if (q4Mode === 'no_zero') {
+            const cards = pick([
+                ['1', '2', '3', '4'],
+                ['2', '3', '4', '5'],
+                ['1', '3', '5', '7']
+            ]);
+            list.push({
+                type: 'perm_2digit',
+                cat: 'カードで2けたの整数をつくる',
+                data: { mode: 'no_zero', cards, tensChoices: 4, onesPerTen: 3, total: 12 },
+                prompt: `［${cards.join('］，［')}］の4枚のカードから 2枚選んで並べ、2けたの整数をつくります。全部で何個の整数ができますか。`,
+                steps: [
+                    {
+                        kind: 'num',
+                        label: `十の位に使えるカードは何通りありますか`,
+                        prefix: '十の位の選び方 ＝',
+                        suffix: '通り',
+                        ans: '4'
+                    },
+                    {
+                        kind: 'num',
+                        label: `2けたの整数は、全部で何個できますか`,
+                        prefix: '全部で',
+                        suffix: '個',
+                        ans: '12'
+                    }
+                ],
+                explain: `十の位の選び方が <strong>4通り</strong>、それぞれに対して一の位が <strong>3通り</strong> ずつあるので、<code>4 × 3 ＝ <strong>12個</strong></code> できます。`
+            });
+        } else {
+            const cards = pick([
+                ['0', '1', '2', '3'],
+                ['0', '2', '4', '6'],
+                ['0', '1', '3', '5']
+            ]);
+            list.push({
+                type: 'perm_2digit',
+                cat: '0をふくむ2けたの整数',
+                data: { mode: 'with_zero', cards, tensChoices: 3, onesPerTen: 3, total: 9 },
+                prompt: `［${cards.join('］，［')}］の4枚のカードから 2枚選んで並べ、2けたの整数をつくります。全部で何個の整数ができますか。`,
+                steps: [
+                    {
+                        kind: 'num',
+                        label: `十の位に「0」は置けないので、十の位に使えるカードは何通りですか`,
+                        prefix: '十の位の選び方 ＝',
+                        suffix: '通り',
+                        ans: '3'
+                    },
+                    {
+                        kind: 'num',
+                        label: `2けたの整数は、全部で何個できますか`,
+                        prefix: '全部で',
+                        suffix: '個',
+                        ans: '9'
+                    }
+                ],
+                explain: `十の位には 0 以外の <strong>3通り</strong> が使え、一の位には 0 をふくむのこりの <strong>3通り</strong> が使えるので、<code>3 × 3 ＝ <strong>9個</strong></code> できます。`
+            });
+        }
+
+        return list;
+    }
+
+    function renderCakeSvg(cakeId, cx, cy, scale = 1) {
+        let inner = '';
+        if (cakeId === 0) {
+            // ショートケーキ（白スポンジ・ピンクいちご層・赤い苺）
+            inner = `
+                <ellipse cx="0" cy="10" rx="13.5" ry="3.2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <polygon points="-10,9 10,9 10,-1 -10,3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
+                <line x1="-9.2" y1="5.5" x2="9.2" y2="3.5" stroke="#FB7185" stroke-width="2.2"/>
+                <polygon points="-10,3 10,-1 1,-7.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+                <circle cx="0" cy="-6" r="3.4" fill="#EF4444"/>
+                <polygon points="-2.2,-9.5 2.2,-9.5 0,-7.5" fill="#16A34A"/>
+            `;
+        } else if (cakeId === 1) {
+            // チョコケーキ（茶スポンジ・チョコガナッシュ・クリーム）
+            inner = `
+                <ellipse cx="0" cy="10" rx="13.5" ry="3.2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <rect x="-9.5" y="-2" width="19" height="11" rx="2" fill="#78350F" stroke="#451A03" stroke-width="1.2"/>
+                <line x1="-8.5" y1="3.8" x2="8.5" y2="3.8" stroke="#D97706" stroke-width="2"/>
+                <rect x="-10" y="-4.8" width="20" height="4.2" rx="1.8" fill="#451A03"/>
+                <circle cx="0" cy="-6.8" r="2.7" fill="#FEF3C7" stroke="#D97706" stroke-width="0.9"/>
+                <rect x="-1.5" y="-10.5" width="3" height="2.4" fill="#F59E0B"/>
+            `;
+        } else if (cakeId === 2) {
+            // ベイクドチーズケーキ（クッキー生地の底・なめらかなクリームチーズ層・こんがり焼き目の上面＋クリーム＆ブルーベリー）
+            inner = `
+                <ellipse cx="0" cy="10" rx="13.5" ry="3.2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <polygon points="-10,9 10,9 10,6.5 -10,7.8" fill="#92400E"/>
+                <polygon points="-10,7.8 10,6.5 10,-1.5 -10,2.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.1"/>
+                <polygon points="-10,2.5 10,-1.5 1,-8" fill="#D97706" stroke="#92400E" stroke-width="1.1"/>
+                <circle cx="0.5" cy="-4.5" r="2.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+                <circle cx="-0.8" cy="-6.5" r="1.5" fill="#2563EB"/>
+                <circle cx="1.8" cy="-6.3" r="1.4" fill="#1E40AF"/>
+            `;
+        } else if (cakeId === 3) {
+            // まっちゃケーキ（緑スポンジ・白クリーム・小豆）
+            inner = `
+                <ellipse cx="0" cy="10" rx="13.5" ry="3.2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <rect x="-9.5" y="-2" width="19" height="11" rx="2" fill="#86EFAC" stroke="#15803D" stroke-width="1.2"/>
+                <line x1="-8.5" y1="3.8" x2="8.5" y2="3.8" stroke="#16A34A" stroke-width="2"/>
+                <rect x="-10" y="-4.5" width="20" height="3.6" rx="1.6" fill="#15803D"/>
+                <circle cx="-2.2" cy="-6.5" r="2.7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.9"/>
+                <circle cx="2.4" cy="-6" r="2.2" fill="#991B1B"/>
+            `;
+        } else {
+            // フルーツタルト（タルト台・カスタード・3色ベリー）
+            inner = `
+                <ellipse cx="0" cy="10" rx="13.5" ry="3.2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+                <polygon points="-10.5,3.5 10.5,3.5 8.5,9 -8.5,9" fill="#F59E0B" stroke="#B45309" stroke-width="1.2"/>
+                <path d="M-8.5,3.5 Q0,-6.5 8.5,3.5 Z" fill="#FEF08A" stroke="#D97706" stroke-width="1.1"/>
+                <circle cx="-3" cy="-0.2" r="2.4" fill="#EF4444"/>
+                <circle cx="3" cy="-0.2" r="2.4" fill="#8B5CF6"/>
+                <circle cx="0" cy="-3.4" r="2.4" fill="#22C55E"/>
+            `;
+        }
+        return `<g transform="translate(${cx},${cy}) scale(${scale})">${inner}</g>`;
+    }
+
+    function renderSvg(q) {
+        const stage = document.getElementById('svg-stage');
+        const c1Ok = correctFlags[0];
+        const c2Ok = correctFlags[1];
+        const c3Ok = correctFlags[2];
+
+        if (q.type === 'comb_pair') {
+            const d = q.data;
+            const n = d.n;
+            const items = d.items;
+            const details = d.itemDetails || items.map((c, i) => ({ code: c, name: `ケーキ${c}`, cakeId: i }));
+
+            // 左パネル（ケーキ一覧ショーケース）
+            let showcaseSvg = `
+                <rect x="14" y="40" width="142" height="232" rx="11" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+                <rect x="14" y="40" width="142" height="28" rx="11" fill="#F59E0B"/>
+                <text x="85" y="59" text-anchor="middle" font-size="12.5" font-weight="900" fill="#FFFFFF">🍰 ${d.panelTitle || `${n}種類のケーキ`}</text>
+            `;
+            const cardH = n === 4 ? 44 : 35;
+            const cardGap = n === 4 ? 5 : 4;
+            details.forEach((it, idx) => {
+                const cyCard = 74 + idx * (cardH + cardGap);
+                const iconScale = n === 4 ? 1.05 : 0.9;
+                showcaseSvg += `
+                    <rect x="21" y="${cyCard}" width="128" height="${cardH}" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.6"/>
+                    ${renderCakeSvg(it.cakeId, 43, cyCard + cardH / 2 + 1, iconScale)}
+                    <text x="64" y="${cyCard + cardH / 2 + 5}" text-anchor="start" font-size="13" font-weight="900" fill="#0F172A">${it.code}：${it.name}</text>
+                `;
+            });
+
+            // 右側：組み合わせの表
+            const cellW = n === 4 ? 56 : 46;
+            const cellH = n === 4 ? 46 : 38;
+            const tableW = (n + 1) * cellW;
+            const startX = 168;
+            const startY = 40;
+
+            let cellsSvg = '';
+            // 左上コーナーセル
+            cellsSvg += `<rect x="${startX}" y="${startY}" width="${cellW}" height="${cellH}" fill="#E2E8F0" stroke="#64748B" stroke-width="1.8"/>`;
+            for (let i = 0; i < n; i++) {
+                const hx = startX + (i + 1) * cellW;
+                const hy = startY + (i + 1) * cellH;
+                const cId = details[i] ? details[i].cakeId : i;
+                cellsSvg += `
+                    <rect x="${hx}" y="${startY}" width="${cellW}" height="${cellH}" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8"/>
+                    ${renderCakeSvg(cId, hx + cellW / 2 - 10, startY + cellH / 2 + 1, n === 4 ? 0.68 : 0.56)}
+                    <text x="${hx + cellW / 2 + 11}" y="${startY + cellH / 2 + 6}" text-anchor="middle" font-size="${n === 4 ? 15 : 13.5}" font-weight="900" fill="#0369A1">${items[i]}</text>
+
+                    <rect x="${startX}" y="${hy}" width="${cellW}" height="${cellH}" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8"/>
+                    ${renderCakeSvg(cId, startX + cellW / 2 - 10, hy + cellH / 2 + 1, n === 4 ? 0.68 : 0.56)}
+                    <text x="${startX + cellW / 2 + 11}" y="${hy + cellH / 2 + 6}" text-anchor="middle" font-size="${n === 4 ? 15 : 13.5}" font-weight="900" fill="#0369A1">${items[i]}</text>
+                `;
+            }
+
+            // 中身のセル
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const cx = startX + (c + 1) * cellW;
+                    const cy = startY + (r + 1) * cellH;
+                    if (r === c) {
+                        cellsSvg += `
+                            <rect x="${cx}" y="${cy}" width="${cellW}" height="${cellH}" fill="#CBD5E1" stroke="#64748B" stroke-width="1.8"/>
+                            <line x1="${cx}" y1="${cy}" x2="${cx + cellW}" y2="${cy + cellH}" stroke="#64748B" stroke-width="1.8"/>
+                        `;
+                    } else if (r < c) {
+                        const isFirstRow = r === 0;
+                        const fillCol = c2Ok ? '#DCFCE7' : (isFirstRow && c1Ok ? '#FEF3C7' : '#FFFFFF');
+                        const strokeCol = c2Ok ? '#16A34A' : '#0284C7';
+                        cellsSvg += `
+                            <rect x="${cx}" y="${cy}" width="${cellW}" height="${cellH}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.8"/>
+                            <circle cx="${cx + cellW / 2}" cy="${cy + cellH / 2}" r="${n === 4 ? 10.5 : 9}" fill="none" stroke="${c2Ok ? '#15803D' : '#0284C7'}" stroke-width="2.6"/>
+                        `;
+                    } else {
+                        // 左下半分（重なる組）
+                        cellsSvg += `
+                            <rect x="${cx}" y="${cy}" width="${cellW}" height="${cellH}" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+                            <text x="${cx + cellW / 2}" y="${cy + cellH / 2 + 5}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#94A3B8">△</text>
+                        `;
+                    }
+                }
+            }
+
+            // 各行の右側に〇の個数を表示
+            let rowCountsSvg = '';
+            for (let r = 0; r < n - 1; r++) {
+                const cy = startY + (r + 1) * cellH + cellH / 2 + 5;
+                const countVal = n - 1 - r;
+                const showVal = (r === 0 && c1Ok) || c2Ok;
+                rowCountsSvg += `
+                    <text x="${startX + tableW + 10}" y="${cy}" text-anchor="start" font-size="13.5" font-weight="900" fill="${showVal ? '#15803D' : '#0369A1'}">
+                        ➔ ${showVal ? `${countVal}通り` : (r === 0 ? '？通り' : `${countVal}通り`)}
+                    </text>
+                `;
+            }
+
+            stage.innerHTML = `
+            <svg viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg">
+                <text x="270" y="24" text-anchor="middle" font-size="14.5" font-weight="900" fill="#0369A1">【表をかいて、重なり（△）を除いた「〇」の数を数えよう】</text>
+                ${showcaseSvg}
+                ${cellsSvg}
+                ${rowCountsSvg}
+                <rect x="14" y="286" width="512" height="42" rx="10" fill="${c2Ok ? '#DCFCE7' : '#FEF3C7'}" stroke="${c2Ok ? '#16A34A' : '#F59E0B'}" stroke-width="2"/>
+                <text x="270" y="312" text-anchor="middle" font-size="13.5" font-weight="900" fill="${c2Ok ? '#15803D' : '#92400E'}">
+                    ${c2Ok ? `⭕ ${d.sumExpr} ＝ 全部で ${d.total}通り！` : `💡 1行目から順に 〇 の数をたすと、落ちや重なりなく数えられるよ！`}
+                </text>
+            </svg>`;
+            return;
+        }
+
+        if (q.type === 'comb_complement') {
+            const d = q.data;
+            const rows = [
+                { label: '①', chosen: ['O', 'O', 'O', 'X'], missing: d.items[3] },
+                { label: '②', chosen: ['O', 'O', 'X', 'O'], missing: d.items[2] },
+                { label: '③', chosen: ['O', 'X', 'O', 'O'], missing: d.items[1] },
+                { label: '④', chosen: ['X', 'O', 'O', 'O'], missing: d.items[0] }
+            ];
+            const colCenters = [126, 198, 270, 342];
+
+            let headerCols = '';
+            d.items.forEach((name, c) => {
+                const cx = colCenters[c];
+                headerCols += `<text x="${cx}" y="69" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0369A1">${name}</text>`;
+            });
+
+            let rowsSvg = '';
+            rows.forEach((r, idx) => {
+                const ry = 92 + idx * 42;
+                const isTarget = idx === d.targetRowIdx;
+                const rowBg = isTarget && !c1Ok ? '#FEF3C7' : (c2Ok ? '#F0FDF4' : '#FFFFFF');
+                const rowStroke = isTarget && !c1Ok ? '#F59E0B' : (c2Ok ? '#86EFAC' : '#CBD5E1');
+
+                rowsSvg += `
+                    <rect x="34" y="${ry}" width="472" height="36" rx="7" fill="${rowBg}" stroke="${rowStroke}" stroke-width="1.8"/>
+                    <text x="66" y="${ry + 24}" text-anchor="middle" font-size="15" font-weight="900" fill="#0369A1">${r.label}</text>
+                `;
+
+                for (let c = 0; c < 4; c++) {
+                    const cx = colCenters[c];
+                    const mark = r.chosen[c];
+                    if (mark === 'O') {
+                        rowsSvg += `<text x="${cx}" y="${ry + 24}" text-anchor="middle" font-size="16.5" font-weight="900" fill="#0284C7">〇</text>`;
+                    } else {
+                        rowsSvg += `
+                            <circle cx="${cx}" cy="${ry + 18}" r="12" fill="#FEE2E2"/>
+                            <text x="${cx}" y="${ry + 24}" text-anchor="middle" font-size="16.5" font-weight="900" fill="#DC2626">×</text>
+                        `;
+                    }
+                }
+
+                // 右端：選ばない1つ
+                if (isTarget && !c1Ok) {
+                    rowsSvg += `
+                        <rect x="394" y="${ry + 5}" width="92" height="26" rx="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.8"/>
+                        <text x="440" y="${ry + 23}" text-anchor="middle" font-size="14" font-weight="900" fill="#B45309">［ ア ］</text>
+                    `;
+                } else {
+                    rowsSvg += `<text x="440" y="${ry + 24}" text-anchor="middle" font-size="14.5" font-weight="900" fill="#DC2626">${r.missing}</text>`;
+                }
+            });
+
+            stage.innerHTML = `
+            <svg viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg">
+                <text x="270" y="24" text-anchor="middle" font-size="14.5" font-weight="900" fill="#0369A1">【選ぶ3つに「〇」、選ばない1つに「×」をつけた表】</text>
+
+                <!-- カラム見出し -->
+                <rect x="34" y="44" width="472" height="40" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+                <text x="66" y="69" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0369A1">組</text>
+                ${headerCols}
+                <line x1="378" y1="44" x2="378" y2="254" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="440" y="69" text-anchor="middle" font-size="13" font-weight="900" fill="#DC2626">選ばない1つ</text>
+
+                ${rowsSvg}
+
+                <rect x="34" y="274" width="472" height="46" rx="10" fill="${c2Ok ? '#DCFCE7' : '#F0F9FF'}" stroke="${c2Ok ? '#16A34A' : '#38BDF8'}" stroke-width="2"/>
+                <text x="270" y="302" text-anchor="middle" font-size="13.5" font-weight="900" fill="${c2Ok ? '#15803D' : '#0369A1'}">
+                    ${c2Ok ? '⭕ 選ばない1つが 4通りあるので、選び方も 4通り！' : '💡 3つ選ぶことは、「選ばない1つ（×）」を決めることと同じだね！'}
+                </text>
+            </svg>`;
+            return;
+        }
+
+        if (q.type === 'perm_all4') {
+            const d = q.data;
+            const { a0, a1, a2, a3 } = d;
+            // 1番目が a0 の樹形図（6通り）
+            const secondNodes = [
+                { val: a1, cy: 72, leaves: [{ v3: a2, v4: a3, y: 54 }, { v3: a3, v4: a2, y: 90 }] },
+                { val: a2, cy: 154, leaves: [{ v3: a1, v4: a3, y: 136 }, { v3: a3, v4: a1, y: 172 }] },
+                { val: a3, cy: 236, leaves: [{ v3: a1, v4: a2, y: 218 }, { v3: a2, v4: a1, y: 254 }] }
+            ];
+
+            let treeSvg = '';
+            treeSvg += `
+                <rect x="34" y="134" width="48" height="40" rx="8" fill="#0284C7"/>
+                <text x="58" y="160" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF">${a0}</text>
+            `;
+
+            secondNodes.forEach(sn => {
+                treeSvg += `
+                    <line x1="82" y1="154" x2="132" y2="${sn.cy}" stroke="#0284C7" stroke-width="2.4"/>
+                    <rect x="132" y="${sn.cy - 16}" width="40" height="32" rx="7" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+                    <text x="152" y="${sn.cy + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="#0369A1">${sn.val}</text>
+                `;
+
+                sn.leaves.forEach(lf => {
+                    treeSvg += `
+                        <line x1="172" y1="${sn.cy}" x2="216" y2="${lf.y}" stroke="#64748B" stroke-width="2"/>
+                        <rect x="216" y="${lf.y - 14}" width="36" height="28" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8"/>
+                        <text x="234" y="${lf.y + 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#0F172A">${lf.v3}</text>
+                        <line x1="252" y1="${lf.y}" x2="282" y2="${lf.y}" stroke="#64748B" stroke-width="2"/>
+                        <rect x="282" y="${lf.y - 14}" width="36" height="28" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8"/>
+                        <text x="300" y="${lf.y + 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#0F172A">${lf.v4}</text>
+                    `;
+                });
+            });
+
+            stage.innerHTML = `
+            <svg viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg">
+                <text x="58" y="24" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">1番目</text>
+                <text x="152" y="24" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">2番目</text>
+                <text x="234" y="24" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">3番目</text>
+                <text x="300" y="24" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0369A1">4番目</text>
+
+                ${treeSvg}
+
+                <!-- 右側：全体のまとめカード -->
+                <rect x="352" y="42" width="166" height="224" rx="12" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2"/>
+                <text x="435" y="68" text-anchor="middle" font-size="13" font-weight="900" fill="#0369A1">1番目ごとの数</text>
+
+                <rect x="368" y="82" width="134" height="32" rx="7" fill="${c1Ok ? '#DCFCE7' : '#FFFFFF'}" stroke="${c1Ok ? '#16A34A' : '#0284C7'}" stroke-width="1.8"/>
+                <text x="435" y="103" text-anchor="middle" font-size="13.5" font-weight="900" fill="${c1Ok ? '#15803D' : '#0369A1'}">${a0} のとき：${c1Ok ? '6' : '？'}通り</text>
+
+                <text x="435" y="136" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">${a1} のとき：${c1Ok ? '6' : '？'}通り</text>
+                <text x="435" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">${a2} のとき：${c1Ok ? '6' : '？'}通り</text>
+                <text x="435" y="188" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">${a3} のとき：${c1Ok ? '6' : '？'}通り</text>
+
+                <line x1="368" y1="204" x2="502" y2="204" stroke="#7DD3FC" stroke-width="2"/>
+                <text x="435" y="230" text-anchor="middle" font-size="13" font-weight="900" fill="#0369A1">全部の並べ方</text>
+                <text x="435" y="252" text-anchor="middle" font-size="15.5" font-weight="900" fill="${c2Ok ? '#15803D' : '#D97706'}">${c2Ok ? '6 × 4 ＝ 24通り' : '全部で ？通り'}</text>
+
+                <rect x="28" y="286" width="484" height="42" rx="10" fill="${c2Ok ? '#DCFCE7' : '#FEF3C7'}" stroke="${c2Ok ? '#16A34A' : '#F59E0B'}" stroke-width="2"/>
+                <text x="270" y="312" text-anchor="middle" font-size="13.5" font-weight="900" fill="${c2Ok ? '#15803D' : '#92400E'}">
+                    ${c2Ok ? `⭕ 1番目が「${a0}」の樹形図が 6通りなので、4つ分で 6 × 4 ＝ 24通り！` : `💡 1番目が「${a0}」のときの樹形図から、全体の並べ方を求めよう！`}
+                </text>
+            </svg>`;
+            return;
+        }
+
+        if (q.type === 'perm_2digit') {
+            const d = q.data;
+            const cards = d.cards;
+            const validTens = d.mode === 'with_zero' ? cards.slice(1) : cards;
+
+            let treesSvg = '';
+            validTens.forEach((tCard, idx) => {
+                const baseX = d.mode === 'with_zero' ? (56 + idx * 154) : (32 + idx * 122);
+                const remCards = cards.filter(c => c !== tCard);
+
+                // 十の位ボックス
+                treesSvg += `
+                    <rect x="${baseX}" y="128" width="38" height="36" rx="7" fill="#0284C7"/>
+                    <text x="${baseX + 19}" y="152" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">${c1Ok || idx === 0 ? tCard : '？'}</text>
+                `;
+
+                // 一の位の枝3本 (y = 88, 146, 204)
+                remCards.forEach((oCard, oIdx) => {
+                    const oy = 90 + oIdx * 56;
+                    treesSvg += `
+                        <line x1="${baseX + 38}" y1="146" x2="${baseX + 64}" y2="${oy}" stroke="#0284C7" stroke-width="2.2"/>
+                        <rect x="${baseX + 64}" y="${oy - 15}" width="36" height="30" rx="6" fill="${c2Ok ? '#E0F2FE' : '#FFFFFF'}" stroke="#0284C7" stroke-width="1.8"/>
+                        <text x="${baseX + 82}" y="${oy + 6}" text-anchor="middle" font-size="15.5" font-weight="900" fill="#0369A1">${c1Ok || idx === 0 ? oCard : '？'}</text>
+                    `;
+                });
+
+                treesSvg += `
+                    <text x="${baseX + 52}" y="252" text-anchor="middle" font-size="13" font-weight="900" fill="#0369A1">
+                        3通り
+                    </text>
+                `;
+            });
+
+            stage.innerHTML = `
+            <svg viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg">
+                <text x="270" y="24" text-anchor="middle" font-size="14.5" font-weight="900" fill="#0369A1">
+                    ${d.mode === 'with_zero' ? '【注意：十の位に「0」は置けない！一の位には「0」も使えるよ】' : '【十の位ごとに樹形図をかいて、2けたの整数が何個できるか調べよう】'}
+                </text>
+                <text x="270" y="54" text-anchor="middle" font-size="12.5" font-weight="800" fill="#475569">（左側が「十の位」、右側の枝が「一の位」）</text>
+
+                ${treesSvg}
+
+                <rect x="28" y="276" width="484" height="48" rx="10" fill="${c2Ok ? '#DCFCE7' : '#FEF3C7'}" stroke="${c2Ok ? '#16A34A' : '#F59E0B'}" stroke-width="2"/>
+                <text x="270" y="306" text-anchor="middle" font-size="14" font-weight="900" fill="${c2Ok ? '#15803D' : '#92400E'}">
+                    ${c2Ok ? `⭕ ${d.tensChoices} × ${d.onesPerTen} ＝ 全部で ${d.total}個の整数ができる！` : '💡 樹形図から、2けたの整数が全部で何個できるか考えよう！'}
+                </text>
+            </svg>`;
+            return;
+        }
+    }
+
+    function renderProgressDots() {
+        const wrap = document.getElementById('progress-dots');
+        wrap.innerHTML = '';
+        for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+            const d = document.createElement('div');
+            d.className = 'p-dot' + (i < currentIdx ? ' done' : (i === currentIdx ? ' active' : ''));
+            wrap.appendChild(d);
+        }
+    }
+
+    function loadQuestion(idx) {
+        currentIdx = idx;
+        isAnswered = false;
+        const q = questions[idx];
+        stepDefs = q.steps;
+
+        slotDefs = [];
+        stepDefs.forEach((def, cardIdx) => {
+            if (def.kind === 'sentence') {
+                def.segments.forEach(seg => {
+                    if (typeof seg === 'object' && seg !== null) {
+                        slotDefs.push({
+                            slotIdx: slotDefs.length,
+                            cardIdx,
+                            kind: 'num',
+                            ans: seg.ans,
+                            placeholder: seg.placeholder || '?'
+                        });
+                    }
+                });
+            } else {
+                slotDefs.push({
+                    slotIdx: slotDefs.length,
+                    cardIdx,
+                    kind: def.kind,
+                    choices: def.choices,
+                    ans: def.ans,
+                    placeholder: def.placeholder || '?'
+                });
+            }
+        });
+
+        stepValues = slotDefs.map(() => '');
+        wrongFlags = slotDefs.map(() => false);
+        correctFlags = slotDefs.map(() => false);
+        activeSlotIdx = 0;
+
+        document.getElementById('q-num-badge').textContent = `第${idx + 1}問 / ${TOTAL_QUESTIONS}`;
+        document.getElementById('q-cat-badge').textContent = q.cat;
+        document.getElementById('q-prompt-text').innerHTML = q.prompt;
+
+        const fb = document.getElementById('feedback-box');
+        fb.className = 'feedback-box';
+        fb.innerHTML = '';
+
+        document.getElementById('btn-check').style.display = 'inline-block';
+        document.getElementById('btn-next').className = 'next-btn';
+
+        renderProgressDots();
+        renderSvg(q);
+        renderSteps();
+        focusActiveInput();
+    }
+
+    function updateDynamicParts() {
+        stepDefs.forEach((def, i) => {
+            if (def.dynamicPrefix) {
+                const el = document.getElementById(`dyn-prefix-${i}`);
+                if (el) el.innerHTML = def.dynamicPrefix(stepValues);
+            }
+        });
+    }
+
+    function createSlotInput(slotIdx, cIdx, isInline = false) {
+        const sDef = slotDefs[slotIdx];
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = 'numeric';
+        inp.dataset.slotIdx = String(slotIdx);
+        inp.className = 'num-slot' + (isInline ? ' inline-slot' : '');
+        if (isAnswered || correctFlags[slotIdx]) {
+            inp.classList.add('correct');
+            inp.readOnly = true;
+        } else {
+            if (wrongFlags[slotIdx]) inp.classList.add('wrong');
+            if (activeSlotIdx === slotIdx) inp.classList.add('active-input');
+        }
+        inp.value = stepValues[slotIdx];
+        inp.placeholder = sDef.placeholder || '?';
+
+        inp.addEventListener('focus', () => {
+            if (isAnswered || correctFlags[slotIdx]) return;
+            if (activeSlotIdx !== slotIdx) {
+                activeSlotIdx = slotIdx;
+                for (let k = 0; k < stepDefs.length; k++) {
+                    const cSlots = slotDefs.filter(s => s.cardIdx === k);
+                    const cDone = isAnswered || cSlots.every(s => correctFlags[s.slotIdx]);
+                    document.getElementById(`step-card-${k}`).classList.toggle('active-step', !cDone && k === cIdx);
+                }
+                document.querySelectorAll('.num-slot').forEach(el => el.classList.remove('active-input'));
+                inp.classList.add('active-input');
+            }
+        });
+
+        inp.addEventListener('click', () => {
+            if (isAnswered || correctFlags[slotIdx]) return;
+            try { inp.select(); } catch (e) {}
+        });
+
+        inp.addEventListener('keydown', (e) => {
+            if (isAnswered || correctFlags[slotIdx]) return;
+            if (e.key === '-' || e.key === '/') {
+                e.preventDefault();
+                e.stopPropagation();
+                moveSlot(-1);
+                return;
+            }
+            if (e.key === '+' || e.key === '*') {
+                e.preventDefault();
+                e.stopPropagation();
+                moveSlot(1);
+                return;
+            }
+            if (e.key === 'ArrowLeft') {
+                const allSel = inp.value.length > 0 && inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+                if (inp.value === '' || inp.selectionStart === 0 || allSel) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moveSlot(-1);
+                    return;
+                }
+            }
+            if (e.key === 'ArrowRight') {
+                const allSel = inp.value.length > 0 && inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+                if (inp.value === '' || inp.selectionEnd === inp.value.length || allSel) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moveSlot(1);
+                    return;
+                }
+            }
+            if ((e.key === 'Backspace' || e.key === 'Delete') && inp.value === '' && !wrongFlags[slotIdx]) {
+                e.preventDefault();
+                e.stopPropagation();
+                moveSlot(-1);
+                return;
+            }
+            if (wrongFlags[slotIdx] && ((e.key >= '0' && e.key <= '9') || e.key === '.')) {
+                e.preventDefault();
+                wrongFlags[slotIdx] = false;
+                inp.classList.remove('wrong');
+                const cSlots = slotDefs.filter(s => s.cardIdx === cIdx);
+                if (!cSlots.some(s => wrongFlags[s.slotIdx])) {
+                    document.getElementById(`step-card-${cIdx}`).classList.remove('wrong-step');
+                }
+                const nextVal = e.key === '.' ? '0.' : e.key;
+                inp.value = nextVal;
+                stepValues[slotIdx] = nextVal;
+                updateDynamicParts();
+                renderSvg(questions[currentIdx]);
+            } else if (wrongFlags[slotIdx] && (e.key === 'Backspace' || e.key === 'Delete')) {
+                e.preventDefault();
+                wrongFlags[slotIdx] = false;
+                inp.classList.remove('wrong');
+                const cSlots = slotDefs.filter(s => s.cardIdx === cIdx);
+                if (!cSlots.some(s => wrongFlags[s.slotIdx])) {
+                    document.getElementById(`step-card-${cIdx}`).classList.remove('wrong-step');
+                }
+                inp.value = '';
+                stepValues[slotIdx] = '';
+                updateDynamicParts();
+                renderSvg(questions[currentIdx]);
+            }
+        });
+
+        inp.addEventListener('input', () => {
+            if (isAnswered || correctFlags[slotIdx]) return;
+            const v = normalizeNum(inp.value);
+            inp.value = v;
+            stepValues[slotIdx] = v;
+            if (wrongFlags[slotIdx]) {
+                wrongFlags[slotIdx] = false;
+                inp.classList.remove('wrong');
+                const cSlots = slotDefs.filter(s => s.cardIdx === cIdx);
+                if (!cSlots.some(s => wrongFlags[s.slotIdx])) {
+                    document.getElementById(`step-card-${cIdx}`).classList.remove('wrong-step');
+                }
+            }
+            updateDynamicParts();
+            renderSvg(questions[currentIdx]);
+        });
+
+        return inp;
+    }
+
+    function renderSteps() {
+        let slotCursor = 0;
+        for (let i = 0; i < 3; i++) {
+            const card = document.getElementById(`step-card-${i}`);
+            const labelEl = document.getElementById(`step-label-${i}`);
+            const bodyEl = document.getElementById(`step-body-${i}`);
+            const def = stepDefs[i];
+
+            if (!def) {
+                card.style.display = 'none';
+                continue;
+            }
+            card.style.display = '';
+
+            const cardSlots = slotDefs.filter(s => s.cardIdx === i);
+            const isCardCorrect = isAnswered || cardSlots.every(s => correctFlags[s.slotIdx]);
+            const isCardWrong = !isCardCorrect && cardSlots.some(s => wrongFlags[s.slotIdx]);
+            const isCardActive = !isCardCorrect && cardSlots.some(s => s.slotIdx === activeSlotIdx);
+
+            labelEl.innerHTML = def.label;
+            card.className = 'step-card';
+            if (isCardCorrect) {
+                card.classList.add('correct-step');
+            } else if (isCardWrong) {
+                card.classList.add('wrong-step');
+            }
+            if (isCardActive) {
+                card.classList.add('active-step');
+            }
+
+            bodyEl.innerHTML = '';
+            bodyEl.className = def.kind === 'sentence' ? 'sentence-body' : 'equation-row';
+
+            if (def.kind === 'sentence') {
+                def.segments.forEach(seg => {
+                    if (typeof seg === 'string') {
+                        const sp = document.createElement('span');
+                        sp.innerHTML = seg;
+                        bodyEl.appendChild(sp);
+                    } else {
+                        const sIdx = slotCursor++;
+                        const inp = createSlotInput(sIdx, i, true);
+                        bodyEl.appendChild(inp);
+                    }
+                });
+            } else if (def.kind === 'choice') {
+                const sIdx = slotCursor++;
+                def.choices.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'choice-pill';
+                    const isSel = stepValues[sIdx] === c;
+                    if (isSel) {
+                        btn.classList.add('selected');
+                        if (isAnswered || correctFlags[sIdx]) btn.classList.add('correct');
+                        else if (wrongFlags[sIdx]) btn.classList.add('wrong');
+                    }
+                    if (isAnswered || correctFlags[sIdx]) {
+                        btn.disabled = true;
+                    }
+                    btn.innerHTML = c;
+                    btn.addEventListener('click', () => {
+                        if (isAnswered || correctFlags[sIdx]) return;
+                        stepValues[sIdx] = c;
+                        wrongFlags[sIdx] = false;
+                        let moved = false;
+                        for (let j = sIdx + 1; j < slotDefs.length; j++) {
+                            if (!correctFlags[j] && (stepValues[j] === '' || wrongFlags[j])) {
+                                activeSlotIdx = j;
+                                moved = true;
+                                break;
+                            }
+                        }
+                        if (!moved) {
+                            for (let j = 0; j < slotDefs.length; j++) {
+                                if (!correctFlags[j] && (stepValues[j] === '' || wrongFlags[j])) {
+                                    activeSlotIdx = j;
+                                    moved = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!moved) activeSlotIdx = sIdx;
+                        renderSteps();
+                        renderSvg(questions[currentIdx]);
+                        focusActiveInput(true);
+                    });
+                    bodyEl.appendChild(btn);
+                });
+            } else {
+                const sIdx = slotCursor++;
+                if (def.prefix || def.dynamicPrefix) {
+                    const pre = document.createElement('span');
+                    pre.id = `dyn-prefix-${i}`;
+                    pre.innerHTML = def.dynamicPrefix ? def.dynamicPrefix(stepValues) : def.prefix;
+                    bodyEl.appendChild(pre);
+                }
+                const inp = createSlotInput(sIdx, i, false);
+                bodyEl.appendChild(inp);
+                if (def.suffix) {
+                    const suf = document.createElement('span');
+                    suf.innerHTML = def.suffix;
+                    bodyEl.appendChild(suf);
+                }
+            }
+        }
+    }
+
+    function moveSlot(dir) {
+        if (isAnswered) return;
+        const nSlots = slotDefs.length;
+        if (nSlots === 0) return;
+        for (let step = 1; step <= nSlots; step++) {
+            const cand = (activeSlotIdx + dir * step + nSlots * 2) % nSlots;
+            if (!correctFlags[cand]) {
+                activeSlotIdx = cand;
+                break;
+            }
+        }
+        renderSteps();
+        focusActiveInput(true);
+    }
+
+    function focusActiveInput(selectAll = false) {
+        if (isAnswered) return;
+        const sDef = slotDefs[activeSlotIdx];
+        if (sDef && sDef.kind === 'choice') {
+            const activeEl = document.activeElement;
+            if (activeEl && activeEl.classList && activeEl.classList.contains('num-slot')) {
+                activeEl.blur();
+            }
+            if (!stepValues[activeSlotIdx] && sDef.choices && sDef.choices.length > 0) {
+                stepValues[activeSlotIdx] = sDef.choices[0];
+                wrongFlags[activeSlotIdx] = false;
+                renderSteps();
+                renderSvg(questions[currentIdx]);
+            }
+            return;
+        }
+        const inp = document.querySelector(`input.num-slot[data-slot-idx="${activeSlotIdx}"]`);
+        if (inp) {
+            inp.focus();
+            if (selectAll || wrongFlags[activeSlotIdx]) {
+                try { inp.select(); } catch (e) {}
+            }
+        }
+    }
+
+    function handleNumpadKey(key) {
+        if (isAnswered) return;
+        if (key === 'NEXT') {
+            advanceOrCheck();
+            return;
+        }
+        const sDef = slotDefs[activeSlotIdx];
+        if (!sDef || correctFlags[activeSlotIdx]) return;
+        if (sDef.kind === 'choice') {
+            if (key === '1' || key === '2' || key === '3') {
+                const choiceIdx = parseInt(key, 10) - 1;
+                const cardEl = document.getElementById(`step-card-${sDef.cardIdx}`);
+                const btns = cardEl ? cardEl.querySelectorAll('.choice-pill') : [];
+                if (btns[choiceIdx]) btns[choiceIdx].click();
+            }
+            return;
+        }
+
+        const cIdx = sDef.cardIdx;
+        if (key === 'BS') {
+            if (wrongFlags[activeSlotIdx]) {
+                wrongFlags[activeSlotIdx] = false;
+                stepValues[activeSlotIdx] = '';
+            } else {
+                stepValues[activeSlotIdx] = stepValues[activeSlotIdx].slice(0, -1);
+            }
+        } else {
+            if (wrongFlags[activeSlotIdx]) {
+                wrongFlags[activeSlotIdx] = false;
+                stepValues[activeSlotIdx] = key;
+            } else if (stepValues[activeSlotIdx].length < 4) {
+                stepValues[activeSlotIdx] += key;
+            }
+        }
+        renderSteps();
+        renderSvg(questions[currentIdx]);
+        focusActiveInput(false);
+    }
+
+    function advanceOrCheck() {
+        const nSlots = slotDefs.length;
+        const hasAnyWrong = wrongFlags.some((w, idx) => w && !correctFlags[idx]);
+        let nextTarget = -1;
+        if (hasAnyWrong) {
+            for (let j = activeSlotIdx + 1; j < nSlots; j++) {
+                if (!correctFlags[j] && (stepValues[j] === '' || wrongFlags[j])) {
+                    nextTarget = j;
+                    break;
+                }
+            }
+            if (nextTarget === -1) {
+                for (let j = 0; j < activeSlotIdx; j++) {
+                    if (!correctFlags[j] && (stepValues[j] === '' || wrongFlags[j])) {
+                        nextTarget = j;
+                        break;
+                    }
+                }
+            }
+        } else {
+            for (let j = activeSlotIdx + 1; j < nSlots; j++) {
+                if (!correctFlags[j]) {
+                    nextTarget = j;
+                    break;
+                }
+            }
+        }
+        if (nextTarget !== -1 && stepValues[activeSlotIdx] !== '' && !wrongFlags[activeSlotIdx]) {
+            activeSlotIdx = nextTarget;
+            renderSteps();
+            focusActiveInput(true);
+        } else {
+            checkAnswer();
+        }
+    }
+
+    function checkAnswer() {
+        if (isAnswered) return;
+        const q = questions[currentIdx];
+
+        for (let i = 0; i < slotDefs.length; i++) {
+            if (!correctFlags[i] && (stepValues[i] === '' || wrongFlags[i])) {
+                activeSlotIdx = i;
+                renderSteps();
+                focusActiveInput(true);
+                const cIdx = slotDefs[i].cardIdx;
+                const fb = document.getElementById('feedback-box');
+                fb.className = 'feedback-box show ng';
+                fb.innerHTML = `⚠️ ステップ${['①', '②', '③'][cIdx]}がまだ入力されていません。`;
+                return;
+            }
+        }
+
+        let allOk = true;
+        let wrongSlot = -1;
+        for (let i = 0; i < slotDefs.length; i++) {
+            if (correctFlags[i]) continue;
+            const sDef = slotDefs[i];
+            const userVal = stepValues[i].trim();
+            const isOk = sDef.kind === 'choice'
+                ? userVal === sDef.ans
+                : Math.abs(parseFloat(userVal) - parseFloat(sDef.ans)) < 1e-6;
+
+            if (isOk) {
+                correctFlags[i] = true;
+                wrongFlags[i] = false;
+            } else {
+                wrongFlags[i] = true;
+                allOk = false;
+                if (wrongSlot === -1) wrongSlot = i;
+            }
+        }
+
+        const fb = document.getElementById('feedback-box');
+        if (allOk) {
+            isAnswered = true;
+            renderSteps();
+            renderSvg(q);
+            fb.className = 'feedback-box show ok';
+            fb.innerHTML = `⭕ <strong>大正解！</strong> ${q.explain}`;
+            document.getElementById('btn-check').style.display = 'none';
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.className = 'next-btn show';
+            nextBtn.textContent = currentIdx === TOTAL_QUESTIONS - 1 ? '🏁 結果を見る ➔（Enter）' : 'つぎの問題へ ➔（Enter）';
+        } else {
+            mistakeCount++;
+            activeSlotIdx = wrongSlot;
+            const wrongCardIdx = slotDefs[wrongSlot].cardIdx;
+            renderSteps();
+            renderSvg(q);
+            focusActiveInput(true);
+            let hint = '表や樹形図を見て、落ちや重なりがないか確かめてみよう！';
+            if (q.type === 'comb_pair') {
+                hint = 'ヒント：表の右上にある「〇」の数を1行ずつたしてみよう！';
+            } else if (q.type === 'comb_complement') {
+                hint = 'ヒント：4種類から3種類を選ぶときは、「選ばない1種類（×）」が4通りあることに注目しよう！';
+            } else if (q.type === 'perm_all4') {
+                hint = 'ヒント：1番目が決まったときに 6通りずつあるので、4つ分をかけ算で求めよう！';
+            } else if (q.type === 'perm_2digit') {
+                hint = 'ヒント：十の位に置けるカードの数 × 一の位の枝の数 で計算しよう！';
+            }
+            fb.className = 'feedback-box show ng';
+            fb.innerHTML = `❌ <strong>おしい！ステップ${['①', '②', '③'][wrongCardIdx]}を見直してみよう。</strong><br>${hint}`;
+        }
+    }
+
+    function nextQuestion() {
+        if (currentIdx < TOTAL_QUESTIONS - 1) {
+            loadQuestion(currentIdx + 1);
+        } else {
+            showResult();
+        }
+    }
+
+    function showScreen(id) {
+        ['screen-start', 'screen-play', 'screen-result'].forEach(s => {
+            document.getElementById(s).classList.toggle('active', s === id);
+        });
+    }
+
+    function showResult() {
+        showScreen('screen-result');
+        const elapsed = LearningApp.getElapsedSeconds();
+        const score = Math.max(0, 100 - mistakeCount * 10);
+
+        document.getElementById('res-score').textContent = score;
+        document.getElementById('res-time').textContent = elapsed;
+        document.getElementById('res-miss').textContent = mistakeCount;
+        document.getElementById('result-summary').innerHTML =
+            mistakeCount === 0
+                ? 'パーフェクト！組み合わせの表と、並べ方の樹形図をバッチリ使いこなせました！'
+                : '最後までよくがんばりました！重なりがある「組み合わせ」と順番を考える「並べ方」のちがいに気をつけてもういちどちょう戦してみよう！';
+
+        LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+
+        try {
+            const raw = localStorage.getItem(LOCAL_STATS_KEY);
+            const prev = raw ? JSON.parse(raw) : { clears: 0, highScore: 0 };
+            const next = {
+                clears: (prev.clears || 0) + 1,
+                highScore: Math.max(prev.highScore || 0, score)
+            };
+            localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(next));
+        } catch (e) {}
+    }
+
+    function startGame() {
+        questions = generateQuestions();
+        mistakeCount = 0;
+        LearningApp.startTimer();
+        showScreen('screen-play');
+        loadQuestion(0);
+    }
+
+    function loadInitialStats() {
+        try {
+            const raw = localStorage.getItem(LOCAL_STATS_KEY);
+            if (raw) {
+                const st = JSON.parse(raw);
+                document.getElementById('stat-clears').textContent = st.clears || 0;
+                document.getElementById('stat-highscore').textContent = st.highScore || 0;
+            }
+        } catch (e) {}
+
+        if (LearningApp && typeof LearningApp.getStats === 'function') {
+            LearningApp.getStats().then(stats => {
+                if (stats) {
+                    document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+                    document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+                }
+            }).catch(() => {});
+        }
+    }
+
+    document.querySelectorAll('#numpad-bar .pad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            handleNumpadKey(btn.dataset.key);
+        });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+        LearningApp.finishPlay();
+    });
+
+    document.getElementById('btn-check').addEventListener('click', checkAnswer);
+    document.getElementById('btn-next').addEventListener('click', nextQuestion);
+
+    document.getElementById('btn-open-point').addEventListener('click', () => {
+        document.getElementById('modal-point').classList.add('show');
+    });
+    document.getElementById('btn-close-point').addEventListener('click', () => {
+        document.getElementById('modal-point').classList.remove('show');
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('modal-point');
+        if (modal.classList.contains('show')) {
+            if (e.key === 'Escape' || e.key === 'Enter') modal.classList.remove('show');
+            return;
+        }
+
+        if (document.getElementById('screen-start').classList.contains('active')) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                startGame();
+            }
+            return;
+        }
+
+        if (document.getElementById('screen-result').classList.contains('active')) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                startGame();
+            }
+            return;
+        }
+
+        if (!document.getElementById('screen-play').classList.contains('active')) return;
+
+        const nSlots = slotDefs.length;
+        const curDef = slotDefs[activeSlotIdx];
+        if (!isAnswered && curDef && curDef.kind === 'choice' && !correctFlags[activeSlotIdx]) {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                const choices = curDef.choices || [];
+                if (choices.length > 0) {
+                    let cIdx = choices.indexOf(stepValues[activeSlotIdx]);
+                    if (cIdx === -1) cIdx = 0;
+                    const dir = e.key === 'ArrowRight' ? 1 : -1;
+                    cIdx = (cIdx + dir + choices.length) % choices.length;
+                    stepValues[activeSlotIdx] = choices[cIdx];
+                    wrongFlags[activeSlotIdx] = false;
+                    renderSteps();
+                    renderSvg(questions[currentIdx]);
+                }
+                return;
+            }
+            if (e.key === '1' || e.key === '2' || e.key === '3') {
+                const choiceIdx = parseInt(e.key, 10) - 1;
+                const cardEl = document.getElementById(`step-card-${curDef.cardIdx}`);
+                const btns = cardEl ? cardEl.querySelectorAll('.choice-pill') : [];
+                if (btns[choiceIdx]) {
+                    e.preventDefault();
+                    btns[choiceIdx].click();
+                    return;
+                }
+            }
+        }
+
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === '-' || e.key === '/' || (e.key === 'Tab' && e.shiftKey) || (e.key === 'Enter' && e.shiftKey)) {
+            if (!isAnswered && nSlots > 0) {
+                e.preventDefault();
+                moveSlot(-1);
+            }
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === '+' || e.key === '*' || (e.key === 'Tab' && !e.shiftKey)) {
+            if (!isAnswered && nSlots > 0) {
+                e.preventDefault();
+                moveSlot(1);
+            }
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (isAnswered) {
+                nextQuestion();
+            } else {
+                advanceOrCheck();
+            }
+        }
+    });
+
+    loadInitialStats();
+    const startBtnEl = document.getElementById('btn-start');
+    if (startBtnEl) {
+        startBtnEl.focus();
+        window.addEventListener('load', () => {
+            if (document.getElementById('screen-start').classList.contains('active')) {
+                startBtnEl.focus();
+            }
+        });
+    }
+})();
+</script>
+</body>
+</html>

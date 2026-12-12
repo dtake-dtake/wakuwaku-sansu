@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>たしざんカード 30もん</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "たしざんカード 30もん",
+      description: "たしざんカード 30もんに はやく こたえよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "たしざん(1)",
+      subUnit: "たしざんの かあど（p.11）",
+      tags: "計算ドリル,ランダム問題",
+      textbookRefs: "啓林p11"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #EA580C;
+      --primary-dark: #C2410C;
+      --ok: #16A34A;
+      --ng: #DC2626;
+      --ink: #1E293B;
+      --bg-page: #FFF7ED;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-page); color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw; height: 100vh; max-width: 1080px; max-height: 560px;
+      background: #FFFFFF; border-radius: 18px;
+      border: 2.5px solid #FDBA74;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: grid; grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #EA580C 0%, #F97316 100%);
+      color: #FFFFFF; gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    #title-text { font-size: 15.5px; font-weight: 900; }
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22); border-radius: 999px;
+      padding: 1px 9px; font-size: 11.5px; font-weight: 800;
+    }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    #count-pill {
+      background: rgba(255, 255, 255, 0.22); border-radius: 999px;
+      padding: 2px 11px; font-size: 13px; font-weight: 900;
+    }
+    .top-action-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.7); background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800;
+      border-radius: 999px; padding: 3px 10px; cursor: pointer;
+    }
+
+    #main-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr) 232px;
+      gap: 12px; padding: 12px 14px; min-height: 0; overflow: hidden;
+    }
+
+    #left-col {
+      display: grid; grid-template-rows: 14px minmax(0, 1fr);
+      gap: 12px; min-width: 0; min-height: 0;
+    }
+    .progress-track {
+      width: 100%; height: 14px; background: #FFEDD5; border-radius: 999px; overflow: hidden;
+    }
+    #progress-fill {
+      width: 0%; height: 100%; background: linear-gradient(90deg, #F97316, #EA580C);
+      transition: width 0.2s ease;
+    }
+
+    #card-stage {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 0; position: relative;
+    }
+
+    #flash-card {
+      width: 100%; max-width: 680px; height: 100%; max-height: 390px;
+      background: #FFFDF7; border: 4px solid #FDBA74; border-radius: 26px;
+      box-shadow: 0 10px 26px rgba(234, 88, 12, 0.12);
+      display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 18px;
+      padding: 0 24px;
+      position: relative;
+    }
+    #flash-card.wrong {
+      border-color: var(--ng); background: #FEF2F2; animation: shake 0.28s ease;
+    }
+    #flash-card.correct {
+      border-color: var(--ok); background: #F0FDF4;
+    }
+
+    #card-expr {
+      font-size: 74px; font-weight: 900; color: var(--ink); letter-spacing: 3px;
+      line-height: 1.1; white-space: nowrap;
+    }
+
+    .answer-row { display: flex; align-items: center; gap: 18px; }
+    .eq-sign { font-size: 66px; font-weight: 900; color: #475569; line-height: 1.1; }
+    #ans-box {
+      width: 118px; height: 86px;
+      border-radius: 16px; border: 3.5px solid #FB923C; background: #FFFFFF;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 58px; font-weight: 900; color: var(--ink);
+    }
+
+    #ok-mark {
+      position: absolute; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      font-size: 150px; font-weight: 900; color: rgba(22, 163, 74, 0.78);
+      pointer-events: none;
+    }
+    #ok-mark.show { display: flex; }
+
+    #right-col {
+      background: #FFF7ED; border: 2px solid #FED7AA; border-radius: 16px;
+      padding: 10px; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; min-height: 0;
+    }
+    #tenkey-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 7px; min-height: 0;
+    }
+    .tk-btn {
+      border: 2px solid #CBD5E1; border-radius: 12px; background: #FFFFFF;
+      color: var(--ink); font-family: inherit; font-size: 25px; font-weight: 900;
+      cursor: pointer; box-shadow: 0 2px 0 #CBD5E1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tk-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #CBD5E1; }
+    .tk-btn.sub { font-size: 14px; white-space: nowrap; background: #F1F5F9; color: #334155; }
+
+    .main-action-btn {
+      width: 100%; height: 54px; border: none; border-radius: 14px;
+      font-family: inherit; font-size: 21px; font-weight: 900; cursor: pointer;
+      color: #FFFFFF; background: var(--primary);
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18);
+    }
+    .main-action-btn:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+
+    #clear-overlay {
+      position: absolute; inset: 38px 0 0 0;
+      background: rgba(255, 247, 237, 0.97);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; padding: 20px; z-index: 30; text-align: center;
+    }
+    #clear-overlay.show { display: flex; }
+    .clear-title { font-size: 36px; font-weight: 900; color: var(--primary-dark); }
+    .clear-stats {
+      font-size: 20px; font-weight: 900; color: #334155; background: #FFFFFF;
+      border: 2.5px solid #FDBA74; border-radius: 999px; padding: 8px 26px;
+    }
+    .clear-actions { display: flex; gap: 14px; }
+    .clear-btn {
+      border: none; border-radius: 14px; padding: 12px 28px;
+      font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; color: #FFFFFF;
+    }
+    #btn-retry { background: var(--primary); }
+    #btn-finish { background: #475569; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">たしざんカード 30もん</span>
+        <span class="badge-page">p.11</span>
+      </div>
+      <div class="top-right">
+        <span id="count-pill">1 / 30</span>
+        <button type="button" class="top-action-btn" id="btn-restart">はじめから</button>
+      </div>
+    </header>
+
+    <main id="main-grid">
+      <section id="left-col">
+        <div class="progress-track"><div id="progress-fill"></div></div>
+        <div id="card-stage">
+          <div id="flash-card">
+            <div id="card-expr"></div>
+            <div class="answer-row">
+              <span class="eq-sign">＝</span>
+              <div id="ans-box"></div>
+            </div>
+            <div id="ok-mark">◎</div>
+          </div>
+        </div>
+      </section>
+
+      <aside id="right-col">
+        <div id="tenkey-grid">
+          <button type="button" class="tk-btn" data-digit="7">7</button>
+          <button type="button" class="tk-btn" data-digit="8">8</button>
+          <button type="button" class="tk-btn" data-digit="9">9</button>
+          <button type="button" class="tk-btn" data-digit="4">4</button>
+          <button type="button" class="tk-btn" data-digit="5">5</button>
+          <button type="button" class="tk-btn" data-digit="6">6</button>
+          <button type="button" class="tk-btn" data-digit="1">1</button>
+          <button type="button" class="tk-btn" data-digit="2">2</button>
+          <button type="button" class="tk-btn" data-digit="3">3</button>
+          <button type="button" class="tk-btn" data-digit="0">0</button>
+          <button type="button" class="tk-btn sub" id="tk-bs">けす</button>
+          <button type="button" class="tk-btn sub" id="tk-clr">クリア</button>
+        </div>
+        <button type="button" class="main-action-btn" id="btn-ok" disabled>こたえる</button>
+      </aside>
+    </main>
+
+    <section id="clear-overlay">
+      <h1 class="clear-title">🎉 30もん クリア！</h1>
+      <p class="clear-stats" id="clear-stats-text"></p>
+      <div class="clear-actions">
+        <button type="button" class="clear-btn" id="btn-retry">もういちど</button>
+        <button type="button" class="clear-btn" id="btn-finish">🚪 おわる</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOTAL = 30;
+    const state = {
+      cards: [],
+      idx: 0,
+      input: '',
+      locked: false,
+      mistakeCount: 0
+    };
+
+    function generateCards() {
+      const list = [];
+      for (let i = 0; i < TOTAL; i++) {
+        let a, b;
+        do {
+          a = Math.floor(Math.random() * 9) + 1;
+          b = Math.floor(Math.random() * (10 - a)) + 1;
+        } while (list.length > 0 && list[list.length - 1].a === a && list[list.length - 1].b === b);
+        list.push({ a, b, ans: a + b });
+      }
+      return list;
+    }
+
+    function initSession() {
+      LearningApp.startTimer();
+      state.cards = generateCards();
+      state.idx = 0;
+      state.input = '';
+      state.locked = false;
+      state.mistakeCount = 0;
+      document.getElementById('clear-overlay').classList.remove('show');
+      renderCard();
+    }
+
+    function renderCard() {
+      const c = state.cards[state.idx];
+      document.getElementById('count-pill').textContent = `${state.idx + 1} / ${TOTAL}`;
+      document.getElementById('progress-fill').style.width = `${(state.idx / TOTAL) * 100}%`;
+      document.getElementById('card-expr').textContent = `${c.a} ＋ ${c.b}`;
+      document.getElementById('ans-box').textContent = state.input;
+      document.getElementById('btn-ok').disabled = state.locked || state.input === '';
+      const fc = document.getElementById('flash-card');
+      fc.classList.remove('wrong', 'correct');
+      document.getElementById('ok-mark').classList.remove('show');
+    }
+
+    function inputDigit(d) {
+      if (state.locked) return;
+      if (state.input === '0') state.input = d;
+      else if (state.input.length < 2) state.input += d;
+      else state.input = state.input.slice(0, 1) + d;
+      document.getElementById('ans-box').textContent = state.input;
+      document.getElementById('btn-ok').disabled = state.input === '';
+    }
+
+    function backspace() {
+      if (state.locked) return;
+      state.input = state.input.slice(0, -1);
+      document.getElementById('ans-box').textContent = state.input;
+      document.getElementById('btn-ok').disabled = state.input === '';
+    }
+
+    function clearInput() {
+      if (state.locked) return;
+      state.input = '';
+      document.getElementById('ans-box').textContent = '';
+      document.getElementById('btn-ok').disabled = true;
+    }
+
+    function submitAnswer() {
+      if (state.locked || state.input === '') return;
+      const c = state.cards[state.idx];
+      const fc = document.getElementById('flash-card');
+      if (Number(state.input) === c.ans) {
+        state.locked = true;
+        fc.classList.add('correct');
+        document.getElementById('ok-mark').classList.add('show');
+        document.getElementById('btn-ok').disabled = true;
+        setTimeout(() => {
+          state.idx++;
+          state.input = '';
+          state.locked = false;
+          if (state.idx >= TOTAL) finishGame();
+          else renderCard();
+        }, 240);
+      } else {
+        state.mistakeCount++;
+        fc.classList.remove('wrong');
+        void fc.offsetWidth;
+        fc.classList.add('wrong');
+        state.input = '';
+        document.getElementById('ans-box').textContent = '';
+        document.getElementById('btn-ok').disabled = true;
+      }
+    }
+
+    function finishGame() {
+      document.getElementById('progress-fill').style.width = '100%';
+      const elapsed = LearningApp.getElapsedSeconds();
+      const score = Math.max(60, 100 - state.mistakeCount * 5);
+      LearningApp.reportScore(score);
+      LearningApp.reportClear({ score, mistakeCount: state.mistakeCount, elapsed });
+      document.getElementById('clear-stats-text').textContent = `タイム：${elapsed}びょう　／　${score}てん`;
+      document.getElementById('clear-overlay').classList.add('show');
+      if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } });
+    }
+
+    document.querySelectorAll('.tk-btn[data-digit]').forEach(b => b.addEventListener('click', () => inputDigit(b.dataset.digit)));
+    document.getElementById('tk-bs').addEventListener('click', backspace);
+    document.getElementById('tk-clr').addEventListener('click', clearInput);
+    document.getElementById('btn-ok').addEventListener('click', submitAnswer);
+    document.getElementById('btn-restart').addEventListener('click', initSession);
+    document.getElementById('btn-retry').addEventListener('click', initSession);
+    document.getElementById('btn-finish').addEventListener('click', () => LearningApp.finishPlay());
+
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+      else if (e.key === 'Delete') { e.preventDefault(); clearInput(); }
+      else if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); }
+    });
+
+    initSession();
+  </script>
+</body>
+</html>

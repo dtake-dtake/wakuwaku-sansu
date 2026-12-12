@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>たしざん(1) あわせて いくつ・ふえると いくつ</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "あわせて いくつ・ふえると いくつ（たしざんの しくみ）",
+      description: "ぶろっくを うごかして、あわせて いくつ・ふえると いくつの たしざんを しよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "たしざん(1)",
+      subUnit: "あわせて いくつ・ふえると いくつ（p.4〜10）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p4-10"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #EA580C;
+      --primary-dark: #C2410C;
+      --teal-badge: #2A9D8F;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #1E293B;
+      --bg-page: #FFFDF7;
+      --bg-shell: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: var(--bg-shell);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 2.5px solid #FED7AA;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    /* ヘッダー（最小限） */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #EA580C 0%, #F97316 100%);
+      color: #FFFFFF;
+      gap: 8px;
+      min-width: 0;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    #title-text { font-size: 15.5px; font-weight: 900; white-space: nowrap; }
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.42);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.35); }
+
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .p-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+    }
+    .p-dot.active {
+      background: #FEF08A;
+      color: #713F12;
+      border-color: #FFFFFF;
+      transform: scale(1.08);
+    }
+    .p-dot.done {
+      background: #22C55E;
+      color: #FFFFFF;
+      border-color: #DCFCE7;
+    }
+    .p-dot.clickable { cursor: pointer; }
+
+    .top-action-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 3px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-action-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* メイン2カラム */
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 228px;
+      gap: 10px;
+      padding: 10px 12px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* 左カラム：発問・図・解答欄の3段のみ（常時説明バーなし） */
+    #left-col {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #question-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px;
+      min-width: 0;
+    }
+    #q-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--teal-badge);
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #q-text {
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.38;
+      color: var(--ink);
+      min-width: 0;
+    }
+    #q-text.story {
+      font-size: 17px;
+    }
+
+    #diagram-card {
+      background: #FFFFFF;
+      border: 2px solid #F1F5F9;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 8px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #diagram-card svg {
+      width: 100%;
+      height: 100%;
+      max-height: 350px;
+      display: block;
+    }
+
+    .block-slide {
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tray-tap {
+      cursor: pointer;
+    }
+    .tray-tap:hover .arrow-hint {
+      transform: scale(1.06);
+    }
+    .arrow-hint {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.24s ease, transform 0.2s ease;
+    }
+
+    /* 解答欄（シンプル1行） */
+    #answer-card {
+      background: #FFFBEB;
+      border: 2px solid #FDE68A;
+      border-radius: 14px;
+      padding: 8px 16px;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    #answer-expr {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .expr-txt {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .expr-sym {
+      font-size: 24px;
+      font-weight: 900;
+      color: #334155;
+    }
+    .slot-input {
+      width: 58px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2.5px solid #38BDF8;
+      background: #FFFFFF;
+      text-align: center;
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      caret-color: transparent;
+    }
+    .slot-input.active {
+      border-color: var(--primary);
+      background: #FFF7ED;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2);
+    }
+    .slot-input.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #15803D;
+      cursor: default;
+    }
+    .slot-input.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #B91C1C;
+      animation: shake 0.28s ease;
+    }
+
+    #judge-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    #judge-badge.ok {
+      display: inline-flex;
+      background: var(--ok-soft);
+      color: #166534;
+      border: 2px solid #4ADE80;
+    }
+    #judge-badge.ng {
+      display: inline-flex;
+      background: var(--ng-soft);
+      color: #991B1B;
+      border: 2px solid #F87171;
+    }
+
+    /* 右カラム：テンキー＋ボタンのみ（見出しラベルなし） */
+    #right-col {
+      background: #FFF7ED;
+      border: 2px solid #FED7AA;
+      border-radius: 16px;
+      padding: 10px;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #tenkey-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      min-height: 0;
+    }
+    .tk-btn {
+      border: 2px solid #CBD5E1;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 25px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tk-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #CBD5E1; }
+    .tk-btn.sub {
+      font-size: 14px;
+      white-space: nowrap;
+      background: #F1F5F9;
+      color: #334155;
+    }
+    .tk-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    #action-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .main-action-btn {
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18);
+    }
+    .main-action-btn:active { transform: translateY(1px); }
+    .main-action-btn:disabled {
+      background: #CBD5E1 !important;
+      color: #64748B !important;
+      box-shadow: none;
+      cursor: default;
+    }
+    #btn-step-next { background: #0284C7; display: none; }
+    #btn-grade { background: var(--primary); }
+    #btn-next-q { background: var(--ok); display: none; }
+
+    /* クリア画面（最小限） */
+    #clear-overlay {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(255, 253, 247, 0.97);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+      z-index: 30;
+      text-align: center;
+    }
+    #clear-overlay.show { display: flex; }
+    .clear-title {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+    .clear-stats {
+      font-size: 19px;
+      font-weight: 900;
+      color: #334155;
+      background: #FFFFFF;
+      border: 2.5px solid #FED7AA;
+      border-radius: 999px;
+      padding: 8px 24px;
+    }
+    .clear-actions {
+      display: flex;
+      gap: 14px;
+      margin-top: 4px;
+    }
+    .clear-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 28px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+    }
+    #btn-retry { background: var(--primary); }
+    #btn-finish { background: #475569; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">たしざん (1)</span>
+        <span class="badge-page">p.4〜10</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button type="button" class="dev-btn" id="dev-prev-q">◀</button>
+          <button type="button" class="dev-btn" id="dev-next-q">▶</button>
+          <button type="button" class="dev-btn" id="dev-variant">ぱたーん</button>
+        </div>
+        <div id="progress-dots"></div>
+        <button type="button" class="top-action-btn" id="btn-restart">はじめから</button>
+      </div>
+    </header>
+
+    <main id="main-grid">
+      <section id="left-col">
+        <div id="question-bar">
+          <span id="q-num">1</span>
+          <p id="q-text"></p>
+        </div>
+
+        <div id="diagram-card"></div>
+
+        <div id="answer-card">
+          <div id="answer-expr"></div>
+          <div id="judge-badge"></div>
+        </div>
+      </section>
+
+      <aside id="right-col">
+        <div id="tenkey-grid">
+          <button type="button" class="tk-btn" data-digit="7">7</button>
+          <button type="button" class="tk-btn" data-digit="8">8</button>
+          <button type="button" class="tk-btn" data-digit="9">9</button>
+          <button type="button" class="tk-btn" data-digit="4">4</button>
+          <button type="button" class="tk-btn" data-digit="5">5</button>
+          <button type="button" class="tk-btn" data-digit="6">6</button>
+          <button type="button" class="tk-btn" data-digit="1">1</button>
+          <button type="button" class="tk-btn" data-digit="2">2</button>
+          <button type="button" class="tk-btn" data-digit="3">3</button>
+          <button type="button" class="tk-btn" data-digit="0">0</button>
+          <button type="button" class="tk-btn sub" id="tk-bs">けす</button>
+          <button type="button" class="tk-btn sub" id="tk-clr">クリア</button>
+        </div>
+
+        <div id="action-stack">
+          <button type="button" class="main-action-btn" id="btn-step-next">つぎへ ▶</button>
+          <button type="button" class="main-action-btn" id="btn-grade">まるつけ</button>
+          <button type="button" class="main-action-btn" id="btn-next-q">つぎへ ▶</button>
+        </div>
+      </aside>
+    </main>
+
+    <section id="clear-overlay">
+      <h1 class="clear-title">🎉 ぜんぶ クリア！</h1>
+      <p class="clear-stats" id="clear-stats-text"></p>
+      <div class="clear-actions">
+        <button type="button" class="clear-btn" id="btn-retry">もういちど</button>
+        <button type="button" class="clear-btn" id="btn-finish">🚪 おわる</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+    function pickVariantIndex(len, prevIdx) {
+      if (len <= 1) return 0;
+      let idx = Math.floor(Math.random() * len);
+      if (idx === prevIdx) idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+      return idx;
+    }
+
+    // 1. p.5 あわせて いくつ（ブロック操作＋数え 1枠）
+    const Q1_POOL = [
+      { kind: 'merge', form: 'count', icon: 'cake',   a: 3, b: 2, prompt: 'あわせて なんこ ですか。', lead: 'あわせて', tail: 'こ',   ansLabel: '5こ' },
+      { kind: 'merge', form: 'count', icon: 'cookie', a: 1, b: 5, prompt: 'ぜんぶで なんまい ですか。', lead: 'ぜんぶで', tail: 'まい', ansLabel: '6まい' },
+      { kind: 'merge', form: 'count', icon: 'apple',  a: 4, b: 3, prompt: 'あわせて なんこ ですか。', lead: 'あわせて', tail: 'こ',   ansLabel: '7こ' },
+      { kind: 'merge', form: 'count', icon: 'mikan',  a: 2, b: 4, prompt: 'ぜんぶで なんこ ですか。', lead: 'ぜんぶで', tail: 'こ',   ansLabel: '6こ' }
+    ];
+
+    // 2. p.6-7 あわせて いくつの しき（立式 3枠）
+    const Q2_POOL = [
+      { kind: 'merge', form: 'eq', icon: 'cake',   a: 5, b: 3, labelA: '5こ',   labelB: '3こ',   prompt: 'あわせて なんこ ですか。',   ansLabel: '8こ' },
+      { kind: 'merge', form: 'eq', icon: 'flower', a: 2, b: 4, labelA: '2ほん', labelB: '4ほん', prompt: 'ぜんぶで なんぼん ですか。', ansLabel: '6ぽん' },
+      { kind: 'merge', form: 'eq', icon: 'book',   a: 5, b: 2, labelA: '5さつ', labelB: '2さつ', prompt: 'ぜんぶで なんさつ ですか。', ansLabel: '7さつ' },
+      { kind: 'merge', form: 'eq', icon: 'apple',  a: 4, b: 5, labelA: '4こ',   labelB: '5こ',   prompt: 'あわせて なんこ ですか。',   ansLabel: '9こ' }
+    ];
+
+    // 3. p.8 ふえると いくつ（ブロック添加＋数え 1枠）
+    const Q3_POOL = [
+      { kind: 'add', form: 'count', icon: 'frog',   a: 4, b: 2, prompt: 'ふえると なんびき ですか。', lead: 'ふえると', tail: 'ぴき', ansLabel: '6ぴき' },
+      { kind: 'add', form: 'count', icon: 'flower', a: 6, b: 3, prompt: 'いれると なんぼん ですか。', lead: 'いれると', tail: 'ほん', ansLabel: '9ほん' },
+      { kind: 'add', form: 'count', icon: 'apple',  a: 5, b: 3, prompt: 'いれると なんこ ですか。',   lead: 'いれると', tail: 'こ',   ansLabel: '8こ' },
+      { kind: 'add', form: 'count', icon: 'bird',   a: 3, b: 4, prompt: 'ふえると なんわ ですか。',   lead: 'ふえると', tail: 'わ',   ansLabel: '7わ' }
+    ];
+
+    // 4. p.9 ふえると いくつの しき（立式 3枠）
+    const Q4_POOL = [
+      { kind: 'add', form: 'eq', icon: 'car',  a: 5, b: 2, labelA: '5だい', prompt: '2だい ふえると、なんだいに なりますか。', ansLabel: '7だい' },
+      { kind: 'add', form: 'eq', icon: 'car',  a: 4, b: 3, labelA: '4だい', prompt: '3だい ふえると、なんだいに なりますか。', ansLabel: '7だい' },
+      { kind: 'add', form: 'eq', icon: 'bird', a: 3, b: 5, labelA: '3わ',   prompt: '5わ くると、なんわに なりますか。',       ansLabel: '8わ' },
+      { kind: 'add', form: 'eq', icon: 'frog', a: 6, b: 4, labelA: '6ぴき', prompt: '4ひき くると、なんびきに なりますか。',   ansLabel: '10ぴき' }
+    ];
+
+    // 5. p.10 たしざんの もんだい①（あわせてのおはなし 3枠）
+    const Q5_POOL = [
+      { kind: 'merge', form: 'eq', story: true, icon: 'bunny',  a: 3, b: 4, prompt: 'しろい うさぎが 3びき、くろい うさぎが 4ひき います。ぜんぶで なんびき いますか。', ansLabel: '7ひき' },
+      { kind: 'merge', form: 'eq', story: true, icon: 'flower', a: 4, b: 5, prompt: 'あかい はなが 4ほん、しろい はなが 5ほん あります。ぜんぶで なんぼん ありますか。', ansLabel: '9ほん' },
+      { kind: 'merge', form: 'eq', story: true, icon: 'apple',  a: 5, b: 4, prompt: 'あかい りんごが 5こ、みかんが 4こ あります。あわせて なんこ ありますか。', ansLabel: '9こ' }
+    ];
+
+    // 6. p.10 たしざんの もんだい②（ふえるとおはなし 3枠）
+    const Q6_POOL = [
+      { kind: 'add', form: 'eq', story: true, icon: 'duck', a: 5, b: 3, prompt: 'あひるが 5わ います。あとから 3わ きました。ぜんぶで なんわに なりましたか。', ansLabel: '8わ' },
+      { kind: 'add', form: 'eq', story: true, icon: 'car',  a: 6, b: 4, prompt: 'くるまが 6だい あります。あとから 4だい きました。ぜんぶで なんだいに なりましたか。', ansLabel: '10だい' },
+      { kind: 'add', form: 'eq', story: true, icon: 'frog', a: 4, b: 4, prompt: 'かえるが 4ひき います。あとから 4ひき きました。ぜんぶで なんびきに なりましたか。', ansLabel: '8ひき' }
+    ];
+
+    const POOLS = [Q1_POOL, Q2_POOL, Q3_POOL, Q4_POOL, Q5_POOL, Q6_POOL];
+
+    const state = {
+      qIdx: 0,
+      variantIndices: [-1, -1, -1, -1, -1, -1],
+      questions: [],
+      completed: [false, false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true, true],
+      stepIdx: 0,
+      activeSlotId: null,
+      overwriteOnNextDigit: false,
+      slotValues: {},
+      lockedSteps: {},
+      wrongSteps: {},
+      blocksJoined: false
+    };
+
+    function buildQuestion(qIdx, vIdx) {
+      const p = POOLS[qIdx][vIdx];
+      const sum = p.a + p.b;
+      const steps = p.form === 'eq'
+        ? [
+            { id: 's1', ans: String(p.a), maxLen: 2 },
+            { id: 's2', ans: String(p.b), maxLen: 2 },
+            { id: 's3', ans: String(sum), maxLen: 2 }
+          ]
+        : [
+            { id: 's1', ans: String(sum), maxLen: 2 }
+          ];
+      return { ...p, sum, steps };
+    }
+
+    function initSession() {
+      LearningApp.startTimer();
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true, true];
+      state.questions = POOLS.map((pool, i) => {
+        const vIdx = pickVariantIndex(pool.length, state.variantIndices[i]);
+        state.variantIndices[i] = vIdx;
+        return buildQuestion(i, vIdx);
+      });
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function currentQ() {
+      return state.questions[state.qIdx];
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      state.stepIdx = 0;
+      state.slotValues = {};
+      state.lockedSteps = {};
+      state.wrongSteps = {};
+      state.overwriteOnNextDigit = false;
+      state.blocksJoined = false;
+
+      const q = currentQ();
+      state.activeSlotId = q.steps[0].id;
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      const qText = document.getElementById('q-text');
+      qText.textContent = q.prompt;
+      qText.className = q.story ? 'story' : '';
+
+      setJudgeBadge('', '');
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function setJudgeBadge(type, text) {
+      const el = document.getElementById('judge-badge');
+      el.className = type || '';
+      el.textContent = text || '';
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot' +
+          (i === state.qIdx ? ' active' : '') +
+          (state.completed[i] ? ' done' : '') +
+          (IS_LOCAL_DEV ? ' clickable' : '');
+        d.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) {
+          d.addEventListener('click', () => loadQuestion(i));
+        }
+        wrap.appendChild(d);
+      }
+    }
+
+    function drawItemIcon(icon, cx, cy, variantColor, noStem = false) {
+      if (icon === 'apple') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <circle cx="0" cy="3" r="14.5" fill="#EF4444" stroke="#B91C1C" stroke-width="1.8"/>
+            <ellipse cx="-5" cy="-2" rx="3.2" ry="5.5" transform="rotate(-22 -5 -2)" fill="rgba(255,255,255,0.42)"/>
+            <path d="M 0 -11 Q 2 -17 6 -17" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="6" cy="-13" rx="5" ry="2.6" transform="rotate(-20 6 -13)" fill="#22C55E"/>
+          </g>`;
+      }
+      if (icon === 'mikan') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <ellipse cx="0" cy="3" rx="14.5" ry="12.5" fill="#FB923C" stroke="#C2410C" stroke-width="1.8"/>
+            <circle cx="0" cy="-9" r="3" fill="#22C55E"/>
+          </g>`;
+      }
+      if (icon === 'cake') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <polygon points="-14,12 14,12 14,-2 -10,-8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
+            <line x1="-12" y1="5" x2="14" y2="5" stroke="#FCA5A5" stroke-width="2.5"/>
+            <path d="M -10,-8 L 14,-2 L 10,-9 L -6,-12 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+            <circle cx="1" cy="-11" r="4.5" fill="#EF4444"/>
+          </g>`;
+      }
+      if (icon === 'cookie') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <circle cx="0" cy="1" r="14" fill="#EAB308" stroke="#A16207" stroke-width="2" stroke-dasharray="5 2.2"/>
+            <circle cx="0" cy="1" r="11" fill="#FACC15"/>
+            <circle cx="-4" cy="-2" r="1.4" fill="#92400E"/>
+            <circle cx="4" cy="-2" r="1.4" fill="#92400E"/>
+            <circle cx="0" cy="4" r="1.4" fill="#92400E"/>
+          </g>`;
+      }
+      if (icon === 'flower') {
+        const petal = variantColor === 'alt' ? '#FFFFFF' : '#F472B6';
+        const edge = variantColor === 'alt' ? '#94A3B8' : '#DB2777';
+        const stem = noStem ? '' : `<line x1="0" y1="4" x2="-3" y2="17" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>`;
+        return `
+          <g transform="translate(${cx},${cy})">
+            ${stem}
+            <circle cx="0" cy="-9" r="5" fill="${petal}" stroke="${edge}" stroke-width="1.3"/>
+            <circle cx="8" cy="-3" r="5" fill="${petal}" stroke="${edge}" stroke-width="1.3"/>
+            <circle cx="5" cy="5" r="5" fill="${petal}" stroke="${edge}" stroke-width="1.3"/>
+            <circle cx="-5" cy="5" r="5" fill="${petal}" stroke="${edge}" stroke-width="1.3"/>
+            <circle cx="-8" cy="-3" r="5" fill="${petal}" stroke="${edge}" stroke-width="1.3"/>
+            <circle cx="0" cy="-1" r="4.2" fill="#FACC15" stroke="#CA8A04" stroke-width="1.2"/>
+          </g>`;
+      }
+      if (icon === 'book') {
+        const col = variantColor === 'alt' ? '#60A5FA' : '#34D399';
+        const strk = variantColor === 'alt' ? '#1D4ED8' : '#047857';
+        return `
+          <g transform="translate(${cx},${cy})">
+            <rect x="-12" y="-14" width="24" height="28" rx="3" fill="${col}" stroke="${strk}" stroke-width="1.8"/>
+            <line x1="-7" y1="-14" x2="-7" y2="14" stroke="${strk}" stroke-width="1.5"/>
+            <rect x="-3" y="-8" width="11" height="7" rx="1.5" fill="#FFFFFF"/>
+          </g>`;
+      }
+      if (icon === 'car') {
+        const col = variantColor === 'alt' ? '#F472B6' : '#38BDF8';
+        const strk = variantColor === 'alt' ? '#BE185D' : '#0369A1';
+        return `
+          <g transform="translate(${cx},${cy})">
+            <rect x="-16" y="-2" width="32" height="12" rx="4" fill="${col}" stroke="${strk}" stroke-width="1.7"/>
+            <path d="M -10 -2 L -6 -10 L 7 -10 L 11 -2 Z" fill="#E0F2FE" stroke="${strk}" stroke-width="1.6"/>
+            <circle cx="-9" cy="11" r="4" fill="#334155"/>
+            <circle cx="9" cy="11" r="4" fill="#334155"/>
+          </g>`;
+      }
+      if (icon === 'frog') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <ellipse cx="0" cy="4" rx="14" ry="11" fill="#4ADE80" stroke="#15803D" stroke-width="1.8"/>
+            <circle cx="-7" cy="-7" r="4.5" fill="#4ADE80" stroke="#15803D" stroke-width="1.6"/>
+            <circle cx="7" cy="-7" r="4.5" fill="#4ADE80" stroke="#15803D" stroke-width="1.6"/>
+            <circle cx="-7" cy="-7" r="1.8" fill="#0F172A"/>
+            <circle cx="7" cy="-7" r="1.8" fill="#0F172A"/>
+            <path d="M -6 5 Q 0 10 6 5" fill="none" stroke="#166534" stroke-width="1.8" stroke-linecap="round"/>
+          </g>`;
+      }
+      if (icon === 'bird') {
+        return `
+          <g transform="translate(${cx},${cy})">
+            <ellipse cx="0" cy="3" rx="13" ry="10" fill="#FDE047" stroke="#CA8A04" stroke-width="1.8"/>
+            <polygon points="-13,2 -19,0 -13,6" fill="#F97316"/>
+            <circle cx="-6" cy="0" r="1.8" fill="#0F172A"/>
+            <path d="M -1 2 Q 6 -3 8 4" fill="none" stroke="#A16207" stroke-width="1.8" stroke-linecap="round"/>
+          </g>`;
+      }
+      if (icon === 'bunny') {
+        const fill = variantColor === 'alt' ? '#475569' : '#FFFFFF';
+        const strk = variantColor === 'alt' ? '#1E293B' : '#94A3B8';
+        const eye = variantColor === 'alt' ? '#FFFFFF' : '#EF4444';
+        return `
+          <g transform="translate(${cx},${cy})">
+            <ellipse cx="-5" cy="-11" rx="3.2" ry="8" fill="${fill}" stroke="${strk}" stroke-width="1.6"/>
+            <ellipse cx="5" cy="-11" rx="3.2" ry="8" fill="${fill}" stroke="${strk}" stroke-width="1.6"/>
+            <circle cx="0" cy="3" r="12" fill="${fill}" stroke="${strk}" stroke-width="1.8"/>
+            <circle cx="-4.5" cy="1" r="1.7" fill="${eye}"/>
+            <circle cx="4.5" cy="1" r="1.7" fill="${eye}"/>
+          </g>`;
+      }
+      // duck
+      return `
+        <g transform="translate(${cx},${cy})">
+          <ellipse cx="2" cy="6" rx="13" ry="8.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.7"/>
+          <circle cx="-7" cy="-4" r="7.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.7"/>
+          <polygon points="-14,-4 -20,-2 -14,0" fill="#F97316"/>
+          <circle cx="-9" cy="-5.5" r="1.6" fill="#0F172A"/>
+        </g>`;
+    }
+
+    function drawGroupIcons(icon, count, centerX, centerY, variantColor) {
+      const gap = count >= 6 ? 38 : 44;
+      const startX = centerX - ((count - 1) * gap) / 2;
+      let s = '';
+      for (let i = 0; i < count; i++) {
+        s += drawItemIcon(icon, startX + i * gap, centerY, variantColor);
+      }
+      return s;
+    }
+
+    function drawMathBlock(x, y, dotColor) {
+      return `
+        <g>
+          <rect x="${x}" y="${y + 3}" width="36" height="36" rx="6" fill="#CBD5E1"/>
+          <rect x="${x}" y="${y}" width="36" height="36" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.8"/>
+          <circle cx="${x + 18}" cy="${y + 18}" r="11.5" fill="${dotColor}"/>
+        </g>
+      `;
+    }
+
+    function buildAddScene(q) {
+      const sum = q.sum;
+      let bg = '';
+      let fg = '';
+      let leftItems = '';
+      let rightItems = '';
+      let arrow = '';
+      let waitDx = 290;
+      let waitDy = 0;
+      let labelX = 180;
+
+      if (q.icon === 'flower') {
+        // 左：丸みのあるガラス花びん（水面あり）＋2段ブーケ配置（花びん幅にすっきり収まる）
+        const mouthX = 248;
+        const mouthY = 86;
+        const topCount = Math.ceil(sum / 2);
+        const botCount = Math.floor(sum / 2);
+        const topStep = 22;
+        const botStep = 24;
+        const slots = [];
+
+        for (let i = 0; i < topCount; i++) {
+          const t = topCount <= 1 ? 0 : (i / (topCount - 1)) * 2 - 1;
+          slots.push({
+            fx: 248 + (i - (topCount - 1) / 2) * topStep,
+            fy: 26 + t * t * 8
+          });
+        }
+        for (let i = 0; i < botCount; i++) {
+          const t = botCount <= 1 ? 0 : (i / (botCount - 1)) * 2 - 1;
+          slots.push({
+            fx: 248 + (i - (botCount - 1) / 2) * botStep,
+            fy: 49 + t * t * 5
+          });
+        }
+        slots.sort((p, q2) => p.fx - q2.fx);
+
+        bg = `
+          <ellipse cx="248" cy="134" rx="56" ry="8" fill="#E2E8F0"/>
+          <path d="M 216 84 Q 192 108 204 130 Q 248 139 292 130 Q 304 108 280 84 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2.2" stroke-linejoin="round"/>
+          <ellipse cx="248" cy="108" rx="43" ry="7" fill="#BAE6FD" opacity="0.6"/>
+        `;
+        // 花びんの手前ガラス（茎の下半分が中に入ったように見える）
+        fg = `
+          <path d="M 216 84 Q 192 108 204 130 Q 248 139 292 130 Q 304 108 280 84 Z" fill="rgba(186, 230, 253, 0.48)" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round" pointer-events="none"/>
+          <ellipse cx="248" cy="84" rx="32" ry="5.5" fill="rgba(224, 242, 254, 0.72)" stroke="#0284C7" stroke-width="2" pointer-events="none"/>
+        `;
+
+        let leftStems = '';
+        let leftHeads = '';
+        for (let i = 0; i < q.a; i++) {
+          const { fx, fy } = slots[i];
+          const stemX = mouthX + (i - (sum - 1) / 2) * 2.5;
+          leftStems += `<line x1="${fx}" y1="${fy + 4}" x2="${stemX}" y2="${mouthY + 24}" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>`;
+          leftHeads += drawItemIcon('flower', fx, fy, 'base', true);
+        }
+        leftItems = leftStems + leftHeads;
+
+        let rightStems = '';
+        let rightHeads = '';
+        let rightSumX = 0;
+        for (let j = 0; j < q.b; j++) {
+          const idx = q.a + j;
+          const { fx, fy } = slots[idx];
+          rightSumX += fx;
+          const stemX = mouthX + (idx - (sum - 1) / 2) * 2.5;
+          bg += `<circle cx="${fx}" cy="${fy}" r="10.5" fill="none" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.45"/>`;
+          rightStems += `<line x1="${fx}" y1="${fy + 4}" x2="${stemX}" y2="${mouthY + 24}" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>`;
+          rightHeads += drawItemIcon('flower', fx, fy, 'alt', true);
+        }
+        rightItems = rightStems + rightHeads;
+
+        const rightMidX = rightSumX / Math.max(1, q.b);
+        waitDx = 602 - rightMidX;
+        waitDy = 12;
+        arrow = `
+          <g id="scene-arrow" class="arrow-hint">
+            <rect x="536" y="24" width="132" height="104" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <path d="M 526 52 Q 430 10 330 38" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <path d="M 340 27 L 328 39 L 344 43" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+        labelX = 248;
+      } else if (q.icon === 'car') {
+        // 左：駐車場（空き枠つき）、右：入ってくる車（p.9準拠）
+        const slotW = sum >= 9 ? 38 : 42;
+        const totalSlotW = sum * slotW;
+        const startX = 44 + (412 - totalSlotW) / 2;
+        const carY = 64;
+
+        bg = `<rect x="44" y="18" width="412" height="96" rx="14" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.2"/>`;
+        for (let k = 0; k <= sum; k++) {
+          const lx = startX + k * slotW;
+          bg += `<line x1="${lx}" y1="30" x2="${lx}" y2="100" stroke="#CBD5E1" stroke-width="2"/>`;
+        }
+        for (let j = 0; j < q.b; j++) {
+          const sx = startX + (q.a + j) * slotW + 3;
+          bg += `<rect x="${sx}" y="34" width="${slotW - 6}" height="62" rx="6" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+        }
+
+        for (let i = 0; i < q.a; i++) {
+          leftItems += drawItemIcon('car', startX + i * slotW + slotW / 2, carY, 'base');
+        }
+        for (let j = 0; j < q.b; j++) {
+          rightItems += drawItemIcon('car', startX + (q.a + j) * slotW + slotW / 2, carY, 'alt');
+        }
+
+        const rightMidX = startX + (q.a + q.b / 2) * slotW;
+        waitDx = 615 - rightMidX;
+        waitDy = 6;
+        arrow = `
+          <g id="scene-arrow" class="arrow-hint">
+            <rect x="522" y="34" width="186" height="72" rx="14" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <path d="M 512 68 L 472 68" fill="none" stroke="#EA580C" stroke-width="3.4" stroke-dasharray="6 4" stroke-linecap="round"/>
+            <path d="M 483 59 L 470 68 L 483 77" fill="none" stroke="#EA580C" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+        labelX = startX + (q.a * slotW) / 2;
+      } else if (q.icon === 'apple') {
+        // 左：斜め上から見下ろした浅いバスケット（内底に2列で自然に並ぶ）、右：外からかごに入るりんご
+        const topCount = Math.ceil(sum / 2);
+        const botCount = Math.floor(sum / 2);
+        const step = 42;
+        const slots = [];
+        for (let i = 0; i < topCount; i++) {
+          slots.push({
+            fx: 248 + (i - (topCount - 1) / 2) * step,
+            fy: 53
+          });
+        }
+        for (let i = 0; i < botCount; i++) {
+          slots.push({
+            fx: 248 + (i - (botCount - 1) / 2) * step + 8,
+            fy: 82
+          });
+        }
+        slots.sort((p, q2) => p.fx - q2.fx);
+
+        bg = `
+          <ellipse cx="248" cy="112" rx="122" ry="22" fill="#E2E8F0"/>
+          <path d="M 116 70 Q 124 118 248 122 Q 372 118 380 70 Z" fill="#F59E0B" stroke="#B45309" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M 130 92 Q 248 108 366 92" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <ellipse cx="248" cy="70" rx="134" ry="44" fill="#FDE68A" stroke="#D97706" stroke-width="2.4"/>
+          <ellipse cx="248" cy="71" rx="118" ry="36" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+        `;
+        for (let j = 0; j < q.b; j++) {
+          const { fx, fy } = slots[q.a + j];
+          bg += `<circle cx="${fx}" cy="${fy + 3}" r="13" fill="none" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.6"/>`;
+        }
+        fg = '';
+
+        for (let i = 0; i < q.a; i++) {
+          const { fx, fy } = slots[i];
+          leftItems += drawItemIcon('apple', fx, fy, 'base');
+        }
+        let rightSumX = 0;
+        let rightSumY = 0;
+        for (let j = 0; j < q.b; j++) {
+          const { fx, fy } = slots[q.a + j];
+          rightSumX += fx;
+          rightSumY += fy;
+          rightItems += drawItemIcon('apple', fx, fy, 'alt');
+        }
+
+        const rightMidX = rightSumX / Math.max(1, q.b);
+        const rightMidY = rightSumY / Math.max(1, q.b);
+        waitDx = 610 - rightMidX;
+        waitDy = 74 - rightMidY;
+        arrow = `
+          <g id="scene-arrow" class="arrow-hint">
+            <ellipse cx="610" cy="80" rx="88" ry="34" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <path d="M 526 52 Q 445 14 366 44" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <path d="M 378 32 L 364 45 L 381 48" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+        labelX = 248;
+      } else if (q.icon === 'bird') {
+        // 左：木の枝、右：飛んでくる小鳥
+        const step = sum >= 9 ? 36 : 41;
+        const startX = 252 - ((sum - 1) * step) / 2;
+        const birdY = 70;
+
+        bg = `
+          <path d="M 44 92 Q 240 84 446 92" fill="none" stroke="#92400E" stroke-width="9" stroke-linecap="round"/>
+          <ellipse cx="62" cy="74" rx="14" ry="8" transform="rotate(-25 62 74)" fill="#4ADE80" stroke="#15803D" stroke-width="1.5"/>
+          <ellipse cx="82" cy="68" rx="12" ry="7" transform="rotate(15 82 68)" fill="#22C55E" stroke="#15803D" stroke-width="1.5"/>
+        `;
+        for (let j = 0; j < q.b; j++) {
+          const sx = startX + (q.a + j) * step;
+          bg += `<circle cx="${sx}" cy="${birdY + 2}" r="12" fill="none" stroke="#16A34A" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.5"/>`;
+        }
+
+        for (let i = 0; i < q.a; i++) {
+          leftItems += drawItemIcon('bird', startX + i * step, birdY, 'base');
+        }
+        for (let j = 0; j < q.b; j++) {
+          rightItems += drawItemIcon('bird', startX + (q.a + j) * step, birdY, 'alt');
+        }
+
+        const rightMidX = startX + (q.a + (q.b - 1) / 2) * step;
+        waitDx = 610 - rightMidX;
+        waitDy = -14;
+        arrow = `
+          <g id="scene-arrow" class="arrow-hint">
+            <path d="M 518 48 Q 466 24 416 54" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <path d="M 429 42 L 414 55 L 432 58" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+        labelX = startX + ((q.a - 1) * step) / 2;
+      } else {
+        // frog / duck：1つの広い池の中に、左の島（岸）と右のハスの葉（切れ込み＋葉脈入り）を描く
+        const step = sum >= 9 ? 36 : 40;
+        const startX = 252 - ((sum - 1) * step) / 2;
+        const itemY = 68;
+        const isFrog = q.icon === 'frog';
+
+        bg = `
+          <rect x="36" y="16" width="698" height="108" rx="28" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.2"/>
+          <path d="M 480 42 Q 505 36 530 42" fill="none" stroke="#BAE6FD" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 492 104 Q 520 98 548 104" fill="none" stroke="#BAE6FD" stroke-width="2.4" stroke-linecap="round"/>
+          ${isFrog
+            ? `
+              <path d="M 162 94 L 107 102 A 202 44 0 1 1 139 107 Z" fill="#BBF7D0" stroke="#4ADE80" stroke-width="2.4" stroke-linejoin="round"/>
+              <line x1="252" y1="71" x2="105" y2="54" stroke="#86EFAC" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="252" y1="71" x2="215" y2="34" stroke="#86EFAC" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="252" y1="71" x2="310" y2="36" stroke="#86EFAC" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="252" y1="71" x2="412" y2="56" stroke="#86EFAC" stroke-width="1.6" stroke-linecap="round"/>
+            `
+            : `<path d="M 60 40 Q 160 28 270 38 T 446 38" fill="none" stroke="#BAE6FD" stroke-width="2.8" stroke-linecap="round"/>`
+          }
+        `;
+        for (let j = 0; j < q.b; j++) {
+          const sx = startX + (q.a + j) * step;
+          bg += `<circle cx="${sx}" cy="${itemY + 2}" r="13" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.5"/>`;
+        }
+
+        for (let i = 0; i < q.a; i++) {
+          leftItems += drawItemIcon(q.icon, startX + i * step, itemY, 'base');
+        }
+        for (let j = 0; j < q.b; j++) {
+          rightItems += drawItemIcon(q.icon, startX + (q.a + j) * step, itemY, 'alt');
+        }
+
+        const rightMidX = startX + (q.a + (q.b - 1) / 2) * step;
+        waitDx = 612 - rightMidX;
+        waitDy = 6;
+        const lotusLeaf = `
+          <g>
+            <path d="M 660 92 L 697 94 A 92 36 0 1 0 678 105 Z" fill="#86EFAC" stroke="#22C55E" stroke-width="2.2" stroke-linejoin="round"/>
+            <line x1="612" y1="80" x2="544" y2="68" stroke="#4ADE80" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="612" y1="80" x2="582" y2="50" stroke="#4ADE80" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="612" y1="80" x2="646" y2="50" stroke="#4ADE80" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="612" y1="80" x2="554" y2="98" stroke="#4ADE80" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+        `;
+        arrow = `
+          <g id="scene-arrow" class="arrow-hint">
+            ${isFrog ? lotusLeaf : `<ellipse cx="612" cy="80" rx="94" ry="34" fill="rgba(255,255,255,0.45)" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="5 4"/>`}
+            <path d="M 526 48 Q 470 16 414 48" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <path d="M 426 36 L 412 49 L 430 52" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+        labelX = startX + ((q.a - 1) * step) / 2;
+      }
+
+      return { bg, fg, leftItems, rightItems, arrow, waitDx, waitDy, labelX };
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+
+      // 上段：教科書の絵（合併はお皿2つ、添加は「いれもの・場面＋入ってくる動き」）
+      const leftCx = 215;
+      const rightCx = 565;
+      const picCy = 66;
+      let sceneSvg = '';
+      let addMeta = null;
+
+      if (q.kind === 'merge') {
+        sceneSvg = `
+          <g class="tray-tap" id="scene-tap">
+            <rect x="28" y="8" width="724" height="142" rx="16" fill="transparent"/>
+            <ellipse cx="${leftCx}" cy="${picCy + 8}" rx="152" ry="48" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.2"/>
+            <ellipse cx="${leftCx}" cy="${picCy + 8}" rx="138" ry="38" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+            ${drawGroupIcons(q.icon, q.a, leftCx, picCy + 4, 'base')}
+
+            <ellipse cx="${rightCx}" cy="${picCy + 8}" rx="152" ry="48" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.2"/>
+            <ellipse cx="${rightCx}" cy="${picCy + 8}" rx="138" ry="38" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+            ${drawGroupIcons(q.icon, q.b, rightCx, picCy + 4, q.story ? 'alt' : 'base')}
+          </g>
+        `;
+      } else {
+        addMeta = buildAddScene(q);
+        sceneSvg = `
+          <g class="tray-tap" id="scene-tap">
+            <rect x="28" y="8" width="724" height="142" rx="16" fill="transparent"/>
+            ${addMeta.bg}
+            ${addMeta.arrow}
+            ${addMeta.leftItems}
+            <g id="scene-incoming-group" class="block-slide">
+              ${addMeta.rightItems}
+            </g>
+            ${addMeta.fg}
+          </g>
+        `;
+      }
+
+      if (q.labelA) {
+        const lx = addMeta ? addMeta.labelX : leftCx;
+        sceneSvg += `<text x="${lx}" y="138" text-anchor="middle" font-size="18" font-weight="900" fill="#1E293B">${q.labelA}</text>`;
+      }
+      if (q.labelB) {
+        sceneSvg += `<text x="${rightCx}" y="138" text-anchor="middle" font-size="18" font-weight="900" fill="#1E293B">${q.labelB}</text>`;
+      }
+
+      // 下段：教科書 p.5 / p.8 の黄色い算数ブロック台（タップでブロック自体がスライド）
+      const step = 42;
+      const bw = 36;
+      const totalW = q.sum * step - (step - bw);
+      const baseStartX = (780 - totalW) / 2;
+      const blockY = 202;
+
+      const leftW = q.a * step - (step - bw);
+      const rightW = q.b * step - (step - bw);
+      const rightBaseX = baseStartX + q.a * step;
+
+      let leftBlocks = '';
+      for (let i = 0; i < q.a; i++) {
+        leftBlocks += drawMathBlock(baseStartX + i * step, blockY, '#F97316');
+      }
+      let rightBlocks = '';
+      for (let j = 0; j < q.b; j++) {
+        rightBlocks += drawMathBlock(rightBaseX + j * step, blockY, '#FB923C');
+      }
+
+      // 教科書の枠（合併は両方とがり枠、添加は左が四角・右が左とがり枠）
+      const fy1 = blockY - 8;
+      const fy2 = blockY + 46;
+      const fMidY = (fy1 + fy2) / 2;
+
+      let leftFrame = '';
+      if (q.kind === 'merge') {
+        const lx1 = baseStartX - 8;
+        const lx2 = baseStartX + leftW + 6;
+        leftFrame = `<polygon id="tray-left-frame" points="${lx1},${fy1} ${lx2},${fy1} ${lx2 + 14},${fMidY} ${lx2},${fy2} ${lx1},${fy2}" fill="none" stroke="#64748B" stroke-width="2" stroke-linejoin="round"/>`;
+      } else {
+        const lx1 = baseStartX - 8;
+        const lx2 = baseStartX + leftW + 8;
+        leftFrame = `<rect id="tray-left-frame" x="${lx1}" y="${fy1}" width="${lx2 - lx1}" height="${fy2 - fy1}" rx="4" fill="none" stroke="#64748B" stroke-width="2"/>`;
+      }
+
+      const rx1 = rightBaseX - 6;
+      const rx2 = rightBaseX + rightW + 8;
+      const rightFrame = `<polygon id="tray-right-frame" points="${rx1 - 14},${fMidY} ${rx1},${fy1} ${rx2},${fy1} ${rx2},${fy2} ${rx1},${fy2}" fill="none" stroke="#64748B" stroke-width="2" stroke-linejoin="round"/>`;
+
+      // 矢印ヒント（文章なし、視覚記号のみ）
+      const gapCenterX = q.kind === 'merge'
+        ? (baseStartX + leftW + 3)
+        : (baseStartX + leftW + 45);
+
+      const arrowSvg = q.kind === 'merge'
+        ? `
+          <g id="tray-arrow" class="arrow-hint">
+            <path d="M ${gapCenterX - 24} ${fMidY} L ${gapCenterX - 6} ${fMidY} M ${gapCenterX - 13} ${fMidY - 7} L ${gapCenterX - 5} ${fMidY} L ${gapCenterX - 13} ${fMidY + 7}" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M ${gapCenterX + 24} ${fMidY} L ${gapCenterX + 6} ${fMidY} M ${gapCenterX + 13} ${fMidY - 7} L ${gapCenterX + 5} ${fMidY} L ${gapCenterX + 13} ${fMidY + 7}" fill="none" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>`
+        : `
+          <g id="tray-arrow" class="arrow-hint">
+            <path d="M ${gapCenterX + 16} ${fMidY} L ${gapCenterX - 14} ${fMidY} M ${gapCenterX - 5} ${fMidY - 8} L ${gapCenterX - 15} ${fMidY} L ${gapCenterX - 5} ${fMidY + 8}" fill="none" stroke="#EA580C" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>`;
+
+      const joinedOutline = `<rect id="tray-joined-box" x="${baseStartX - 10}" y="${fy1}" width="${totalW + 20}" height="${fy2 - fy1}" rx="8" fill="none" stroke="#EA580C" stroke-width="2.6" style="transition: opacity 0.25s ease"/>`;
+
+      card.innerHTML = `
+        <svg viewBox="0 0 780 286" aria-label="たしざんの ず">
+          ${sceneSvg}
+
+          <g class="tray-tap" id="block-tray">
+            <rect x="28" y="160" width="724" height="116" rx="20" fill="#FEF9C3" stroke="#FACC15" stroke-width="2.4"/>
+            ${arrowSvg}
+            ${joinedOutline}
+            <g id="tray-left-group" class="block-slide">
+              ${leftFrame}
+              ${leftBlocks}
+            </g>
+            <g id="tray-right-group" class="block-slide">
+              ${rightFrame}
+              ${rightBlocks}
+            </g>
+          </g>
+        </svg>
+      `;
+
+      state.addWaitDx = addMeta ? addMeta.waitDx : 0;
+      state.addWaitDy = addMeta ? addMeta.waitDy : 0;
+      syncBlockTrayTransforms();
+
+      const toggleMove = () => {
+        state.blocksJoined = !state.blocksJoined;
+        syncBlockTrayTransforms();
+      };
+      document.getElementById('block-tray').addEventListener('click', toggleMove);
+      const sTap = document.getElementById('scene-tap');
+      if (sTap) sTap.addEventListener('click', toggleMove);
+    }
+
+    function syncBlockTrayTransforms() {
+      const q = currentQ();
+      const lg = document.getElementById('tray-left-group');
+      const rg = document.getElementById('tray-right-group');
+      const lf = document.getElementById('tray-left-frame');
+      const rf = document.getElementById('tray-right-frame');
+      const ar = document.getElementById('tray-arrow');
+      const jb = document.getElementById('tray-joined-box');
+      if (!lg || !rg) return;
+
+      const dxL = state.blocksJoined ? 0 : (q.kind === 'merge' ? -54 : 0);
+      const dxR = state.blocksJoined ? 0 : (q.kind === 'merge' ? 54 : 96);
+      lg.style.transform = `translateX(${dxL}px)`;
+      rg.style.transform = `translateX(${dxR}px)`;
+      if (lf) lf.style.opacity = state.blocksJoined ? '0' : '0.85';
+      if (rf) rf.style.opacity = state.blocksJoined ? '0' : '0.85';
+      if (ar) ar.style.opacity = state.blocksJoined ? '0' : '1';
+      if (jb) jb.style.opacity = state.blocksJoined ? '1' : '0';
+
+      const sg = document.getElementById('scene-incoming-group');
+      const sa = document.getElementById('scene-arrow');
+      if (sg) {
+        const sdx = state.blocksJoined ? 0 : (state.addWaitDx || 0);
+        const sdy = state.blocksJoined ? 0 : (state.addWaitDy || 0);
+        sg.style.transform = `translate(${sdx}px, ${sdy}px)`;
+      }
+      if (sa) sa.style.opacity = state.blocksJoined ? '0.18' : '1';
+    }
+
+    function makeSlotHtml(step, idx) {
+      const val = state.slotValues[step.id] ?? '';
+      const locked = Boolean(state.lockedSteps[step.id]);
+      const wrong = Boolean(state.wrongSteps[step.id]);
+      const active = !locked && state.activeSlotId === step.id;
+      const cls = ['slot-input'];
+      if (active) cls.push('active');
+      if (locked) cls.push('locked');
+      if (wrong) cls.push('wrong');
+      return `<input type="text" readonly inputmode="none" data-slot-id="${step.id}" data-step-idx="${idx}" class="${cls.join(' ')}" value="${val}" aria-label="こたえ">`;
+    }
+
+    function renderAnswerArea() {
+      const expr = document.getElementById('answer-expr');
+      const q = currentQ();
+
+      if (q.form === 'count') {
+        expr.innerHTML = `
+          <span class="expr-txt">${q.lead}</span>
+          ${makeSlotHtml(q.steps[0], 0)}
+          <span class="expr-txt">${q.tail}</span>
+        `;
+      } else if (q.form === 'calc') {
+        expr.innerHTML = `
+          <span class="expr-txt">しき</span>
+          <span class="expr-sym">${q.a} ＋ ${q.b} ＝</span>
+          ${makeSlotHtml(q.steps[0], 0)}
+        `;
+      } else {
+        expr.innerHTML = `
+          <span class="expr-txt">しき</span>
+          ${makeSlotHtml(q.steps[0], 0)}
+          <span class="expr-sym">＋</span>
+          ${makeSlotHtml(q.steps[1], 1)}
+          <span class="expr-sym">＝</span>
+          ${makeSlotHtml(q.steps[2], 2)}
+        `;
+      }
+
+      expr.querySelectorAll('.slot-input').forEach(inp => {
+        inp.addEventListener('click', () => {
+          const sid = inp.dataset.slotId;
+          const sIdx = Number(inp.dataset.stepIdx);
+          if (state.lockedSteps[sid] || state.completed[state.qIdx]) return;
+          state.stepIdx = sIdx;
+          state.activeSlotId = sid;
+          state.overwriteOnNextDigit = Boolean(state.wrongSteps[sid]);
+          renderAnswerArea();
+          updateButtonsAndPad();
+        });
+      });
+    }
+
+    function isStepFilled(step) {
+      return (state.slotValues[step.id] ?? '').trim() !== '';
+    }
+
+    function allStepsFilled() {
+      return currentQ().steps.every(isStepFilled);
+    }
+
+    function findNextUnlockedStepIndex(fromIdx) {
+      const steps = currentQ().steps;
+      for (let i = fromIdx + 1; i < steps.length; i++) {
+        if (!state.lockedSteps[steps[i].id]) return i;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        if (i !== fromIdx && !state.lockedSteps[steps[i].id] && !isStepFilled(steps[i])) return i;
+      }
+      return -1;
+    }
+
+    function updateButtonsAndPad() {
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+      const tenkeyEnabled = !done && Boolean(state.activeSlotId) && !state.lockedSteps[state.activeSlotId];
+
+      document.querySelectorAll('.tk-btn').forEach(b => {
+        b.disabled = !tenkeyEnabled;
+      });
+
+      const btnStepNext = document.getElementById('btn-step-next');
+      const btnGrade = document.getElementById('btn-grade');
+      const btnNextQ = document.getElementById('btn-next-q');
+
+      if (done) {
+        btnStepNext.style.display = 'none';
+        btnGrade.style.display = 'none';
+        btnNextQ.style.display = 'block';
+        btnNextQ.textContent = state.qIdx < 5 ? 'つぎへ ▶' : 'おわり 🎉';
+        return;
+      }
+
+      btnNextQ.style.display = 'none';
+      const step = q.steps[state.stepIdx];
+      const nextIdx = findNextUnlockedStepIndex(state.stepIdx);
+      const curFilled = step ? isStepFilled(step) : false;
+
+      if (!allStepsFilled() && nextIdx !== -1) {
+        btnStepNext.style.display = 'block';
+        btnStepNext.disabled = !curFilled;
+        btnGrade.style.display = 'none';
+      } else {
+        btnStepNext.style.display = 'none';
+        btnGrade.style.display = 'block';
+        btnGrade.disabled = !allStepsFilled();
+      }
+    }
+
+    function inputDigit(d) {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const step = q.steps.find(s => s.id === state.activeSlotId);
+      if (!step || state.lockedSteps[step.id]) return;
+
+      let cur = state.slotValues[step.id] ?? '';
+      if (state.overwriteOnNextDigit) {
+        cur = '';
+        state.overwriteOnNextDigit = false;
+      }
+      delete state.wrongSteps[step.id];
+      setJudgeBadge('', '');
+
+      const maxLen = step.maxLen || 2;
+      if (cur === '0') cur = d;
+      else if (cur.length < maxLen) cur += d;
+      else cur = cur.slice(0, maxLen - 1) + d;
+
+      state.slotValues[step.id] = cur;
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function backspaceSlot() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.lockedSteps[id]) return;
+      state.overwriteOnNextDigit = false;
+      delete state.wrongSteps[id];
+      setJudgeBadge('', '');
+      const cur = state.slotValues[id] ?? '';
+      state.slotValues[id] = cur.slice(0, -1);
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function clearSlot() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.lockedSteps[id]) return;
+      state.overwriteOnNextDigit = false;
+      delete state.wrongSteps[id];
+      setJudgeBadge('', '');
+      state.slotValues[id] = '';
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function advanceStep() {
+      const q = currentQ();
+      const curStep = q.steps[state.stepIdx];
+      if (!curStep || !isStepFilled(curStep)) return;
+      const nextIdx = findNextUnlockedStepIndex(state.stepIdx);
+      if (nextIdx !== -1) {
+        state.stepIdx = nextIdx;
+        const ns = q.steps[nextIdx];
+        state.activeSlotId = ns.id;
+        state.overwriteOnNextDigit = Boolean(state.wrongSteps[ns.id]);
+        renderAnswerArea();
+        updateButtonsAndPad();
+      }
+    }
+
+    function gradeCurrentQuestion() {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || !allStepsFilled()) return;
+
+      let allOk = true;
+      let firstWrongIdx = -1;
+
+      q.steps.forEach((step, idx) => {
+        if (state.lockedSteps[step.id]) return;
+        const userVal = (state.slotValues[step.id] ?? '').trim();
+        if (userVal === step.ans) {
+          state.lockedSteps[step.id] = true;
+          delete state.wrongSteps[step.id];
+        } else {
+          allOk = false;
+          state.wrongSteps[step.id] = true;
+          if (firstWrongIdx === -1) firstWrongIdx = idx;
+        }
+      });
+
+      // 採点時にまだブロックを動かしていなければ自動でスライドして視覚確認させる
+      if (!state.blocksJoined) {
+        state.blocksJoined = true;
+        syncBlockTrayTransforms();
+      }
+
+      if (allOk) {
+        state.completed[state.qIdx] = true;
+        state.activeSlotId = null;
+        renderProgressDots();
+        renderAnswerArea();
+        updateButtonsAndPad();
+        setJudgeBadge('ok', q.form === 'count' ? '◎ せいかい！' : `◎ こたえ ${q.ansLabel}`);
+
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 34, spread: 55, origin: { y: 0.72 } });
+        }
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        if (firstWrongIdx !== -1) {
+          state.stepIdx = firstWrongIdx;
+          state.activeSlotId = q.steps[firstWrongIdx].id;
+          state.overwriteOnNextDigit = true;
+        }
+        renderAnswerArea();
+        updateButtonsAndPad();
+        setJudgeBadge('ng', 'ぶろっくを かぞえよう');
+      }
+    }
+
+    function goNextQuestionOrFinish() {
+      if (state.qIdx < 5) {
+        loadQuestion(state.qIdx + 1);
+        return;
+      }
+      const firstTryCount = state.firstTryCorrect.filter(Boolean).length;
+      const score = firstTryCount >= 6 ? 100 : Math.max(60, Math.round((firstTryCount / 6) * 100));
+      const elapsed = LearningApp.getElapsedSeconds();
+      LearningApp.reportScore(score);
+      LearningApp.reportClear({ score, mistakeCount: state.mistakeCount, elapsed });
+
+      document.getElementById('clear-stats-text').textContent = `${score}てん　／　${elapsed}びょう`;
+      document.getElementById('clear-overlay').classList.add('show');
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 85, spread: 78, origin: { y: 0.55 } });
+      }
+    }
+
+    document.querySelectorAll('.tk-btn[data-digit]').forEach(btn => {
+      btn.addEventListener('click', () => inputDigit(btn.dataset.digit));
+    });
+    document.getElementById('tk-bs').addEventListener('click', backspaceSlot);
+    document.getElementById('tk-clr').addEventListener('click', clearSlot);
+
+    document.getElementById('btn-step-next').addEventListener('click', advanceStep);
+    document.getElementById('btn-grade').addEventListener('click', gradeCurrentQuestion);
+    document.getElementById('btn-next-q').addEventListener('click', goNextQuestionOrFinish);
+
+    document.getElementById('btn-restart').addEventListener('click', initSession);
+    document.getElementById('btn-retry').addEventListener('click', initSession);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      LearningApp.finishPlay();
+    });
+
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        inputDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceSlot();
+      } else if (e.key === 'Delete') {
+        e.preventDefault();
+        clearSlot();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.completed[state.qIdx]) {
+          goNextQuestionOrFinish();
+        } else if (!allStepsFilled()) {
+          advanceStep();
+        } else {
+          gradeCurrentQuestion();
+        }
+      }
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-prev-q').addEventListener('click', () => {
+        loadQuestion((state.qIdx + 5) % 6);
+      });
+      document.getElementById('dev-next-q').addEventListener('click', () => {
+        loadQuestion((state.qIdx + 1) % 6);
+      });
+      document.getElementById('dev-variant').addEventListener('click', () => {
+        const pool = POOLS[state.qIdx];
+        const nextV = (state.variantIndices[state.qIdx] + 1) % pool.length;
+        state.variantIndices[state.qIdx] = nextV;
+        state.questions[state.qIdx] = buildQuestion(state.qIdx, nextV);
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    initSession();
+  </script>
+</body>
+</html>

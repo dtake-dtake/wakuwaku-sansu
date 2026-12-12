@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>はこの 形の めんと へん・ちょう点</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "はこの 形の めんと へん・ちょう点",
+      description: "はこの 形や さいころの 形の「めん」「へん」「ちょう点」の 数や ならび方を、さわって たしかめよう！",
+      grade: "小2",
+      subject: "算数",
+      unit: "はこの 形",
+      subUnit: "めんと へん・ちょう点（p.95〜98, 101）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林下p95-98,101"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #0284C7;
+      --primary-dark: #075985;
+      --primary-soft: #E0F2FE;
+      --accent: #4F46E5;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --bg-page: #F0F9FF;
+      --bg-shell: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: var(--bg-shell);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(7, 89, 133, 0.14);
+      border: 2px solid #BAE6FD;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(90deg, #075985 0%, #0284C7 60%, #0EA5E9 100%);
+      color: #FFFFFF;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    #title-text { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #F0F9FF;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.32); }
+    .q-num-badge {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .dot.active { background: #FDE047; border-color: #FFFFFF; transform: scale(1.22); }
+    .dot.done { background: #22C55E; border-color: #FFFFFF; }
+    .dot.dev-jump { cursor: pointer; }
+    #btn-reset {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.3); }
+
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 224px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #work-area {
+      padding: 7px 12px 7px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      overflow: hidden;
+      background: #F8FAFC;
+    }
+
+    .story-card {
+      flex: 0 0 auto;
+      background: #FFFFFF;
+      border: 2px solid #7DD3FC;
+      border-left: 6px solid var(--primary);
+      border-radius: 12px;
+      padding: 6px 12px;
+    }
+    .story-text { font-size: 17.5px; font-weight: 900; line-height: 1.38; color: var(--ink); }
+    .q-inline-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    #diagram-box {
+      flex: 1 1 0;
+      min-height: 0;
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 13px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #diagram-box svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+
+    #answer-card {
+      flex: 0 0 auto;
+      background: #FFFFFF;
+      border: 2px solid #94A3B8;
+      border-radius: 13px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    #answer-card.done-card { border-color: var(--ok); background: #F0FDF4; }
+    .part-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-height: 36px; }
+    .part-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .eq-inline { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 900; flex-wrap: nowrap; }
+
+    #app-shell .num-slot {
+      width: 68px;
+      height: 36px !important;
+      border-radius: 10px;
+      border: 2.5px solid #94A3B8;
+      background: #F8FAFC;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+      transition: all 0.12s ease;
+    }
+    #app-shell .num-slot.focused { border-color: var(--accent); background: #EEF2FF; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22); }
+    #app-shell .num-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #15803D; box-shadow: none; cursor: default; }
+    #app-shell .num-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+
+    .choice-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; border-radius: 12px; transition: outline 0.12s ease; }
+    .choice-group.focused-group { outline: 2.5px solid var(--accent); outline-offset: 3px; }
+    #app-shell .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 36px !important;
+      padding: 0 13px !important;
+      border-radius: 10px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    #app-shell .choice-pill:hover:not(.selected):not(.correct):not(:disabled) { border-color: var(--primary); background: #F0F9FF; }
+    #app-shell .choice-pill.selected { border-color: var(--accent); background: var(--accent); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.22); }
+    #app-shell .choice-pill.correct,
+    #app-shell .choice-pill.selected.correct { border-color: var(--ok); background: var(--ok-soft); color: #15803D; box-shadow: none; cursor: default; }
+    #app-shell .choice-pill.wrong,
+    #app-shell .choice-pill.selected.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+    .choice-check { display: none; font-size: 13px; font-weight: 900; }
+    .choice-pill.selected .choice-check,
+    .choice-pill.correct .choice-check { display: inline; }
+
+    #feedback-bar {
+      min-height: 32px;
+      border-radius: 10px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    #feedback-bar.info { background: #E0F2FE; color: #075985; border: 1.5px solid #7DD3FC; }
+    #feedback-bar.ok { background: var(--ok-soft); color: #15803D; border: 1.5px solid #86EFAC; }
+    #feedback-bar.ng { background: var(--ng-soft); color: #B91C1C; border: 1.5px solid #FCA5A5; }
+
+    #right-col {
+      background: #0C4A6E;
+      padding: 9px 10px 9px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      color: #FFFFFF;
+      min-height: 0;
+    }
+    #keypad-wrap { display: flex; flex-direction: column; gap: 5px; transition: opacity 0.15s ease; }
+    #keypad-wrap.muted { opacity: 0.34; pointer-events: none; }
+    .keypad-title { font-size: 12px; font-weight: 800; color: #BAE6FD; text-align: center; }
+    #keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #app-shell .key-btn {
+      height: 49px !important;
+      border: none;
+      border-radius: 11px;
+      background: #0369A1;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #082F49;
+      transition: transform 0.08s ease;
+    }
+    #app-shell .key-btn:hover { background: #0284C7; }
+    #app-shell .key-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #082F49; }
+    #app-shell .key-btn.bs,
+    #app-shell .key-btn.clear { background: #475569; font-size: 13px; box-shadow: 0 3px 0 #1E293B; }
+
+    .action-stack { display: flex; flex-direction: column; gap: 7px; }
+    #btn-check {
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #15803D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    #btn-check:active { transform: translateY(2px); box-shadow: 0 2px 0 #15803D; }
+    #btn-next {
+      display: none;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 16.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #075985;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .hint-mini {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #E0F2FE;
+      text-align: center;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    #overlay-screen {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(240, 249, 255, 0.96);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    #overlay-screen.hidden { display: none; }
+    .overlay-card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      border: 3px solid var(--primary);
+      max-width: 620px;
+      width: 100%;
+      padding: 20px 26px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(7, 89, 133, 0.16);
+    }
+    .overlay-pill {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .overlay-title { font-size: 23px; font-weight: 900; color: var(--ink); margin-bottom: 8px; }
+    .overlay-desc { font-size: 14.5px; color: var(--ink-muted); line-height: 1.55; margin-bottom: 14px; }
+    .stats-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .stat-chip { background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 11px; padding: 6px 14px; font-size: 13.5px; font-weight: 800; }
+    .btn-primary-lg {
+      background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 34px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #075985;
+    }
+    .btn-row { display: flex; gap: 12px; justify-content: center; }
+    .btn-secondary-lg {
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      border: 2.5px solid var(--primary);
+      border-radius: 14px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-lg:hover { background: #E0F2FE; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">はこの 形の めんと へん・ちょう点</span>
+        <span class="badge-page">下 p.95〜98・101</span>
+      </div>
+      <div class="top-right">
+        <div class="dev-bar" id="dev-bar">
+          <button class="dev-btn" id="dev-q-btn" type="button">📂 1/5 ▶</button>
+          <button class="dev-btn" id="dev-v-btn" type="button">🎲 1/4 ▶</button>
+        </div>
+        <span class="q-num-badge" id="q-pill">もんだい 1 / 5</span>
+        <div id="progress-dots"></div>
+        <button id="btn-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <main id="work-area">
+        <section class="story-card">
+          <div class="story-text" id="q-story"></div>
+        </section>
+
+        <section id="diagram-box"></section>
+
+        <section id="answer-card"></section>
+
+        <div id="feedback-bar" class="info">
+          <span id="feedback-text">図を タップして、めんと へん・ちょう点を たしかめよう！</span>
+          <span id="step-indicator">1 / 5</span>
+        </div>
+      </main>
+
+      <aside id="right-col">
+        <div id="keypad-wrap">
+          <div class="keypad-title">数字ボタン</div>
+          <div id="keypad-grid">
+            <button class="key-btn" data-key="7" type="button">7</button>
+            <button class="key-btn" data-key="8" type="button">8</button>
+            <button class="key-btn" data-key="9" type="button">9</button>
+            <button class="key-btn" data-key="4" type="button">4</button>
+            <button class="key-btn" data-key="5" type="button">5</button>
+            <button class="key-btn" data-key="6" type="button">6</button>
+            <button class="key-btn" data-key="1" type="button">1</button>
+            <button class="key-btn" data-key="2" type="button">2</button>
+            <button class="key-btn" data-key="3" type="button">3</button>
+            <button class="key-btn clear" data-action="clear" type="button">けす</button>
+            <button class="key-btn" data-key="0" type="button">0</button>
+            <button class="key-btn bs" data-action="bs" type="button">1字けす</button>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-check" type="button">💮 まるつけ</button>
+          <button id="btn-next" type="button">つぎの もんだいへ ▶</button>
+          <div class="hint-mini">
+            図を タップして たしかめられるよ（キーボード・Enter も つかえるよ）
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="overlay-screen">
+      <div class="overlay-card" id="overlay-card"></div>
+    </div>
+  </div>
+
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const Q_VARIANTS = {
+      q1: [
+        { story: 'おかしばこの「めん」を 紙に うつしとりました。めんの 数と、むかいあう 2つの めんを しらべよう。', d: 4, w: 8, h: 5 },
+        { story: 'ティッシュの はこの「めん」を 紙に うつしとりました。めんの 数と、むかいあう 2つの めんを しらべよう。', d: 4, w: 9, h: 3 },
+        { story: 'プレゼントの はこの「めん」を 紙に うつしとりました。めんの 数と、むかいあう 2つの めんを しらべよう。', d: 5, w: 7, h: 6 },
+        { story: 'ふでばこの「めん」を 紙に うつしとりました。めんの 数と、むかいあう 2つの めんを しらべよう。', d: 3, w: 8, h: 4 }
+      ],
+      q2: [
+        { story: 'さいころの 形の はこから、6つの めんを うつしとりました。めんの 数と、形・大きさを しらべよう。', s: 4 },
+        { story: 'さいころの 形の つみ木から、6つの めんを うつしとりました。めんの 数と、形・大きさを しらべよう。', s: 6 },
+        { story: 'さいころの 形の こばこから、6つの めんを うつしとりました。めんの 数と、形・大きさを しらべよう。', s: 5 },
+        { story: 'さいころの 形の クッションから、6つの めんを うつしとりました。めんの 数と、形・大きさを しらべよう。', s: 7 }
+      ],
+      q3: [
+        // Cross net: row0=(1,あ), row1=(0,い)(1,う)(2,え)(3,お), row2=(1,か)
+        // Pairs: あ-か, い-え, う-お
+        {
+          story: '6つの めんを つないだ 図を、点線で おって はこを 作ります。「う」を 下の めんに すると、上の めん（むかいあう めん）は どれですか。',
+          cells: [
+            { gx: 1, gy: 0, lbl: 'あ', w: 56, h: 34, pair: 0 },
+            { gx: 0, gy: 1, lbl: 'い', w: 34, h: 46, pair: 1 },
+            { gx: 1, gy: 1, lbl: 'う', w: 56, h: 46, pair: 2 },
+            { gx: 2, gy: 1, lbl: 'え', w: 34, h: 46, pair: 1 },
+            { gx: 3, gy: 1, lbl: 'お', w: 56, h: 46, pair: 2 },
+            { gx: 1, gy: 2, lbl: 'か', w: 56, h: 34, pair: 0 }
+          ],
+          baseLbl: 'う',
+          ansLbl: 'お',
+          choices: ['あ', 'い', 'お', 'か']
+        },
+        {
+          story: '6つの めんを つないだ 図を、点線で おって はこを 作ります。「あ」を 下の めんに すると、上の めん（むかいあう めん）は どれですか。',
+          cells: [
+            { gx: 1, gy: 0, lbl: 'あ', w: 56, h: 34, pair: 0 },
+            { gx: 0, gy: 1, lbl: 'い', w: 34, h: 46, pair: 1 },
+            { gx: 1, gy: 1, lbl: 'う', w: 56, h: 46, pair: 2 },
+            { gx: 2, gy: 1, lbl: 'え', w: 34, h: 46, pair: 1 },
+            { gx: 3, gy: 1, lbl: 'お', w: 56, h: 46, pair: 2 },
+            { gx: 1, gy: 2, lbl: 'か', w: 56, h: 34, pair: 0 }
+          ],
+          baseLbl: 'あ',
+          ansLbl: 'か',
+          choices: ['い', 'う', 'お', 'か']
+        },
+        {
+          story: '6つの めんを つないだ 図を、点線で おって はこを 作ります。「い」を 下の めんに すると、上の めん（むかいあう めん）は どれですか。',
+          cells: [
+            { gx: 0, gy: 0, lbl: 'あ', w: 36, h: 34, pair: 0 },
+            { gx: 0, gy: 1, lbl: 'い', w: 36, h: 46, pair: 1 },
+            { gx: 1, gy: 1, lbl: 'う', w: 56, h: 46, pair: 2 },
+            { gx: 2, gy: 1, lbl: 'え', w: 36, h: 46, pair: 1 },
+            { gx: 3, gy: 1, lbl: 'お', w: 56, h: 46, pair: 2 },
+            { gx: 2, gy: 2, lbl: 'か', w: 36, h: 34, pair: 0 }
+          ],
+          baseLbl: 'い',
+          ansLbl: 'え',
+          choices: ['あ', 'う', 'え', 'か']
+        },
+        {
+          story: 'さいころの 形の 6つの めんを つないだ 図で、「う」を 下の めんに すると、上の めん（むかいあう めん）は どれですか。',
+          cells: [
+            { gx: 2, gy: 0, lbl: 'あ', w: 44, h: 44, pair: 0 },
+            { gx: 0, gy: 1, lbl: 'い', w: 44, h: 44, pair: 1 },
+            { gx: 1, gy: 1, lbl: 'う', w: 44, h: 44, pair: 2 },
+            { gx: 2, gy: 1, lbl: 'え', w: 44, h: 44, pair: 1 },
+            { gx: 3, gy: 1, lbl: 'お', w: 44, h: 44, pair: 2 },
+            { gx: 1, gy: 2, lbl: 'か', w: 44, h: 44, pair: 0 }
+          ],
+          baseLbl: 'う',
+          ansLbl: 'お',
+          choices: ['あ', 'え', 'お', 'か']
+        }
+      ],
+      q4: [
+        { story: 'はこの 形の「へん」と「ちょう点」を タップして かぞえよう。ぜんぶで いくつ ありますか。', d: 4, w: 8, h: 5 },
+        { story: 'はこの 形の「へん」と「ちょう点」の 数を しらべよう。ぜんぶで いくつ ありますか。', d: 5, w: 7, h: 4 },
+        { story: 'さいころの 形の「へん」と「ちょう点」の 数を しらべよう。ぜんぶで いくつ ありますか。', d: 5, w: 5, h: 5 },
+        { story: 'たて長の はこの「へん」と「ちょう点」を かぞえよう。ぜんぶで いくつ ありますか。', d: 4, w: 5, h: 7 }
+      ],
+      q5: [
+        { story: '赤色の へんと 同じ 長さ（8cm）の へんを タップして さがそう！ 赤色の へんも 入れて ぜんぶで 何本 ありますか。', dir: 'w', len: 8, d: 4, w: 8, h: 5 },
+        { story: '赤色の へんと 同じ 長さ（5cm）の へんを タップして さがそう！ 赤色の へんも 入れて ぜんぶで 何本 ありますか。', dir: 'h', len: 5, d: 4, w: 8, h: 5 },
+        { story: '赤色の へんと 同じ 長さ（4cm）の へんを タップして さがそう！ 赤色の へんも 入れて ぜんぶで 何本 ありますか。', dir: 'd', len: 4, d: 4, w: 9, h: 6 },
+        { story: '赤色の へんと 同じ 長さ（7cm）の へんを タップして さがそう！ 赤色の へんも 入れて ぜんぶで 何本 ありますか。', dir: 'h', len: 7, d: 4, w: 6, h: 7 }
+      ]
+    };
+
+    const state = {
+      qIdx: 0,
+      variantIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakes: 0,
+      startTime: Date.now(),
+      bestStats: null,
+      slotValues: {},
+      lockedSlots: {},
+      wrongSlots: {},
+      overwriteSlots: {},
+      activeSlotId: 's1',
+      activeStep: null,
+      choiceValues: {},
+      lockedChoices: {},
+      wrongChoices: {},
+      shuffledOptions: {},
+      // Interactive diagram states
+      q1PairHighlight: 0,   // 0: top/bottom, 1: front/back, 2: left/right
+      q2TappedFaces: [],
+      q3TappedCell: null,
+      q4Mode: 'edge',       // 'edge' | 'vertex'
+      q4TappedEdges: [],
+      q4TappedVerts: [],
+      q5TappedEdges: [0]
+    };
+
+    function pickRandomVariants() {
+      for (let i = 0; i < 5; i++) {
+        const arr = Q_VARIANTS['q' + (i + 1)];
+        state.variantIdx[i] = Math.floor(Math.random() * arr.length);
+      }
+    }
+
+    function getCurrentVariant() {
+      return Q_VARIANTS['q' + (state.qIdx + 1)][state.variantIdx[state.qIdx]];
+    }
+
+    function prepareChoicesForQuestion() {
+      const q = getCurrentVariant();
+      state.shuffledOptions = {};
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+        state.activeStep = steps[0] || null;
+      }
+      if (state.qIdx === 0) {
+        state.shuffledOptions.c1 = shuffleArray(['同じ', 'ちがう']);
+      } else if (state.qIdx === 1) {
+        state.shuffledOptions.c1 = shuffleArray(['ぜんぶ 同じ', '2つずつ 同じ']);
+      } else if (state.qIdx === 2) {
+        state.shuffledOptions.c1 = shuffleArray(q.choices);
+      }
+    }
+
+    function clearQuestionInputs() {
+      state.slotValues = {};
+      state.lockedSlots = {};
+      state.wrongSlots = {};
+      state.overwriteSlots = {};
+      state.choiceValues = {};
+      state.lockedChoices = {};
+      state.wrongChoices = {};
+      state.activeSlotId = 's1';
+      state.activeStep = null;
+      state.q1PairHighlight = 0;
+      state.q2TappedFaces = [];
+      state.q3TappedCell = null;
+      state.q4Mode = 'edge';
+      state.q4TappedEdges = [];
+      state.q4TappedVerts = [];
+      const q5 = Q_VARIANTS.q5[state.variantIdx[4]];
+      const refEdge = q5.dir === 'w' ? 2 : (q5.dir === 'h' ? 8 : 1);
+      state.q5TappedEdges = [refEdge];
+      prepareChoicesForQuestion();
+    }
+
+    function getSlotIds() {
+      if (state.qIdx === 0 || state.qIdx === 1) return ['s1'];
+      if (state.qIdx === 3) return ['s1', 's2'];
+      if (state.qIdx === 4) return ['s1', 's2'];
+      return [];
+    }
+
+    function getChoiceGroupIds() {
+      if (state.qIdx === 0 || state.qIdx === 1 || state.qIdx === 2) return ['c1'];
+      return [];
+    }
+
+    function getStepSequence() {
+      if (state.qIdx === 0 || state.qIdx === 1) return [{ type: 'slot', id: 's1' }, { type: 'choice', id: 'c1' }];
+      if (state.qIdx === 2) return [{ type: 'choice', id: 'c1' }];
+      if (state.qIdx === 3) return [{ type: 'slot', id: 's1' }, { type: 'slot', id: 's2' }];
+      return [{ type: 'slot', id: 's1' }, { type: 'slot', id: 's2' }];
+    }
+
+    function isStepLocked(st) {
+      return st.type === 'slot' ? Boolean(state.lockedSlots[st.id]) : Boolean(state.lockedChoices[st.id]);
+    }
+
+    function isStepFilled(st) {
+      return st.type === 'slot'
+        ? Boolean((state.slotValues[st.id] || '').trim())
+        : Boolean(state.choiceValues[st.id]);
+    }
+
+    function isSameStep(a, b) {
+      return Boolean(a && b && a.type === b.type && a.id === b.id);
+    }
+
+    // 3D Box Geometry Helper
+    // Vertices:
+    // Top: 0=BackLeft, 1=BackRight, 2=FrontRight, 3=FrontLeft
+    // Bot: 4=BackLeft, 5=BackRight, 6=FrontRight, 7=FrontLeft
+    function makeBox3D(cx, cy, wPx, hPx, dxPx, dyPx) {
+      const fLeft = cx - (wPx + dxPx) / 2;
+      const fTop = cy - (hPx - dyPx) / 2;
+      const v = [
+        { x: fLeft + dxPx, y: fTop - dyPx },               // 0: T-BL
+        { x: fLeft + dxPx + wPx, y: fTop - dyPx },         // 1: T-BR
+        { x: fLeft + wPx, y: fTop },                       // 2: T-FR
+        { x: fLeft, y: fTop },                             // 3: T-FL
+        { x: fLeft + dxPx, y: fTop - dyPx + hPx },         // 4: B-BL (hidden)
+        { x: fLeft + dxPx + wPx, y: fTop - dyPx + hPx },   // 5: B-BR
+        { x: fLeft + wPx, y: fTop + hPx },                 // 6: B-FR
+        { x: fLeft, y: fTop + hPx }                        // 7: B-FL
+      ];
+      // 12 edges:
+      // w-edges (horizontal): 0:(0,1), 2:(3,2), 4:(4,5)[hid], 6:(7,6)
+      // d-edges (depth):      1:(1,2), 3:(0,3), 5:(5,6), 7:(4,7)[hid]
+      // h-edges (vertical):   8:(3,7), 9:(2,6), 10:(1,5), 11:(0,4)[hid]
+      const edges = [
+        { a: 0, b: 1, dir: 'w', hidden: false },
+        { a: 1, b: 2, dir: 'd', hidden: false },
+        { a: 3, b: 2, dir: 'w', hidden: false },
+        { a: 0, b: 3, dir: 'd', hidden: false },
+        { a: 4, b: 5, dir: 'w', hidden: true },
+        { a: 5, b: 6, dir: 'd', hidden: false },
+        { a: 7, b: 6, dir: 'w', hidden: false },
+        { a: 4, b: 7, dir: 'd', hidden: true },
+        { a: 3, b: 7, dir: 'h', hidden: false },
+        { a: 2, b: 6, dir: 'h', hidden: false },
+        { a: 1, b: 5, dir: 'h', hidden: false },
+        { a: 0, b: 4, dir: 'h', hidden: true }
+      ];
+      const pts = (idxs) => idxs.map(i => `${v[i].x.toFixed(1)},${v[i].y.toFixed(1)}`).join(' ');
+      return { v, edges, pts };
+    }
+
+    function renderDiagram() {
+      const q = getCurrentVariant();
+      const box = document.getElementById('diagram-box');
+      const done = state.completed[state.qIdx];
+
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+        state.activeStep = steps[0] || null;
+      }
+      if (state.qIdx === 0) {
+        const wPx = q.w * 15, hPx = q.h * 15, dxPx = q.d * 10, dyPx = q.d * 7;
+        const b3 = makeBox3D(138, 100, wPx, hPx, dxPx, dyPx);
+        const pairColors = [
+          { fill: 'rgba(56, 189, 248, 0.42)', stroke: '#0284C7', cardFill: '#E0F2FE', name: '上と 下' },
+          { fill: 'rgba(251, 191, 36, 0.42)', stroke: '#D97706', cardFill: '#FEF3C7', name: '前と 後ろ' },
+          { fill: 'rgba(244, 114, 182, 0.40)', stroke: '#DB2777', cardFill: '#FCE7F3', name: '左と 右' }
+        ];
+        const pIdx = state.q1PairHighlight;
+        const pc = pairColors[pIdx];
+
+        let hlPolys = '';
+        if (pIdx === 0) {
+          hlPolys = `<polygon points="${b3.pts([4,5,6,7])}" fill="${pc.fill}"/><polygon points="${b3.pts([0,1,2,3])}" fill="${pc.fill}"/>`;
+        } else if (pIdx === 1) {
+          hlPolys = `<polygon points="${b3.pts([0,1,5,4])}" fill="${pc.fill}"/><polygon points="${b3.pts([3,2,6,7])}" fill="${pc.fill}"/>`;
+        } else {
+          hlPolys = `<polygon points="${b3.pts([0,3,7,4])}" fill="${pc.fill}"/><polygon points="${b3.pts([1,2,6,5])}" fill="${pc.fill}"/>`;
+        }
+
+        let edgeSvg = '';
+        b3.edges.forEach(e => {
+          edgeSvg += `<line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="${e.hidden ? '#64748B' : '#0F172A'}" stroke-width="${e.hidden ? 1.6 : 2.3}" ${e.hidden ? 'stroke-dasharray="4,3"' : ''}/>`;
+        });
+
+        // Draw 3 pairs of traced faces on right side (x=280..585)
+        const cards = [
+          { pair: 0, rw: q.w * 8.2, rh: q.d * 8.2, x: 294, label: '上・下の めん' },
+          { pair: 1, rw: q.w * 8.2, rh: q.h * 8.2, x: 398, label: '前・後ろの めん' },
+          { pair: 2, rw: q.d * 8.2, rh: q.h * 8.2, x: 502, label: '左・右の めん' }
+        ];
+        let tracedSvg = '';
+        cards.forEach(c => {
+          const active = pIdx === c.pair;
+          const col = pairColors[c.pair];
+          const y1 = 44 + (44 - c.rh) / 2;
+          const y2 = 100 + (44 - c.rh) / 2;
+          tracedSvg += `
+            <g class="q1-pair-tap" data-pair="${c.pair}" style="cursor:pointer;">
+              <rect x="${c.x - 6}" y="34" width="90" height="134" rx="10" fill="${active ? col.cardFill : '#FFFFFF'}" stroke="${active ? col.stroke : '#CBD5E1'}" stroke-width="${active ? 2.4 : 1.5}"/>
+              <rect x="${c.x + (78 - c.rw) / 2}" y="${y1}" width="${c.rw}" height="${c.rh}" fill="${col.cardFill}" stroke="${col.stroke}" stroke-width="2"/>
+              <rect x="${c.x + (78 - c.rw) / 2}" y="${y2}" width="${c.rw}" height="${c.rh}" fill="${col.cardFill}" stroke="${col.stroke}" stroke-width="2"/>
+              <text x="${c.x + 39}" y="159" text-anchor="middle" font-size="11" font-weight="900" fill="${active ? col.stroke : '#475569'}">${c.label}</text>
+            </g>
+          `;
+        });
+
+        box.innerHTML = `
+          <svg viewBox="0 0 600 180" aria-label="はこの 形の 6つの めん">
+            <rect x="6" y="4" width="588" height="172" rx="12" fill="${done ? '#F0FDF4' : '#F8FAFC'}" stroke="${done ? '#86EFAC' : '#E2E8F0'}" stroke-width="1.5"/>
+            <text x="138" y="23" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">はこの 形（${pc.name}が 光っているよ）</text>
+            <text x="436" y="23" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">うつしとった めん（タップで くらべよう）</text>
+            ${hlPolys}
+            ${edgeSvg}
+            ${tracedSvg}
+          </svg>
+        `;
+        box.querySelectorAll('.q1-pair-tap').forEach(el => {
+          el.addEventListener('click', () => {
+            state.q1PairHighlight = Number(el.dataset.pair);
+            renderDiagram();
+          });
+        });
+        return;
+      }
+
+      if (state.qIdx === 1) {
+        const sPx = 76, dxPx = 30, dyPx = 22;
+        const b3 = makeBox3D(128, 102, sPx, sPx, dxPx, dyPx);
+        let edgeSvg = `
+          <polygon points="${b3.pts([0,1,2,3])}" fill="#BAE6FD"/>
+          <polygon points="${b3.pts([3,2,6,7])}" fill="#E0F2FE"/>
+          <polygon points="${b3.pts([1,2,6,5])}" fill="#7DD3FC"/>
+        `;
+        b3.edges.forEach(e => {
+          edgeSvg += `<line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="${e.hidden ? '#64748B' : '#0F172A'}" stroke-width="${e.hidden ? 1.5 : 2.3}" ${e.hidden ? 'stroke-dasharray="4,3"' : ''}/>`;
+        });
+
+        let sqSvg = '';
+        const sqSize = 48;
+        for (let i = 0; i < 6; i++) {
+          const col = i % 3, row = Math.floor(i / 3);
+          const x = 278 + col * 96;
+          const y = 38 + row * 64;
+          sqSvg += `
+            <rect x="${x}" y="${y}" width="${sqSize}" height="${sqSize}" fill="${done ? '#DCFCE7' : '#E0F2FE'}" stroke="${done ? '#16A34A' : '#0284C7'}" stroke-width="2.4"/>
+          `;
+        }
+
+        box.innerHTML = `
+          <svg viewBox="0 0 600 180" aria-label="さいころの 形の 6つの めん">
+            <rect x="6" y="4" width="588" height="172" rx="12" fill="${done ? '#F0FDF4' : '#F8FAFC'}" stroke="${done ? '#86EFAC' : '#E2E8F0'}" stroke-width="1.5"/>
+            <text x="128" y="24" text-anchor="middle" font-size="13.5" font-weight="900" fill="#075985">さいころの 形（1つの へん ${q.s}cm）</text>
+            <text x="420" y="24" text-anchor="middle" font-size="13.5" font-weight="900" fill="#075985">うつしとった 6つの めん</text>
+            ${edgeSvg}
+            ${sqSvg}
+          </svg>
+        `;
+        return;
+      }
+
+      if (state.qIdx === 2) {
+        // Compute cumulative x/y positions for each column/row in the net
+        const colWidths = [0, 0, 0, 0];
+        const rowHeights = [0, 0, 0];
+        q.cells.forEach(c => {
+          colWidths[c.gx] = Math.max(colWidths[c.gx], c.w);
+          rowHeights[c.gy] = Math.max(rowHeights[c.gy], c.h);
+        });
+        const totalNetW = colWidths.reduce((a, b) => a + b, 0);
+        const totalNetH = rowHeights.reduce((a, b) => a + b, 0);
+        const startX = Math.round(190 - totalNetW / 2);
+        const startY = Math.round(98 - totalNetH / 2);
+        const colX = [startX];
+        for (let i = 1; i < 4; i++) colX[i] = colX[i - 1] + colWidths[i - 1];
+        const rowY = [startY];
+        for (let j = 1; j < 3; j++) rowY[j] = rowY[j - 1] + rowHeights[j - 1];
+
+        const pairFillDone = ['#DBEAFE', '#FEF3C7', '#DCFCE7'];
+        const pairStrokeDone = ['#2563EB', '#D97706', '#16A34A'];
+
+        let netSvg = '';
+        q.cells.forEach(c => {
+          const x = colX[c.gx], y = rowY[c.gy];
+          const isBase = c.lbl === q.baseLbl;
+          const isAns = c.lbl === q.ansLbl;
+          const isChosen = state.choiceValues.c1 === c.lbl;
+          let fill = '#FFFFFF', stroke = '#334155', sw = 2;
+          if (done) {
+            fill = isAns ? '#DCFCE7' : (isBase ? '#BAE6FD' : pairFillDone[c.pair]);
+            stroke = isAns ? '#16A34A' : (isBase ? '#0284C7' : pairStrokeDone[c.pair]);
+            sw = (isAns || isBase) ? 2.8 : 2;
+          } else if (isBase) {
+            fill = '#BAE6FD';
+            stroke = '#0284C7';
+            sw = 2.8;
+          } else if (isChosen) {
+            fill = '#E0E7FF';
+            stroke = '#4F46E5';
+            sw = 2.8;
+          }
+          netSvg += `
+            <g class="q3-net-cell" data-lbl="${c.lbl}" style="cursor:${!done && !isBase ? 'pointer' : 'default'};">
+              <rect x="${x}" y="${y}" width="${c.w}" height="${c.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+              <text x="${x + c.w / 2}" y="${y + c.h / 2 + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="#0F172A">${c.lbl}</text>
+              ${isBase ? `<text x="${x + c.w / 2}" y="${y + c.h - 4}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#075985">下</text>` : ''}
+            </g>
+          `;
+        });
+
+        // Right side: 3D folded box showing Bottom = baseLbl, Top = ? (or ansLbl when done)
+        const b3 = makeBox3D(458, 104, 88, 62, 34, 24);
+        let box3dSvg = `
+          <polygon points="${b3.pts([4,5,6,7])}" fill="#BAE6FD"/>
+          <polygon points="${b3.pts([0,1,2,3])}" fill="${done ? '#DCFCE7' : '#FEF3C7'}"/>
+        `;
+        b3.edges.forEach(e => {
+          box3dSvg += `<line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="${e.hidden ? '#64748B' : '#0F172A'}" stroke-width="${e.hidden ? 1.5 : 2.2}" ${e.hidden ? 'stroke-dasharray="4,3"' : ''}/>`;
+        });
+        const topCx = (b3.v[0].x + b3.v[2].x) / 2;
+        const topCy = (b3.v[0].y + b3.v[2].y) / 2;
+        const botCx = (b3.v[4].x + b3.v[6].x) / 2;
+        const botCy = (b3.v[4].y + b3.v[6].y) / 2;
+
+        box.innerHTML = `
+          <svg viewBox="0 0 600 180" aria-label="6つの めんを つないだ 図">
+            <rect x="6" y="4" width="588" height="172" rx="12" fill="${done ? '#F0FDF4' : '#F8FAFC'}" stroke="${done ? '#86EFAC' : '#E2E8F0'}" stroke-width="1.5"/>
+            <text x="190" y="22" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">めんを タップして えらべるよ（「${q.baseLbl}」が 下）</text>
+            <text x="458" y="22" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">おって 作った はこ</text>
+            ${netSvg}
+            <text x="352" y="104" text-anchor="middle" font-size="22" font-weight="900" fill="#64748B">➡</text>
+            ${box3dSvg}
+            <text x="${topCx}" y="${topCy + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="${done ? '#15803D' : '#B45309'}">上：${done ? q.ansLbl : '？'}</text>
+            <text x="${botCx}" y="${botCy + 5}" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">下：${q.baseLbl}</text>
+          </svg>
+        `;
+        if (!done) {
+          box.querySelectorAll('.q3-net-cell').forEach(el => {
+            el.addEventListener('click', () => {
+              const lbl = el.dataset.lbl;
+              if (lbl === q.baseLbl || state.lockedChoices.c1) return;
+              if (q.choices.includes(lbl)) {
+                state.choiceValues.c1 = lbl;
+                state.wrongChoices.c1 = false;
+                renderDiagram();
+                renderAnswerCard();
+              }
+            });
+          });
+        }
+        return;
+      }
+
+      if (state.qIdx === 3) {
+        const wPx = q.w * 18, hPx = q.h * 16, dxPx = q.d * 11, dyPx = q.d * 7.5;
+        const b3 = makeBox3D(235, 102, wPx, hPx, dxPx, dyPx);
+        const isEdgeMode = state.q4Mode === 'edge';
+
+        let edgeSvg = '';
+        b3.edges.forEach((e, idx) => {
+          const marked = done || state.q4TappedEdges.includes(idx);
+          const col = done ? '#16A34A' : (marked ? '#0284C7' : (e.hidden ? '#64748B' : '#334155'));
+          const sw = marked ? 4.2 : (e.hidden ? 1.8 : 2.4);
+          edgeSvg += `
+            <g class="q4-edge-tap" data-eidx="${idx}" style="cursor:${!done && isEdgeMode ? 'pointer' : 'default'};">
+              <line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="transparent" stroke-width="16"/>
+              <line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="${col}" stroke-width="${sw}" ${e.hidden && !marked ? 'stroke-dasharray="5,3"' : ''} stroke-linecap="round"/>
+            </g>
+          `;
+        });
+
+        let vertSvg = '';
+        b3.v.forEach((pt, idx) => {
+          const marked = done || state.q4TappedVerts.includes(idx);
+          const r = (!isEdgeMode || marked || done) ? 7.5 : 4.2;
+          const fill = done ? '#F59E0B' : (marked ? '#EA580C' : '#94A3B8');
+          vertSvg += `
+            <g class="q4-vert-tap" data-vidx="${idx}" style="cursor:${!done && !isEdgeMode ? 'pointer' : 'default'};">
+              <circle cx="${pt.x}" cy="${pt.y}" r="14" fill="transparent"/>
+              <circle cx="${pt.x}" cy="${pt.y}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="2"/>
+            </g>
+          `;
+        });
+
+        box.innerHTML = `
+          <svg viewBox="0 0 600 180" aria-label="へんと ちょう点を かぞえる 図">
+            <rect x="6" y="4" width="588" height="172" rx="12" fill="${done ? '#F0FDF4' : '#F8FAFC'}" stroke="${done ? '#86EFAC' : '#E2E8F0'}" stroke-width="1.5"/>
+            ${edgeSvg}
+            ${vertSvg}
+            <g id="q4-mode-edge" style="cursor:pointer;">
+              <rect x="412" y="26" width="166" height="38" rx="10" fill="${isEdgeMode ? '#0284C7' : '#FFFFFF'}" stroke="#0284C7" stroke-width="2"/>
+              <text x="495" y="50" text-anchor="middle" font-size="13.5" font-weight="900" fill="${isEdgeMode ? '#FFFFFF' : '#075985'}">① へんを タップ</text>
+            </g>
+            <g id="q4-mode-vert" style="cursor:pointer;">
+              <rect x="412" y="74" width="166" height="38" rx="10" fill="${!isEdgeMode ? '#EA580C' : '#FFFFFF'}" stroke="#EA580C" stroke-width="2"/>
+              <text x="495" y="98" text-anchor="middle" font-size="13.5" font-weight="900" fill="${!isEdgeMode ? '#FFFFFF' : '#9A3412'}">② ちょう点を タップ</text>
+            </g>
+            <text x="495" y="136" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">
+              ${done ? 'へん12本・ちょう点8こ！' : (isEdgeMode ? `ぬった へん：${state.q4TappedEdges.length}本` : `ぬった ちょう点：${state.q4TappedVerts.length}こ`)}
+            </text>
+            ${!done ? `
+              <g id="q4-clear-marks" style="cursor:pointer;">
+                <rect x="442" y="144" width="106" height="24" rx="8" fill="#E2E8F0"/>
+                <text x="495" y="160" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">いろを もどす</text>
+              </g>
+            ` : ''}
+          </svg>
+        `;
+        document.getElementById('q4-mode-edge').addEventListener('click', () => {
+          state.q4Mode = 'edge';
+          state.activeSlotId = 's1';
+          renderDiagram();
+          ensureActiveSlot();
+        });
+        document.getElementById('q4-mode-vert').addEventListener('click', () => {
+          state.q4Mode = 'vertex';
+          state.activeSlotId = 's2';
+          renderDiagram();
+          ensureActiveSlot();
+        });
+        if (!done) {
+          const clr = document.getElementById('q4-clear-marks');
+          if (clr) clr.addEventListener('click', () => {
+            state.q4TappedEdges = [];
+            state.q4TappedVerts = [];
+            renderDiagram();
+          });
+          box.querySelectorAll('.q4-edge-tap').forEach(el => {
+            el.addEventListener('click', () => {
+              if (state.q4Mode !== 'edge') return;
+              const idx = Number(el.dataset.eidx);
+              const pos = state.q4TappedEdges.indexOf(idx);
+              if (pos >= 0) state.q4TappedEdges.splice(pos, 1);
+              else state.q4TappedEdges.push(idx);
+              renderDiagram();
+            });
+          });
+          box.querySelectorAll('.q4-vert-tap').forEach(el => {
+            el.addEventListener('click', () => {
+              if (state.q4Mode !== 'vertex') return;
+              const idx = Number(el.dataset.vidx);
+              const pos = state.q4TappedVerts.indexOf(idx);
+              if (pos >= 0) state.q4TappedVerts.splice(pos, 1);
+              else state.q4TappedVerts.push(idx);
+              renderDiagram();
+            });
+          });
+        }
+        return;
+      }
+
+      // Q5: Equal length edges on box (4 edges per direction) vs dice shape (12 equal edges)
+      const wPx = q.w * 15.5, hPx = q.h * 14.5, dxPx = q.d * 10.5, dyPx = q.d * 7;
+      const b3 = makeBox3D(185, 104, wPx, hPx, dxPx, dyPx);
+      const refEdgeIdx = q.dir === 'w' ? 2 : (q.dir === 'h' ? 8 : 1);
+
+      let edgeSvg = '';
+      b3.edges.forEach((e, idx) => {
+        const isRef = idx === refEdgeIdx;
+        const isSameDir = e.dir === q.dir;
+        const tapped = state.q5TappedEdges.includes(idx);
+        let col = e.hidden ? '#94A3B8' : '#334155';
+        let sw = e.hidden ? 1.7 : 2.3;
+        if (done && isSameDir) {
+          col = '#16A34A';
+          sw = 4.4;
+        } else if (isRef) {
+          col = '#DC2626';
+          sw = 4.5;
+        } else if (tapped) {
+          col = '#F97316';
+          sw = 4.2;
+        }
+        edgeSvg += `
+          <g class="q5-edge-tap" data-eidx="${idx}" style="cursor:${!done && !isRef ? 'pointer' : 'default'};">
+            <line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="transparent" stroke-width="15"/>
+            <line x1="${b3.v[e.a].x}" y1="${b3.v[e.a].y}" x2="${b3.v[e.b].x}" y2="${b3.v[e.b].y}" stroke="${col}" stroke-width="${sw}" ${e.hidden && !tapped && !(done && isSameDir) ? 'stroke-dasharray="4,3"' : ''} stroke-linecap="round"/>
+          </g>
+        `;
+      });
+
+      const refE = b3.edges[refEdgeIdx];
+      const rmx = (b3.v[refE.a].x + b3.v[refE.b].x) / 2 + (q.dir === 'h' ? -28 : (q.dir === 'd' ? 24 : 0));
+      const rmy = (b3.v[refE.a].y + b3.v[refE.b].y) / 2 + (q.dir === 'w' ? -11 : 4);
+
+      // Right mini dice shape reference
+      const cube3 = makeBox3D(465, 108, 66, 66, 26, 18);
+      let cubeSvg = '';
+      cube3.edges.forEach(e => {
+        cubeSvg += `<line x1="${cube3.v[e.a].x}" y1="${cube3.v[e.a].y}" x2="${cube3.v[e.b].x}" y2="${cube3.v[e.b].y}" stroke="${done ? '#16A34A' : '#0284C7'}" stroke-width="${e.hidden ? 1.8 : 2.6}" ${e.hidden ? 'stroke-dasharray="4,3"' : ''}/>`;
+      });
+
+      box.innerHTML = `
+        <svg viewBox="0 0 600 180" aria-label="同じ 長さの へん">
+          <rect x="6" y="4" width="588" height="172" rx="12" fill="${done ? '#F0FDF4' : '#F8FAFC'}" stroke="${done ? '#86EFAC' : '#E2E8F0'}" stroke-width="1.5"/>
+          <text x="185" y="23" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">① はこの 形（同じ むきの へんを タップ！）</text>
+          <text x="465" y="23" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">② さいころの 形（正方形 6つ）</text>
+          <line x1="358" y1="18" x2="358" y2="164" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,4"/>
+          ${edgeSvg}
+          <rect x="${rmx - 23}" y="${rmy - 13}" width="46" height="20" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="${rmx}" y="${rmy + 1.5}" text-anchor="middle" font-size="12" font-weight="900" fill="#B91C1C">${q.len}cm</text>
+          ${cubeSvg}
+          <text x="465" y="163" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">ぜんぶの へんが 同じ 長さ！</text>
+        </svg>
+      `;
+      if (!done) {
+        box.querySelectorAll('.q5-edge-tap').forEach(el => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.dataset.eidx);
+            if (idx === refEdgeIdx) return;
+            const pos = state.q5TappedEdges.indexOf(idx);
+            if (pos >= 0) state.q5TappedEdges.splice(pos, 1);
+            else state.q5TappedEdges.push(idx);
+            renderDiagram();
+          });
+        });
+      }
+    }
+
+    function renderSlotHtml(id) {
+      const val = state.slotValues[id] || '';
+      let cls = 'num-slot';
+      if (state.lockedSlots[id]) cls += ' locked';
+      else if (state.wrongSlots[id]) cls += ' wrong';
+      else if (state.activeStep && state.activeStep.type === 'slot' && state.activeStep.id === id) cls += ' focused';
+      return `<input type="text" readonly inputmode="none" class="${cls}" data-slot="${id}" value="${val}" placeholder="？" aria-label="数字">`;
+    }
+
+    function renderChoiceGroupHtml(groupId) {
+      const opts = state.shuffledOptions[groupId] || [];
+      const cur = state.choiceValues[groupId];
+      const locked = state.lockedChoices[groupId];
+      const wrong = state.wrongChoices[groupId];
+      return `<div class="choice-group" data-group="${groupId}">` + opts.map(opt => {
+        let cls = 'choice-pill';
+        if (locked && cur === opt) cls += ' selected correct';
+        else if (cur === opt && wrong) cls += ' selected wrong';
+        else if (cur === opt) cls += ' selected';
+        return `<button type="button" class="${cls}" data-group="${groupId}" data-val="${opt}" ${locked ? 'disabled' : ''}><span class="choice-check">✔</span><span>${opt}</span></button>`;
+      }).join('') + `</div>`;
+    }
+
+    function hasRemainingEmptyAfterActive() {
+      if (state.completed[state.qIdx]) return false;
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (steps.length <= 1) return false;
+      return steps.some(st => !isStepFilled(st) && !isSameStep(st, state.activeStep));
+    }
+
+    function updateCheckBtnText() {
+      const btn = document.getElementById('btn-check');
+      if (!btn) return;
+      btn.textContent = hasRemainingEmptyAfterActive() ? 'つぎへ ▶' : '💮 まるつけ';
+    }
+
+    function ensureActiveSlot() {
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      const ids = getSlotIds();
+      const keypadWrap = document.getElementById('keypad-wrap');
+      if (ids.length === 0) {
+        keypadWrap.classList.add('muted');
+      } else {
+        keypadWrap.classList.remove('muted');
+      }
+      if (steps.length === 0) {
+        state.activeStep = null;
+      } else if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+        state.activeStep = steps[0];
+      }
+      if (state.activeStep && state.activeStep.type === 'slot') {
+        state.activeSlotId = state.activeStep.id;
+      } else if (ids.length > 0 && (!ids.includes(state.activeSlotId) || state.lockedSlots[state.activeSlotId])) {
+        state.activeSlotId = ids.find(id => !state.lockedSlots[id]) || ids[0];
+      }
+      document.querySelectorAll('.num-slot').forEach(el => {
+        const active = state.activeStep && state.activeStep.type === 'slot' && state.activeStep.id === el.dataset.slot && !state.lockedSlots[el.dataset.slot];
+        el.classList.toggle('focused', Boolean(active));
+      });
+      document.querySelectorAll('.choice-group').forEach(el => {
+        const active = state.activeStep && state.activeStep.type === 'choice' && state.activeStep.id === el.dataset.group && !state.lockedChoices[el.dataset.group];
+        el.classList.toggle('focused-group', Boolean(active));
+      });
+      updateCheckBtnText();
+    }
+
+    function renderAnswerCard() {
+      const q = getCurrentVariant();
+      const card = document.getElementById('answer-card');
+      const done = state.completed[state.qIdx];
+      card.className = done ? 'done-card' : '';
+
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+        state.activeStep = steps[0] || null;
+      }
+      if (state.qIdx === 0) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① めんの 数</span>
+            <div class="eq-inline">
+              <span>はこの 形には、めんが ぜんぶで</span>${renderSlotHtml('s1')}<span>つ あります。</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② むかいあう めん</span>
+            <div class="eq-inline">
+              <span>むかいあう 2つの めんの 形と 大きさは</span>${renderChoiceGroupHtml('c1')}
+            </div>
+          </div>
+        `;
+      } else if (state.qIdx === 1) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① めんの 数</span>
+            <div class="eq-inline">
+              <span>さいころの 形には、同じ めんが ぜんぶで</span>${renderSlotHtml('s1')}<span>つ あります。</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② めんの 大きさ</span>
+            <div class="eq-inline">
+              <span>6つの めんの 形と 大きさは</span>${renderChoiceGroupHtml('c1')}
+            </div>
+          </div>
+        `;
+      } else if (state.qIdx === 2) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">上の めん（むかいあう めん）</span>
+            <div class="eq-inline">
+              <span>「${q.baseLbl}」と むかいあう めんは</span>${renderChoiceGroupHtml('c1')}
+            </div>
+          </div>
+        `;
+      } else if (state.qIdx === 3) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① へんの 数</span>
+            <div class="eq-inline">
+              <span>へんは ぜんぶで</span>${renderSlotHtml('s1')}<span>本</span>
+              <span style="margin-left:14px;" class="part-label">② ちょう点の 数</span>
+              <span>ちょう点は ぜんぶで</span>${renderSlotHtml('s2')}<span>こ</span>
+            </div>
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① はこの 形</span>
+            <div class="eq-inline">
+              <span>赤色の へん（${q.len}cm）と 同じ 長さの へんは、ぜんぶで</span>${renderSlotHtml('s1')}<span>本</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② さいころの 形</span>
+            <div class="eq-inline">
+              <span>さいころの 形では、同じ 長さの へんが ぜんぶで</span>${renderSlotHtml('s2')}<span>本</span>
+            </div>
+          </div>
+        `;
+      }
+
+      card.querySelectorAll('.num-slot').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.slot;
+          if (!state.lockedSlots[id]) {
+            state.activeSlotId = id;
+            state.activeStep = { type: 'slot', id };
+            if (state.qIdx === 3) {
+              state.q4Mode = id === 's1' ? 'edge' : 'vertex';
+              renderDiagram();
+            }
+            ensureActiveSlot();
+          }
+        });
+      });
+
+      card.querySelectorAll('.choice-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.group;
+          if (state.lockedChoices[g]) return;
+          state.choiceValues[g] = btn.dataset.val;
+          state.wrongChoices[g] = false;
+          state.activeStep = { type: 'choice', id: g };
+          if (state.qIdx === 2) renderDiagram();
+          renderAnswerCard();
+        });
+      });
+
+      ensureActiveSlot();
+    }
+
+    function setFeedback(kind, msg) {
+      const bar = document.getElementById('feedback-bar');
+      bar.className = kind;
+      document.getElementById('feedback-text').textContent = msg;
+      document.getElementById('step-indicator').textContent = state.completed[state.qIdx] ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function renderProgressDots() {
+      const box = document.getElementById('progress-dots');
+      box.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (state.completed[i] ? ' done' : (i === state.qIdx ? ' active' : '')) + (isLocalhost ? ' dev-jump' : '');
+        if (isLocalhost) {
+          d.title = `${i + 1}もん目へ`;
+          d.addEventListener('click', () => jumpToQuestion(i));
+        }
+        box.appendChild(d);
+      }
+    }
+
+    function updateDevButtons() {
+      if (!isLocalhost) return;
+      const key = 'q' + (state.qIdx + 1);
+      document.getElementById('dev-q-btn').textContent = `📂 ${state.qIdx + 1}/5 ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 ${state.variantIdx[state.qIdx] + 1}/${Q_VARIANTS[key].length} ▶`;
+    }
+
+    function jumpToQuestion(idx) {
+      state.qIdx = idx;
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      renderQuestion();
+      setFeedback('info', `${idx + 1}もん目を ひらいたよ。`);
+    }
+
+    function renderQuestion() {
+      const q = getCurrentVariant();
+      document.getElementById('q-pill').textContent = `もんだい ${state.qIdx + 1} / 5`;
+      document.getElementById('q-story').innerHTML = `<span class="q-inline-num">${state.qIdx + 1}</span>${q.story}`;
+      updateDevButtons();
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerCard();
+
+      const done = state.completed[state.qIdx];
+      document.getElementById('btn-check').style.display = done ? 'none' : 'flex';
+      document.getElementById('btn-next').style.display = done ? 'flex' : 'none';
+      document.getElementById('btn-next').textContent = state.qIdx === 4 ? 'けっかを 見る！' : 'つぎの もんだいへ ▶';
+      document.getElementById('step-indicator').textContent = done ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function pressDigit(d) {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) return;
+      const ids = getSlotIds().filter(id => !state.lockedSlots[id]);
+      if (ids.length === 0) return;
+      if (!state.activeStep || state.activeStep.type !== 'slot' || state.lockedSlots[state.activeStep.id]) {
+        state.activeStep = { type: 'slot', id: ids[0] };
+      }
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+
+      let cur = state.overwriteSlots[id] ? '' : (state.slotValues[id] || '');
+      state.overwriteSlots[id] = false;
+      if (cur.length >= 3) return;
+      cur = cur === '0' ? d : cur + d;
+      state.slotValues[id] = cur;
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function pressBackspace() {
+      if (state.completed[state.qIdx]) return;
+      const ids = getSlotIds().filter(id => !state.lockedSlots[id]);
+      if (ids.length === 0) return;
+      if (!state.activeStep || state.activeStep.type !== 'slot' || state.lockedSlots[state.activeStep.id]) {
+        state.activeStep = { type: 'slot', id: ids[0] };
+      }
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+      state.overwriteSlots[id] = false;
+      state.slotValues[id] = (state.slotValues[id] || '').slice(0, -1);
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function pressClearSlot() {
+      if (state.completed[state.qIdx]) return;
+      const ids = getSlotIds().filter(id => !state.lockedSlots[id]);
+      if (ids.length === 0) return;
+      if (!state.activeStep || state.activeStep.type !== 'slot' || state.lockedSlots[state.activeStep.id]) {
+        state.activeStep = { type: 'slot', id: ids[0] };
+      }
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+      state.overwriteSlots[id] = false;
+      state.slotValues[id] = '';
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function checkAnswer() {
+      if (state.completed[state.qIdx]) return;
+      const q = getCurrentVariant();
+      const sIds = getSlotIds();
+      const cIds = getChoiceGroupIds();
+
+      const missingSlot = sIds.find(id => !state.lockedSlots[id] && (state.slotValues[id] || '').trim() === '');
+      const missingChoice = cIds.find(cid => !state.lockedChoices[cid] && !state.choiceValues[cid]);
+      if (missingSlot || missingChoice) {
+        if (missingSlot) {
+          state.activeSlotId = missingSlot;
+          ensureActiveSlot();
+        }
+        setFeedback('ng', 'まだ えらんでいない ところや 空いている □ が あるよ！');
+        return;
+      }
+
+      let expSlots = {};
+      let expChoices = {};
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+        state.activeStep = steps[0] || null;
+      }
+      if (state.qIdx === 0) {
+        expSlots = { s1: 6 };
+        expChoices = { c1: '同じ' };
+      } else if (state.qIdx === 1) {
+        expSlots = { s1: 6 };
+        expChoices = { c1: 'ぜんぶ 同じ' };
+      } else if (state.qIdx === 2) {
+        expChoices = { c1: q.ansLbl };
+      } else if (state.qIdx === 3) {
+        expSlots = { s1: 12, s2: 8 };
+      } else {
+        expSlots = { s1: 4, s2: 12 };
+      }
+
+      let allOk = true;
+      sIds.forEach(id => {
+        if (state.lockedSlots[id]) return;
+        const v = Number(state.slotValues[id]);
+        if (!isNaN(v) && v === expSlots[id]) {
+          state.lockedSlots[id] = true;
+          state.wrongSlots[id] = false;
+          state.overwriteSlots[id] = false;
+        } else {
+          state.wrongSlots[id] = true;
+          state.overwriteSlots[id] = true;
+          allOk = false;
+        }
+      });
+
+      cIds.forEach(cid => {
+        if (state.lockedChoices[cid]) return;
+        if (state.choiceValues[cid] === expChoices[cid]) {
+          state.lockedChoices[cid] = true;
+          state.wrongChoices[cid] = false;
+        } else {
+          state.wrongChoices[cid] = true;
+          allOk = false;
+        }
+      });
+
+      if (!allOk) {
+        state.mistakes++;
+        const firstWrongSlot = sIds.find(id => !state.lockedSlots[id]);
+        if (firstWrongSlot) {
+          state.activeSlotId = firstWrongSlot;
+          if (state.qIdx === 3) state.q4Mode = firstWrongSlot === 's1' ? 'edge' : 'vertex';
+        }
+        renderDiagram();
+        renderAnswerCard();
+        const hints = [
+          '上と 下、前と 後ろ、左と 右の 2まいずつ あるよ！',
+          'さいころの 形は、6つの めんが ぜんぶ 同じ 形・大きさに なっているよ！',
+          '「' + (q.baseLbl || '') + '」の まわりの めんを たてに おりあげて 考えてみよう！',
+          '上の 4つ、たての 4つ、下の 4つに 分けて かぞえると わかりやすいよ！',
+          'はこの 形は 同じ むきの 4本が 同じ 長さ、さいころの 形は ぜんぶ 同じ 長さだよ！'
+        ];
+        setFeedback('ng', hints[state.qIdx]);
+        return;
+      }
+
+      state.completed[state.qIdx] = true;
+      renderQuestion();
+      const okMsgs = [
+        'せいかい！ はこの 形には めんが 6つ あって、むかいあう 2つの めんは 同じ 形・大きさだね！',
+        'せいかい！ さいころの 形は、同じ 形・大きさの めんが 6つ あつまって できているよ！',
+        `せいかい！ 点線で おると、「${q.baseLbl}」と「${q.ansLbl}」が むかいあう めんに なるね！`,
+        'せいかい！ はこの 形には、へんが 12本、ちょう点が 8こ あるね！',
+        'せいかい！ はこの 形は 同じ 長さの へんが 4本ずつ、さいころの 形は 12本 ぜんぶ 同じ 長さだね！'
+      ];
+      setFeedback('ok', okMsgs[state.qIdx]);
+      confetti({ particleCount: 45, spread: 60, origin: { y: 0.72 } });
+    }
+
+    function handleEnterKey() {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) {
+        goNext();
+        return;
+      }
+      const steps = getStepSequence().filter(st => !isStepLocked(st));
+      if (steps.length > 1) {
+        const emptySteps = steps.filter(st => !isStepFilled(st));
+        if (emptySteps.length > 0) {
+          const curIdx = steps.findIndex(st => isSameStep(st, state.activeStep));
+          const nextEmpty = steps.find((st, i) => i > curIdx && !isStepFilled(st)) || emptySteps.find(st => !isSameStep(st, state.activeStep));
+          if (nextEmpty && !isSameStep(nextEmpty, state.activeStep)) {
+            state.activeStep = nextEmpty;
+            if (nextEmpty.type === 'slot') {
+              state.activeSlotId = nextEmpty.id;
+              if (state.qIdx === 3) {
+                state.q4Mode = nextEmpty.id === 's1' ? 'edge' : 'vertex';
+                renderDiagram();
+              }
+            }
+            ensureActiveSlot();
+            setFeedback('info', nextEmpty.type === 'choice' ? 'つぎの せんたくしを ←→ キーか タップで えらぼう！' : 'つぎの □ に 数字を 入れよう！');
+            return;
+          }
+        }
+      }
+      checkAnswer();
+    }
+
+    function goNext() {
+      if (state.qIdx < 4) {
+        state.qIdx++;
+        clearQuestionInputs();
+        renderQuestion();
+        setFeedback('info', '図を タップして、めんと へん・ちょう点を たしかめよう！');
+      } else {
+        showClearScreen();
+      }
+    }
+
+    function showStartScreen() {
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      const high = state.bestStats ? (state.bestStats.highScore ?? state.bestStats.bestScore) : null;
+      const clears = state.bestStats ? state.bestStats.clearCount : null;
+      const statsHtml = (high !== null || clears !== null)
+        ? `<div class="stats-row">
+            ${high !== null ? `<div class="stat-chip">きろく：さいこう ${high}点</div>` : ''}
+            ${clears !== null ? `<div class="stat-chip">クリア回数：${clears}回</div>` : ''}
+          </div>` : '';
+      document.getElementById('overlay-card').innerHTML = `
+        <span class="overlay-pill">小2 算数・はこの 形</span>
+        <h1 class="overlay-title">はこの 形の めんと へん・ちょう点</h1>
+        <p class="overlay-desc">
+          はこの 形や さいころの 形には、<b>めん・へん・ちょう点</b>が いくつ あるかな？<br>
+          むかいあう めんや 同じ 長さの へんも、図を タップして しらべよう！
+        </p>
+        <div class="stats-row">
+          <div class="stat-chip">ぜんぶで 5もん</div>
+          <div class="stat-chip">さわって たしかめる 図つき</div>
+        </div>
+        ${statsHtml}
+        <button class="btn-primary-lg" id="btn-start" type="button">はじめる！</button>
+      `;
+      document.getElementById('btn-start').addEventListener('click', startNewGame);
+    }
+
+    function startNewGame() {
+      pickRandomVariants();
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakes = 0;
+      state.startTime = Date.now();
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      try {
+        if (window.LearningApp && typeof LearningApp.startTimer === 'function') LearningApp.startTimer();
+      } catch (_) {}
+      renderQuestion();
+      setFeedback('info', '図を タップして、めんと へん・ちょう点を たしかめよう！');
+    }
+
+    function showClearScreen() {
+      const score = Math.max(60, 100 - state.mistakes * 8);
+      const sec = Math.max(1, Math.round((Date.now() - state.startTime) / 1000));
+      try {
+        if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+          LearningApp.reportClear(score, { isPerfect: state.mistakes === 0, missCount: state.mistakes, duration: sec });
+        }
+      } catch (_) {}
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      document.getElementById('overlay-card').innerHTML = `
+        <span class="overlay-pill">5もん クリア！</span>
+        <h1 class="overlay-title">はこの 形 はかせ！</h1>
+        <p class="overlay-desc">
+          めんが 6つ、へんが 12本、ちょう点が 8こ！<br>
+          むかいあう めんと 同じ 長さの へんの きまりも バッチリ わかったね！
+        </p>
+        <div class="stats-row">
+          <div class="stat-chip">スコア：${score}点</div>
+          <div class="stat-chip">じかん：${sec}びょう</div>
+          <div class="stat-chip">まちがい：${state.mistakes}回</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-secondary-lg" id="btn-retry" type="button">もう 1回 あそぶ</button>
+          <button class="btn-primary-lg" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      `;
+      document.getElementById('btn-retry').addEventListener('click', startNewGame);
+      document.getElementById('btn-finish').addEventListener('click', () => {
+        try {
+          if (window.LearningApp && typeof LearningApp.finishPlay === 'function') LearningApp.finishPlay();
+        } catch (_) {}
+      });
+    }
+
+    function initDevBar() {
+      if (!isLocalhost) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').addEventListener('click', () => jumpToQuestion((state.qIdx + 1) % 5));
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const arr = Q_VARIANTS['q' + (state.qIdx + 1)];
+        state.variantIdx[state.qIdx] = (state.variantIdx[state.qIdx] + 1) % arr.length;
+        state.completed[state.qIdx] = false;
+        clearQuestionInputs();
+        document.getElementById('overlay-screen').classList.add('hidden');
+        renderQuestion();
+        setFeedback('info', 'ちがう パターンに かえたよ！');
+      });
+      updateDevButtons();
+    }
+
+    function bindGlobalControls() {
+      document.querySelectorAll('.key-btn[data-key]').forEach(btn => {
+        btn.addEventListener('click', () => pressDigit(btn.dataset.key));
+      });
+      document.querySelector('.key-btn[data-action="bs"]').addEventListener('click', pressBackspace);
+      document.querySelector('.key-btn[data-action="clear"]').addEventListener('click', pressClearSlot);
+      document.getElementById('btn-check').addEventListener('click', handleEnterKey);
+      document.getElementById('btn-next').addEventListener('click', goNext);
+      document.getElementById('btn-reset').addEventListener('click', startNewGame);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.isComposing) return;
+        if (!document.getElementById('overlay-screen').classList.contains('hidden')) {
+          if (!e.repeat && (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter')) {
+            const startBtn = document.getElementById('btn-start');
+            if (startBtn) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              startBtn.click();
+            }
+          }
+          return;
+        }
+        const digitFromCode = e.code && (e.code.startsWith('Digit') ? e.code.slice(5) : (e.code.startsWith('Numpad') ? e.code.slice(6) : null));
+        if (digitFromCode && /^[0-9]$/.test(digitFromCode)) {
+          e.preventDefault();
+          pressDigit(digitFromCode);
+          return;
+        }
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          pressDigit(e.key);
+          return;
+        }
+        if (e.key === 'Backspace' || e.code === 'Backspace') {
+          e.preventDefault();
+          pressBackspace();
+          return;
+        }
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          handleEnterKey();
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          if (state.completed[state.qIdx]) return;
+          const steps = getStepSequence().filter(st => !isStepLocked(st));
+          if (steps.length === 0) return;
+          if (!state.activeStep || !steps.some(st => isSameStep(st, state.activeStep))) {
+            state.activeStep = steps[0];
+          }
+          if (state.activeStep.type === 'choice' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            const g = state.activeStep.id;
+            const opts = state.shuffledOptions[g] || [];
+            if (opts.length === 0) return;
+            const curVal = state.choiceValues[g];
+            let nextIdx;
+            if (!curVal) {
+              nextIdx = e.key === 'ArrowLeft' ? 0 : opts.length - 1;
+            } else {
+              const curIdx = opts.indexOf(curVal);
+              const dir = e.key === 'ArrowRight' ? 1 : -1;
+              nextIdx = (curIdx + dir + opts.length) % opts.length;
+            }
+            state.choiceValues[g] = opts[nextIdx];
+            state.wrongChoices[g] = false;
+            if (state.qIdx === 2) renderDiagram();
+            renderAnswerCard();
+            return;
+          }
+          if (steps.length > 1) {
+            e.preventDefault();
+            const cur = steps.findIndex(st => isSameStep(st, state.activeStep));
+            const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+            const nextStep = steps[(cur + dir + steps.length) % steps.length];
+            state.activeStep = nextStep;
+            if (nextStep.type === 'slot') {
+              state.activeSlotId = nextStep.id;
+              if (state.qIdx === 3) {
+                state.q4Mode = nextStep.id === 's1' ? 'edge' : 'vertex';
+                renderDiagram();
+              }
+            }
+            ensureActiveSlot();
+          }
+        }
+      });
+    }
+
+    (function init() {
+      pickRandomVariants();
+      clearQuestionInputs();
+      initDevBar();
+      bindGlobalControls();
+      renderProgressDots();
+      const loadStats = window.LearningApp && typeof LearningApp.getStats === 'function'
+        ? Promise.resolve(LearningApp.getStats())
+        : Promise.resolve(null);
+      loadStats.then(stats => {
+        state.bestStats = stats;
+        showStartScreen();
+      }).catch(() => {
+        showStartScreen();
+      });
+    })();
+  </script>
+</body>
+</html>

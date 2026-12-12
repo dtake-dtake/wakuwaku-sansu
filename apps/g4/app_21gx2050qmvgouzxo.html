@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小数のわり算の文章問題（商とあまり）</title>
+    <script src="../../sdk.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --c-bg-main: #ECFEFF;
+            --c-radial-1: #A5F3FC;
+            --c-radial-2: #CFFAFE;
+            --c-primary: #0891B2;
+            --c-primary-dark: #155E75;
+            --c-primary-light: #CFFAFE;
+            --c-button-bg: #06B6D4;
+            --c-accent: #E11D48;
+            --c-text-main: #1E293B;
+            --c-correct: #16A34A;
+            --c-wrong: #2563EB;
+            --c-ans-bg: #F0FDFA;
+            --c-ans-color: #164E63;
+            --c-ans-focus-border: #0891B2;
+            --font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--c-bg-main);
+            background-image:
+                radial-gradient(circle at 12% 18%, var(--c-radial-1) 0%, transparent 40%),
+                radial-gradient(circle at 88% 82%, var(--c-radial-2) 0%, transparent 40%);
+            color: var(--c-text-main);
+            padding: 8px 16px 12px;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* Header */
+        .app-header {
+            width: 100%;
+            max-width: 1360px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .grade-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.03em;
+        }
+
+        .app-page {
+            background: #fff;
+            color: var(--c-primary-dark);
+            border: 2px solid var(--c-primary);
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .app-title {
+            font-size: clamp(1.08rem, 2vw, 1.38rem);
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .point-open-btn {
+            background: #FFFBEB;
+            color: #B45309;
+            border: 2px solid #F59E0B;
+            border-radius: 999px;
+            padding: 4px 13px;
+            font-family: var(--font-family);
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 0 #D97706;
+        }
+        .point-open-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .status-stars {
+            background: #fff;
+            border: 2px solid var(--c-primary);
+            border-radius: 999px;
+            padding: 3px 12px;
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #D97706;
+        }
+
+        /* Views */
+        .view-container {
+            width: 100%;
+            max-width: 1360px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+        .view-container.active {
+            display: flex;
+        }
+
+        #game-view.active {
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Start Screen */
+        .start-card {
+            width: 100%;
+            max-width: 740px;
+            background: #fff;
+            border-radius: 22px;
+            border: 3px solid var(--c-primary);
+            padding: 24px 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .start-subtitle {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 14px;
+        }
+
+        .point-box {
+            background: #FFFBEB;
+            border: 2px solid #FCD34D;
+            border-radius: 16px;
+            padding: 14px 18px;
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        .point-title {
+            font-weight: 800;
+            color: #B45309;
+            font-size: 1.02rem;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .point-list {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            color: #334155;
+        }
+        .point-list li + li {
+            margin-top: 6px;
+        }
+        .point-list strong {
+            color: #B45309;
+            background: #FEF3C7;
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+
+        .start-btn {
+            background: linear-gradient(180deg, var(--c-button-bg), var(--c-primary));
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 44px;
+            font-family: var(--font-family);
+            font-size: 1.25rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 5px 0 var(--c-primary-dark), 0 8px 16px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+            outline: none;
+        }
+        .start-btn:focus-visible {
+            box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.35), 0 5px 0 var(--c-primary-dark);
+        }
+        .start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 var(--c-primary-dark);
+        }
+
+        .enter-hint {
+            margin-top: 8px;
+            font-size: 0.82rem;
+            color: #64748B;
+            font-weight: 700;
+        }
+
+        .stats-panel {
+            margin-top: 16px;
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 12px 16px;
+            text-align: left;
+        }
+        .stats-summary {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            font-weight: 800;
+            font-size: 0.94rem;
+            color: var(--c-primary-dark);
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .history-title {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.84rem;
+            color: #334155;
+        }
+        .history-list li {
+            padding: 4px 6px;
+            border-bottom: 1px dashed #E2E8F0;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .history-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Question Navigation Bar */
+        .q-nav-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #fff;
+            border: 2px solid var(--c-primary);
+            border-radius: 14px;
+            padding: 6px 12px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .q-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .q-tab-btn {
+            min-width: 76px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 2px solid #CBD5E1;
+            background: #F8FAFC;
+            color: #334155;
+            font-family: var(--font-family);
+            font-size: 0.92rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.12s;
+        }
+        .q-tab-btn.active {
+            background: var(--c-primary);
+            color: #fff;
+            border-color: var(--c-primary-dark);
+            box-shadow: 0 2px 0 var(--c-primary-dark);
+        }
+        .q-tab-btn.filled:not(.active) {
+            background: var(--c-primary-light);
+            border-color: var(--c-primary);
+            color: var(--c-primary-dark);
+        }
+        .q-tab-btn.correct-tab:not(.active) {
+            background: #F0FDF4;
+            border-color: #22C55E;
+            color: #15803D;
+        }
+        .q-tab-btn.wrong-tab:not(.active) {
+            background: #EFF6FF;
+            border-color: #3B82F6;
+            color: #1D4ED8;
+        }
+
+        /* Main Split Layout — stretches to fill remaining viewport height */
+        .workspace-grid {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 1fr 1.18fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 900px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+                flex: unset;
+            }
+        }
+
+        /* Left Panel: Word Problem + Formula/Answer Inputs + Touch Keypad */
+        .problem-panel {
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 18px;
+            padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.6vw, 20px);
+            box-shadow: 0 5px 14px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: clamp(8px, 1.4vh, 14px);
+        }
+        .problem-panel.card-correct {
+            border-color: #22C55E;
+            background: #F0FDF4;
+        }
+        .problem-panel.card-wrong {
+            border-color: #3B82F6;
+        }
+
+        .problem-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .q-number-badge {
+            background: var(--c-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 4px 13px;
+            border-radius: 999px;
+        }
+
+        .q-mark-badge {
+            font-size: 1.25rem;
+            font-weight: 800;
+            min-height: 28px;
+        }
+
+        .word-problem-box {
+            background: #F8FAFC;
+            border: 2px solid #BAE6FD;
+            border-left: 6px solid var(--c-primary);
+            border-radius: 14px;
+            padding: clamp(12px, 1.8vh, 18px) 16px;
+            font-size: clamp(1.05rem, 1.75vw, 1.24rem);
+            line-height: 1.7;
+            font-weight: 700;
+            color: #0F172A;
+            margin-top: 8px;
+        }
+
+        .word-highlight {
+            color: var(--c-primary-dark);
+            font-weight: 800;
+            text-decoration: underline;
+            text-decoration-color: #38BDF8;
+            text-decoration-thickness: 3px;
+            text-underline-offset: 4px;
+        }
+
+        /* Formula & Answer Section */
+        .answer-section {
+            background: var(--c-ans-bg);
+            border: 2px solid #99F6E4;
+            border-radius: 14px;
+            padding: clamp(10px, 1.6vh, 16px) 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: clamp(8px, 1.4vh, 14px);
+        }
+
+        .step-input-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 7px;
+        }
+
+        @media (max-width: 520px) {
+            .step-input-row {
+                flex-wrap: wrap;
+            }
+        }
+
+        .step-badge {
+            background: #0F766E;
+            color: #fff;
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 8px;
+            min-width: 60px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .ans-input-box {
+            width: clamp(76px, 6.5vw, 94px);
+            height: clamp(42px, 5.4vh, 50px);
+            border: 2.5px solid #94A3B8;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--c-ans-color);
+            font-family: var(--font-family);
+            font-size: clamp(1.25rem, 1.8vw, 1.45rem);
+            font-weight: 800;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.12s;
+            box-shadow: inset 0 2px 3px rgba(0,0,0,0.04);
+            flex-shrink: 0;
+        }
+        .ans-input-box.active-input {
+            border-color: var(--c-ans-focus-border);
+            background: #FEFCE8;
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.22);
+            transform: scale(1.03);
+        }
+        .ans-input-box.input-correct {
+            border-color: #16A34A;
+            background: #DCFCE7;
+            color: #14532D;
+        }
+        .ans-input-box.input-wrong {
+            border-color: #2563EB;
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+
+        .math-sym {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #334155;
+            flex-shrink: 0;
+        }
+
+        .ans-unit {
+            font-size: clamp(0.9rem, 1.3vw, 1.02rem);
+            font-weight: 800;
+            color: #1E293B;
+            white-space: nowrap;
+        }
+
+        .ans-tag-inline {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #0F766E;
+            background: #CCFBF1;
+            padding: 3px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .feedback-box {
+            display: none;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+        .feedback-box.show {
+            display: block;
+        }
+        .feedback-box.fb-correct {
+            background: #F0FDF4;
+            border: 2px solid #86EFAC;
+            color: #14532D;
+        }
+        .feedback-box.fb-wrong {
+            background: #EFF6FF;
+            border: 2px solid #93C5FD;
+            color: #1E40AF;
+        }
+
+        /* Compact 2-row Touch Numpad */
+        .keypad-box {
+            background: #F1F5F9;
+            border: 2px solid #CBD5E1;
+            border-radius: 14px;
+            padding: clamp(8px, 1.3vh, 12px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(6px, 1vh, 9px);
+        }
+
+        .keypad-row {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+
+        .key-btn {
+            height: clamp(40px, 5.4vh, 50px);
+            border-radius: 10px;
+            border: 2px solid #CBD5E1;
+            background: #fff;
+            color: #0F172A;
+            font-family: var(--font-family);
+            font-size: clamp(1.2rem, 1.8vw, 1.38rem);
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #94A3B8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+        .key-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .key-btn.key-dot {
+            background: #FEF3C7;
+            border-color: #F59E0B;
+            color: #B45309;
+            font-size: 1.55rem;
+        }
+        .key-btn.key-bs {
+            background: #FEE2E2;
+            border-color: #FCA5A5;
+            color: #B91C1C;
+            font-size: 0.94rem;
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .sub-nav-btn {
+            height: clamp(40px, 5.2vh, 48px);
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 2px solid var(--c-primary);
+            background: #fff;
+            color: var(--c-primary-dark);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #94A3B8;
+            white-space: nowrap;
+        }
+        .sub-nav-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+            box-shadow: none;
+        }
+
+        .check-single-btn {
+            height: clamp(40px, 5.2vh, 48px);
+            padding: 0 16px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(180deg, #F97316, #EA580C);
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #9A3412;
+            white-space: nowrap;
+        }
+        .check-single-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #9A3412;
+        }
+
+        /* Right Panel: Handwriting Area + Vertical Toolbar on the Right Edge */
+        .notebook-panel {
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 18px;
+            padding: 12px;
+            box-shadow: 0 5px 14px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            gap: 10px;
+            min-height: 400px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            flex: 1;
+            min-height: 100%;
+            border: 2px solid #94A3B8;
+            border-radius: 14px;
+            overflow: hidden;
+            background-color: #FFFEF9;
+            background-image:
+                linear-gradient(to right, rgba(14, 165, 233, 0.18) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(14, 165, 233, 0.18) 1px, transparent 1px);
+            background-size: 48px 48px;
+            touch-action: none;
+        }
+
+        #handwriting-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* Vertical Toolbar on the Right Side */
+        .canvas-sidebar {
+            width: 88px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            text-align: center;
+            padding: 2px 0;
+            border-bottom: 2px dashed #BAE6FD;
+        }
+
+        .tool-btn {
+            padding: 10px 6px;
+            border-radius: 12px;
+            border: 2px solid #CBD5E1;
+            background: #F8FAFC;
+            color: #334155;
+            font-family: var(--font-family);
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            box-shadow: 0 2px 0 #CBD5E1;
+            transition: all 0.1s;
+        }
+        .tool-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .tool-btn .tool-icon {
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        .tool-btn.active-tool {
+            background: var(--c-primary);
+            color: #fff;
+            border-color: var(--c-primary-dark);
+            box-shadow: 0 2px 0 var(--c-primary-dark);
+        }
+        .tool-btn.clear-btn {
+            margin-top: auto;
+            background: #FEE2E2;
+            border-color: #FCA5A5;
+            color: #B91C1C;
+            box-shadow: 0 2px 0 #FCA5A5;
+        }
+
+        /* Result Panel */
+        .result-panel {
+            display: none;
+            width: 100%;
+            margin-top: 10px;
+            background: #fff;
+            border: 3px solid var(--c-primary);
+            border-radius: 18px;
+            padding: 14px 18px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+        }
+        .result-panel.show {
+            display: block;
+        }
+
+        .result-score {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--c-primary-dark);
+            margin-bottom: 4px;
+        }
+        .result-stars {
+            font-size: 1.5rem;
+            color: #F59E0B;
+            margin-bottom: 6px;
+        }
+        .result-msg {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        /* Modal for Point */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 16px;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 580px;
+            background: #fff;
+            border: 3px solid #F59E0B;
+            border-radius: 20px;
+            padding: 20px 22px;
+            box-shadow: 0 16px 32px rgba(0,0,0,0.2);
+        }
+        .modal-close-btn {
+            margin-top: 14px;
+            background: var(--c-primary);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 10px 28px;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-left">
+            <span class="grade-badge">小4 算数</span>
+            <span class="app-page">下 p.44</span>
+            <h1 class="app-title">小数のわり算の文章問題（商とあまり）</h1>
+        </div>
+        <div class="header-right">
+            <button type="button" class="point-open-btn" id="btn-open-point">💡 ポイント</button>
+            <div class="status-stars" id="header-stars">★ 0</div>
+        </div>
+    </header>
+
+    <!-- Start View -->
+    <section class="view-container active" id="start-view">
+        <div class="start-card">
+            <div class="start-subtitle">小4 下 p.44 小数のかけ算とわり算（商を一の位まで求めてあまりを出す問題）</div>
+
+            <div class="point-box">
+                <div class="point-title">💡 教科書のポイント（商とあまり）</div>
+                <ul class="point-list">
+                    <li>「何本とれて、何mあまりますか」のような問題では、本数は整数になるため、<strong>商は一の位まで</strong>求めます。</li>
+                    <li><strong>あまりの小数点は、わられる数の小数点にそろえて（真下に）</strong>打ちます。<br>（例：<strong>13.6 ÷ 3 ＝ 4 あまり 1.6</strong>）</li>
+                    <li><strong>あまり ＜ わる数</strong> になっているか、また <strong>「わる数 × 商 ＋ あまり ＝ わられる数」</strong> になるかたしかめましょう。</li>
+                </ul>
+            </div>
+
+            <button type="button" class="start-btn" id="btn-start">スタート！</button>
+            <div class="enter-hint">（Enterキーでもスタートできます）</div>
+
+            <div class="stats-panel">
+                <div class="stats-summary">
+                    <span>🏆 クリア回数：<span id="stat-clear-count">0</span>回</span>
+                    <span>👑 最高スコア：<span id="stat-best-score">-</span>てん</span>
+                </div>
+                <div class="history-title">🕒 最近のきろく（最新5回）</div>
+                <ul class="history-list" id="start-history-list">
+                    <li>まだきろくがありません</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Game View -->
+    <section class="view-container" id="game-view">
+        <div class="q-nav-bar">
+            <div class="q-tabs" id="q-tabs"></div>
+            <div>
+                <button type="button" class="sub-nav-btn" id="btn-check-all" style="height: 36px; background: var(--c-primary); color: #fff; border-color: var(--c-primary-dark);">💮 ぜんぶまるつけ</button>
+            </div>
+        </div>
+
+        <div class="workspace-grid">
+            <!-- Left: Problem + Step Inputs + Keypad -->
+            <div class="problem-panel" id="problem-panel">
+                <div>
+                    <div class="problem-header-row">
+                        <span class="q-number-badge" id="q-number-label">第 1 問 / 全 3 問</span>
+                        <span class="q-mark-badge" id="q-mark-badge"></span>
+                    </div>
+                    <div class="word-problem-box" id="word-problem-text"></div>
+                </div>
+
+                <div class="answer-section">
+                    <!-- Step 1: Formula -->
+                    <div class="step-input-row">
+                        <span class="step-badge">① しき</span>
+                        <div class="ans-input-box active-input" id="input-expA" data-field="expA" tabindex="0"></div>
+                        <span class="math-sym">÷</span>
+                        <div class="ans-input-box" id="input-expB" data-field="expB" tabindex="0"></div>
+                    </div>
+
+                    <!-- Step 2: Quotient & Remainder -->
+                    <div class="step-input-row">
+                        <span class="step-badge">② こたえ</span>
+                        <div class="ans-input-box" id="input-quot" data-field="quot" tabindex="0"></div>
+                        <span class="ans-unit" id="unit-quot">本とれて、</span>
+                        <span class="ans-tag-inline">あまり</span>
+                        <div class="ans-input-box" id="input-rem" data-field="rem" tabindex="0"></div>
+                        <span class="ans-unit" id="unit-rem">mあまる</span>
+                    </div>
+
+                    <div class="feedback-box" id="feedback-box"></div>
+                </div>
+
+                <div class="keypad-box">
+                    <div class="keypad-row">
+                        <button type="button" class="key-btn" data-key="1">1</button>
+                        <button type="button" class="key-btn" data-key="2">2</button>
+                        <button type="button" class="key-btn" data-key="3">3</button>
+                        <button type="button" class="key-btn" data-key="4">4</button>
+                        <button type="button" class="key-btn" data-key="5">5</button>
+                        <button type="button" class="key-btn key-bs" data-key="BS">⌫ けす</button>
+                    </div>
+                    <div class="keypad-row">
+                        <button type="button" class="key-btn" data-key="6">6</button>
+                        <button type="button" class="key-btn" data-key="7">7</button>
+                        <button type="button" class="key-btn" data-key="8">8</button>
+                        <button type="button" class="key-btn" data-key="9">9</button>
+                        <button type="button" class="key-btn" data-key="0">0</button>
+                        <button type="button" class="key-btn key-dot" data-key=".">.</button>
+                    </div>
+                    <div class="action-row">
+                        <button type="button" class="sub-nav-btn" id="btn-switch-field">⇄ つぎのわく</button>
+                        <button type="button" class="check-single-btn" id="btn-check-current">💮 まるつけ</button>
+                        <button type="button" class="sub-nav-btn" id="btn-next-q">つぎへ ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Handwriting Canvas + Vertical Sidebar on Right Edge -->
+            <div class="notebook-panel">
+                <div class="canvas-wrapper" id="canvas-wrapper">
+                    <canvas id="handwriting-canvas"></canvas>
+                </div>
+                <div class="canvas-sidebar">
+                    <div class="sidebar-label">手書きメモ</div>
+                    <button type="button" class="tool-btn active-tool" id="tool-pen-black">
+                        <span class="tool-icon">✏️</span>
+                        <span>くろ</span>
+                    </button>
+                    <button type="button" class="tool-btn" id="tool-pen-red">
+                        <span class="tool-icon">🔴</span>
+                        <span>あか</span>
+                    </button>
+                    <button type="button" class="tool-btn" id="tool-eraser">
+                        <span class="tool-icon">🧽</span>
+                        <span>けしゴム</span>
+                    </button>
+                    <button type="button" class="tool-btn" id="tool-undo">
+                        <span class="tool-icon">↩️</span>
+                        <span>もどす</span>
+                    </button>
+                    <button type="button" class="tool-btn clear-btn" id="tool-clear">
+                        <span class="tool-icon">🗑️</span>
+                        <span>ぜんぶ消す</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Result Panel -->
+        <div class="result-panel" id="result-panel">
+            <div class="result-score" id="result-score-text"></div>
+            <div class="result-stars" id="result-stars-text"></div>
+            <div class="result-msg" id="result-msg-text"></div>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <button type="button" class="start-btn" id="btn-retry">🔄 ちがう問題でもう1回！</button>
+                <button type="button" class="sub-nav-btn" id="btn-finish" style="height:auto; padding:12px 24px; font-size:1.05rem;">🚪 おわる</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Point Modal -->
+    <div class="modal-overlay" id="point-modal">
+        <div class="modal-card">
+            <div class="point-title" style="font-size: 1.12rem;">💡 教科書のポイント（小4下 p.44「商とあまり」）</div>
+            <ul class="point-list" style="margin-top: 10px;">
+                <li><strong>どこまで計算する？</strong><br>テープの本数やふくろの数などは整数（1本、2本…）なので、<strong>商は一の位まで</strong>求めて止めます。</li>
+                <li><strong>あまりの小数点はどこ？</strong><br><strong>あまりの小数点は、わられる数の小数点の真下</strong>にそろえて打ちます。<br>（例：<code>13.6 ÷ 3 ＝ 4 あまり 1.6</code>）</li>
+                <li><strong>答えのたしかめ方</strong><br>① <strong>あまり ＜ わる数</strong> になっているかな？<br>② <strong>わる数 × 商 ＋ あまり ＝ わられる数</strong> になるかな？</li>
+            </ul>
+            <div style="text-align: center;">
+                <button type="button" class="modal-close-btn" id="btn-close-point">とじる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const APP_SETTINGS = {
+            title: "小数のわり算の文章問題（商とあまり）",
+            description: "テープやジュースを分ける小数のわり算の文章問題（3問）にちょうせんしよう！手書きノートで筆算して、商は一の位まで、あまりの小数点は元の位置にそろえて出そう！",
+            grade: "小4",
+            subject: "算数",
+            unit: "小数のかけ算とわり算",
+            subUnit: "商とあまり（p.44）",
+            tags: "文章題・活用,ランダム問題",
+            textbookRefs: "啓林下p44"
+        };
+
+        if (typeof LearningApp === 'undefined') {
+            window.LearningApp = {
+                _t0: Date.now(),
+                startTimer() { this._t0 = Date.now(); },
+                reportScore() {},
+                reportClear() {},
+                finishPlay() {},
+                getStats() { return null; }
+            };
+        }
+
+        const STORAGE_KEY = 'sansu_4nen_165_shosu_warizan_sho_to_amari_v1';
+        const TOTAL_QUESTIONS = 3;
+        const FIELD_ORDER = ['expA', 'expB', 'quot', 'rem'];
+
+        const WORD_TEMPLATES = [
+            {
+                buildText: (a, b) => `長さ <span class="word-highlight">${a}m</span> のテープがあります。このテープから <span class="word-highlight">${b}m</span> のテープは何本とれて、何mあまりますか。`,
+                unitQuot: '本とれて、',
+                unitRem: 'mあまる'
+            },
+            {
+                buildText: (a, b) => `長さ <span class="word-highlight">${a}m</span> のリボンがあります。1こつくるのに <span class="word-highlight">${b}m</span> つかうかざりは何こつくれて、何mあまりますか。`,
+                unitQuot: 'こつくれて、',
+                unitRem: 'mあまる'
+            },
+            {
+                buildText: (a, b) => `ジュースが <span class="word-highlight">${a}L</span> あります。<span class="word-highlight">${b}L</span> 入りのびんに分けていくと、何本できて、何Lあまりますか。`,
+                unitQuot: '本できて、',
+                unitRem: 'Lあまる'
+            },
+            {
+                buildText: (a, b) => `お茶が <span class="word-highlight">${a}L</span> あります。1本に <span class="word-highlight">${b}L</span> 入る水とうに分けると、何本いっぱいにできて、何Lあまりますか。`,
+                unitQuot: '本できて、',
+                unitRem: 'Lあまる'
+            },
+            {
+                buildText: (a, b) => `お米が <span class="word-highlight">${a}kg</span> あります。1ふくろに <span class="word-highlight">${b}kg</span> ずつ入れていくと、何ふくろできて、何kgあまりますか。`,
+                unitQuot: 'ふくろできて、',
+                unitRem: 'kgあまる'
+            },
+            {
+                buildText: (a, b) => `ねんどが <span class="word-highlight">${a}kg</span> あります。1人に <span class="word-highlight">${b}kg</span> ずつ配ると、何人に配れて、何kgあまりますか。`,
+                unitQuot: '人に配れて、',
+                unitRem: 'kgあまる'
+            },
+            {
+                buildText: (a, b) => `長さ <span class="word-highlight">${a}m</span> のひもがあります。<span class="word-highlight">${b}m</span> ずつに切っていくと、何本とれて、何mあまりますか。`,
+                unitQuot: '本とれて、',
+                unitRem: 'mあまる'
+            },
+            {
+                buildText: (a, b) => `ペンキが <span class="word-highlight">${a}dL</span> あります。1かんに <span class="word-highlight">${b}dL</span> ずつ入れると、何かんできて、何dLあまりますか。`,
+                unitQuot: 'かんできて、',
+                unitRem: 'dLあまる'
+            }
+        ];
+
+        let problems = [];
+        let currentIdx = 0;
+        let activeField = 'expA';
+        let startTime = 0;
+        let isAllCompleted = false;
+
+        // Audio
+        let audioCtx = null;
+        function playTone(freq, duration, type = 'sine', delay = 0) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+        function playCorrectSound() {
+            playTone(523.25, 0.12, 'triangle', 0);
+            playTone(659.25, 0.18, 'triangle', 0.1);
+        }
+        function playWrongSound() {
+            playTone(220, 0.2, 'sawtooth', 0);
+        }
+        function playFanfare() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', i * 0.11));
+        }
+
+        function formatDateTime(d = new Date()) {
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${yyyy}/${mm}/${dd} ${hh}:${mi}`;
+        }
+
+        function loadStats() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return { clearCount: 0, bestScore: 0, stars: 0, history: [] };
+                const data = JSON.parse(raw);
+                return {
+                    clearCount: data.clearCount || 0,
+                    bestScore: data.bestScore || 0,
+                    stars: data.stars || 0,
+                    history: Array.isArray(data.history) ? data.history : []
+                };
+            } catch (e) {
+                return { clearCount: 0, bestScore: 0, stars: 0, history: [] };
+            }
+        }
+
+        function saveStats(score, starsEarned, elapsedSec) {
+            const st = loadStats();
+            st.clearCount += 1;
+            if (score > st.bestScore) st.bestScore = score;
+            st.stars += starsEarned;
+            st.history.unshift({
+                date: formatDateTime(),
+                score,
+                stars: starsEarned,
+                time: elapsedSec
+            });
+            if (st.history.length > 5) st.history = st.history.slice(0, 5);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+            } catch (e) {}
+            renderStatsUI();
+        }
+
+        function renderStatsUI() {
+            const st = loadStats();
+            const sdkStats = (typeof LearningApp !== 'undefined' && typeof LearningApp.getStats === 'function') ? LearningApp.getStats() : null;
+            const clearCount = sdkStats && typeof sdkStats.totalClears === 'number' ? Math.max(st.clearCount, sdkStats.totalClears) : st.clearCount;
+            const bestScore = sdkStats && typeof sdkStats.highScore === 'number' ? Math.max(st.bestScore, sdkStats.highScore) : st.bestScore;
+            document.getElementById('header-stars').textContent = `★ ${st.stars}`;
+            document.getElementById('stat-clear-count').textContent = clearCount;
+            document.getElementById('stat-best-score').textContent = clearCount > 0 ? bestScore : '-';
+            const ul = document.getElementById('start-history-list');
+            if (!st.history.length) {
+                ul.innerHTML = '<li>まだきろくがありません</li>';
+            } else {
+                ul.innerHTML = st.history.map(h => {
+                    const starStr = '★'.repeat(h.stars) + '☆'.repeat(Math.max(0, 5 - h.stars));
+                    return `<li><span>${h.date}</span><span><strong>${h.score}てん</strong>（${h.time}秒）${starStr}</span></li>`;
+                }).join('');
+            }
+        }
+
+        function generateProblems() {
+            const list = [];
+            const usedKeys = new Set();
+            const shuffledTemplates = [...WORD_TEMPLATES].sort(() => Math.random() - 0.5);
+
+            // 第1問: 1けたでわる（あまりの整数部が1以上：教科書 p.44 ▲① 47.6÷6=7あまり5.6 型）
+            while (list.length < 1) {
+                const b = Math.floor(Math.random() * 7) + 3; // 3〜9
+                const q = Math.floor(Math.random() * 7) + 3; // 3〜9
+                const remInt = Math.floor(Math.random() * (b - 1)) + 1;
+                const remDec = Math.floor(Math.random() * 8) + 1;
+                const remTenths = remInt * 10 + remDec;
+                const aTenths = b * q * 10 + remTenths;
+                const aStr = (aTenths / 10).toFixed(1);
+                const remStr = (remTenths / 10).toFixed(1);
+                const key = `${aStr}/${b}`;
+                if (!usedKeys.has(key)) {
+                    usedKeys.add(key);
+                    const tpl = shuffledTemplates[list.length % shuffledTemplates.length];
+                    list.push(createProblemObj(aStr, String(b), String(q), remStr, tpl));
+                }
+            }
+
+            // 第2問: 1けたでわる（あまりが 0.x または 1以上：教科書 p.44 ▲② 型）
+            while (list.length < 2) {
+                const b = Math.floor(Math.random() * 6) + 3; // 3〜8
+                const q = Math.floor(Math.random() * 6) + 3; // 3〜8
+                const useZeroInt = Math.random() < 0.6;
+                const remInt = useZeroInt ? 0 : (Math.floor(Math.random() * (b - 1)) + 1);
+                const remDec = Math.floor(Math.random() * 8) + 1;
+                const remTenths = remInt * 10 + remDec;
+                const aTenths = b * q * 10 + remTenths;
+                const aStr = (aTenths / 10).toFixed(1);
+                const remStr = (remTenths / 10).toFixed(1);
+                const key = `${aStr}/${b}`;
+                if (!usedKeys.has(key)) {
+                    usedKeys.add(key);
+                    const tpl = shuffledTemplates[list.length % shuffledTemplates.length];
+                    list.push(createProblemObj(aStr, String(b), String(q), remStr, tpl));
+                }
+            }
+
+            // 第3問: 2けたでわる（教科書 p.44 ▲③ 83.2÷16=5あまり3.2 型）
+            while (list.length < TOTAL_QUESTIONS) {
+                const b = Math.floor(Math.random() * 14) + 12; // 12〜25
+                if (b % 10 === 0) continue;
+                const q = Math.floor(Math.random() * 5) + 3; // 3〜7
+                const remInt = Math.floor(Math.random() * Math.min(b - 1, 9)) + 1;
+                const remDec = Math.floor(Math.random() * 8) + 1;
+                const remTenths = remInt * 10 + remDec;
+                const aTenths = b * q * 10 + remTenths;
+                if (aTenths >= 1000) continue;
+                const aStr = (aTenths / 10).toFixed(1);
+                const remStr = (remTenths / 10).toFixed(1);
+                const key = `${aStr}/${b}`;
+                if (!usedKeys.has(key)) {
+                    usedKeys.add(key);
+                    const tpl = shuffledTemplates[list.length % shuffledTemplates.length];
+                    list.push(createProblemObj(aStr, String(b), String(q), remStr, tpl));
+                }
+            }
+
+            return list;
+        }
+
+        function createProblemObj(aStr, bStr, qStr, remStr, tpl) {
+            return {
+                a: aStr,
+                b: bStr,
+                expectedQuot: qStr,
+                expectedRem: remStr,
+                userExpA: '',
+                userExpB: '',
+                userQuot: '',
+                userRem: '',
+                status: 'unanswered',
+                hadMistake: false,
+                feedbackHtml: '',
+                tpl,
+                strokes: []
+            };
+        }
+
+        // Handwriting Canvas Engine (48px grid)
+        const canvas = document.getElementById('handwriting-canvas');
+        const ctx = canvas.getContext('2d');
+        let currentTool = 'black';
+        let isDrawing = false;
+        let currentStroke = null;
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            redrawCanvas();
+        }
+
+        function redrawCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const w = wrapper.clientWidth;
+            const h = wrapper.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            const p = problems[currentIdx];
+            if (!p) return;
+
+            for (const stroke of p.strokes) {
+                drawSingleStroke(stroke);
+            }
+            if (currentStroke) {
+                drawSingleStroke(currentStroke);
+            }
+        }
+
+        function drawSingleStroke(stroke) {
+            if (!stroke) return;
+            const GRID = 48;
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            if (stroke.tool === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.lineWidth = 24;
+                ctx.strokeStyle = 'rgba(0,0,0,1)';
+            } else {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.lineWidth = stroke.tool === 'red' ? 4.2 : 3.4;
+                ctx.strokeStyle = stroke.tool === 'red' ? '#DC2626' : '#1E293B';
+            }
+
+            if (stroke.isDivCurve) {
+                const cx = stroke.curveX;
+                const cy = stroke.curveY;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.quadraticCurveTo(cx + 13, cy + GRID * 0.5, cx - 2, cy + GRID);
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+
+            if (!stroke.points || stroke.points.length === 0) {
+                ctx.restore();
+                return;
+            }
+
+            ctx.beginPath();
+            const pts = stroke.points;
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) {
+                ctx.lineTo(pts[i].x, pts[i].y);
+            }
+            if (pts.length === 1) {
+                ctx.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.preventDefault();
+            canvas.setPointerCapture(e.pointerId);
+            isDrawing = true;
+            currentStroke = { tool: currentTool, points: [getCanvasPoint(e)] };
+            redrawCanvas();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isDrawing || !currentStroke) return;
+            e.preventDefault();
+            currentStroke.points.push(getCanvasPoint(e));
+            redrawCanvas();
+        });
+
+        function getStrokeBounds(pts) {
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            let pathLen = 0, sumX = 0, sumY = 0;
+            for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+                sumX += p.x;
+                sumY += p.y;
+                if (i > 0) {
+                    pathLen += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+                }
+            }
+            return {
+                minX, maxX, minY, maxY,
+                spanX: maxX - minX,
+                spanY: maxY - minY,
+                avgX: sumX / pts.length,
+                avgY: sumY / pts.length,
+                pathLen
+            };
+        }
+
+        function isCandidateDivCurveBounds(b, barX1, barY, GRID) {
+            // 横幅が狭く（32px以下）、高さが約0.4〜1.5マス（20〜72px）で、横棒の左端(barX1, barY)の真下付近にある縦カーブ
+            // ※横棒の右側の1マス目の中央（barX1 + 14px より右）に書かれた数字の「1」などは除外する
+            if (b.spanX > 32) return false;
+            if (b.spanY < 20 || b.spanY > 72) return false;
+            if (b.avgX < barX1 - 24 || b.avgX > barX1 + 14) return false;
+            if (b.minY < barY - 22 || b.minY > barY + 24) return false;
+            return true;
+        }
+
+        function hasDivCurveAt(strokes, x, y) {
+            if (!strokes) return false;
+            return strokes.some(st => st && st.isDivCurve && Math.abs(st.curveX - x) <= 4 && Math.abs(st.curveY - y) <= 4);
+        }
+
+        function processCompletedStroke(stroke, existingStrokes) {
+            if (!stroke || stroke.tool === 'eraser' || stroke.points.length < 2) return [stroke];
+            const GRID = 48;
+            const pts = stroke.points;
+            const first = pts[0];
+            const last = pts[pts.length - 1];
+            const directX = Math.abs(last.x - first.x);
+            const directY = Math.abs(last.y - first.y);
+            const b = getStrokeBounds(pts);
+            const wrapper = document.getElementById('canvas-wrapper');
+            const maxW = wrapper ? wrapper.clientWidth : 600;
+            const maxH = wrapper ? wrapper.clientHeight : 600;
+
+            // ① 横棒の判定：横幅が約1.15マス（55px）以上でほぼ水平な線 → マスの区切り（格子点）にピタッと吸着
+            if (
+                directX >= 55 &&
+                directY <= directX * 0.26 &&
+                b.spanY <= Math.max(26, directX * 0.28) &&
+                b.pathLen <= directX * 1.32
+            ) {
+                let snappedY = Math.round(b.avgY / GRID) * GRID;
+                snappedY = Math.max(GRID, Math.min(maxH - GRID, snappedY));
+
+                // 始点・終点ともにマスの縦線（48px単位）へ吸着
+                let x1 = Math.round(b.minX / GRID) * GRID;
+                let x2 = Math.round(b.maxX / GRID) * GRID;
+                if (x2 <= x1) x2 = x1 + GRID;
+                x1 = Math.max(0, x1);
+                x2 = Math.min(maxW, x2);
+
+                // もし直前に書かれたストロークがこの横棒の左端の「）」にあたる位置にあれば、その直前ストロークも綺麗な「）」に自動整形！
+                if (existingStrokes && existingStrokes.length > 0) {
+                    const prev = existingStrokes[existingStrokes.length - 1];
+                    if (prev && prev.tool !== 'eraser' && !prev.isHorizontalBar && !prev.isDivCurve && prev.points && prev.points.length >= 2) {
+                        const pb = getStrokeBounds(prev.points);
+                        if (isCandidateDivCurveBounds(pb, x1, snappedY, GRID)) {
+                            prev.isDivCurve = true;
+                            prev.curveX = x1;
+                            prev.curveY = snappedY;
+                        }
+                    }
+                }
+
+                return [{
+                    tool: stroke.tool,
+                    isHorizontalBar: true,
+                    barX1: x1,
+                    barX2: x2,
+                    barY: snappedY,
+                    points: [
+                        { x: x1, y: snappedY },
+                        { x: x2, y: snappedY }
+                    ]
+                }];
+            }
+
+            // ② まだ「）」がついていない横棒の左端の下に「）」を書き足した場合のみ自動吸着
+            if (existingStrokes && existingStrokes.length > 0 && b.spanX <= 32 && b.spanY >= 20 && b.spanY <= 72) {
+                for (let i = existingStrokes.length - 1; i >= 0; i--) {
+                    const s = existingStrokes[i];
+                    if (s && s.isHorizontalBar && !hasDivCurveAt(existingStrokes, s.barX1, s.barY)) {
+                        if (isCandidateDivCurveBounds(b, s.barX1, s.barY, GRID)) {
+                            return [{
+                                tool: stroke.tool,
+                                isDivCurve: true,
+                                curveX: s.barX1,
+                                curveY: s.barY,
+                                points: stroke.points
+                            }];
+                        }
+                    }
+                }
+            }
+
+            // ③ 「）」と横棒「───」を一筆書きでつなげて書いた場合の自動整形
+            if (b.spanX >= 68 && b.spanY >= 26 && b.spanY <= 78 && last.x > b.minX + b.spanX * 0.75) {
+                const rightPts = pts.filter(p => p.x >= b.minX + 26);
+                if (rightPts.length >= 3) {
+                    const rb = getStrokeBounds(rightPts);
+                    if (rb.spanY <= 22 && Math.abs(rb.avgY - b.minY) <= 20) {
+                        let snappedY = Math.round(rb.avgY / GRID) * GRID;
+                        snappedY = Math.max(GRID, Math.min(maxH - GRID, snappedY));
+                        let x1 = Math.round(b.minX / GRID) * GRID;
+                        let x2 = Math.round(b.maxX / GRID) * GRID;
+                        if (x2 <= x1) x2 = x1 + GRID * 2;
+                        return [
+                            {
+                                tool: stroke.tool,
+                                isDivCurve: true,
+                                curveX: x1,
+                                curveY: snappedY,
+                                points: pts.slice(0, 2)
+                            },
+                            {
+                                tool: stroke.tool,
+                                isHorizontalBar: true,
+                                barX1: x1,
+                                barX2: x2,
+                                barY: snappedY,
+                                points: [
+                                    { x: x1, y: snappedY },
+                                    { x: x2, y: snappedY }
+                                ]
+                            }
+                        ];
+                    }
+                }
+            }
+
+            return [stroke];
+        }
+
+        function finishStroke() {
+            if (!isDrawing || !currentStroke) return;
+            isDrawing = false;
+            const p = problems[currentIdx];
+            if (p && currentStroke.points.length > 0) {
+                const processed = processCompletedStroke(currentStroke, p.strokes);
+                for (const st of processed) {
+                    p.strokes.push(st);
+                }
+            }
+            currentStroke = null;
+            redrawCanvas();
+        }
+
+        canvas.addEventListener('pointerup', finishStroke);
+        canvas.addEventListener('pointercancel', finishStroke);
+
+        function setCanvasTool(tool) {
+            currentTool = tool;
+            document.getElementById('tool-pen-black').classList.toggle('active-tool', tool === 'black');
+            document.getElementById('tool-pen-red').classList.toggle('active-tool', tool === 'red');
+            document.getElementById('tool-eraser').classList.toggle('active-tool', tool === 'eraser');
+        }
+
+        document.getElementById('tool-pen-black').addEventListener('click', () => setCanvasTool('black'));
+        document.getElementById('tool-pen-red').addEventListener('click', () => setCanvasTool('red'));
+        document.getElementById('tool-eraser').addEventListener('click', () => setCanvasTool('eraser'));
+        document.getElementById('tool-undo').addEventListener('click', () => {
+            const p = problems[currentIdx];
+            if (!p || p.strokes.length === 0) return;
+            p.strokes.pop();
+            redrawCanvas();
+        });
+        document.getElementById('tool-clear').addEventListener('click', () => {
+            const p = problems[currentIdx];
+            if (!p) return;
+            p.strokes = [];
+            redrawCanvas();
+        });
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('game-view').classList.contains('active')) {
+                resizeCanvas();
+            }
+        });
+
+        // UI Rendering
+        function renderTabs() {
+            const container = document.getElementById('q-tabs');
+            container.innerHTML = problems.map((p, idx) => {
+                const isAct = idx === currentIdx;
+                const isFilled = p.userQuot !== '' && p.userRem !== '';
+                let cls = 'q-tab-btn';
+                if (isAct) cls += ' active';
+                if (p.status === 'correct') cls += ' correct-tab';
+                else if (p.status === 'wrong') cls += ' wrong-tab';
+                else if (isFilled) cls += ' filled';
+
+                const icon = p.status === 'correct' ? '💮' : (p.status === 'wrong' ? '❌' : (isFilled ? '✏️' : ''));
+                return `<button type="button" class="${cls}" data-idx="${idx}">第${idx + 1}問 ${icon}</button>`;
+            }).join('');
+
+            container.querySelectorAll('.q-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectQuestion(Number(btn.dataset.idx));
+                });
+            });
+        }
+
+        function selectQuestion(idx, preferredField = null) {
+            currentIdx = idx;
+            const p = problems[currentIdx];
+            if (!p) return;
+
+            if (preferredField) {
+                activeField = preferredField;
+            } else if (p.status !== 'correct') {
+                if (p.userExpA === '') activeField = 'expA';
+                else if (p.userExpB === '') activeField = 'expB';
+                else if (p.userQuot === '') activeField = 'quot';
+                else if (p.userRem === '') activeField = 'rem';
+                else activeField = 'quot';
+            }
+
+            renderTabs();
+            renderCurrentProblem();
+            resizeCanvas();
+        }
+
+        function renderCurrentProblem() {
+            const p = problems[currentIdx];
+            if (!p) return;
+
+            const panel = document.getElementById('problem-panel');
+            panel.classList.toggle('card-correct', p.status === 'correct');
+            panel.classList.toggle('card-wrong', p.status === 'wrong');
+
+            document.getElementById('q-number-label').textContent = `第 ${currentIdx + 1} 問 / 全 ${TOTAL_QUESTIONS} 問`;
+            document.getElementById('q-mark-badge').textContent = p.status === 'correct' ? '💮 せいかい！' : (p.status === 'wrong' ? '❌ もういちど！' : '');
+            document.getElementById('q-mark-badge').style.color = p.status === 'correct' ? '#16A34A' : '#2563EB';
+
+            document.getElementById('word-problem-text').innerHTML = p.tpl.buildText(p.a, p.b);
+            document.getElementById('unit-quot').textContent = p.tpl.unitQuot;
+            document.getElementById('unit-rem').textContent = p.tpl.unitRem;
+
+            const fields = [
+                { id: 'input-expA', key: 'expA', prop: 'userExpA', expected: p.a },
+                { id: 'input-expB', key: 'expB', prop: 'userExpB', expected: p.b },
+                { id: 'input-quot', key: 'quot', prop: 'userQuot', expected: p.expectedQuot },
+                { id: 'input-rem',  key: 'rem',  prop: 'userRem',  expected: p.expectedRem }
+            ];
+
+            const isLocked = p.status === 'correct';
+            fields.forEach(f => {
+                const el = document.getElementById(f.id);
+                el.textContent = p[f.prop];
+                el.classList.toggle('active-input', !isLocked && activeField === f.key);
+                el.classList.toggle('input-correct', p.status === 'correct');
+                const isFieldWrong = p.status === 'wrong' && (p[f.prop] === '' || Number(p[f.prop]) !== Number(f.expected) || (f.key === 'rem' && !p[f.prop].includes('.')));
+                el.classList.toggle('input-wrong', isFieldWrong);
+            });
+
+            const fb = document.getElementById('feedback-box');
+            if (p.feedbackHtml) {
+                fb.innerHTML = p.feedbackHtml;
+                fb.className = 'feedback-box show ' + (p.status === 'correct' ? 'fb-correct' : 'fb-wrong');
+            } else {
+                fb.innerHTML = '';
+                fb.className = 'feedback-box';
+            }
+
+            document.getElementById('btn-next-q').disabled = (currentIdx >= TOTAL_QUESTIONS - 1);
+        }
+
+        function setActiveField(field) {
+            const p = problems[currentIdx];
+            if (!p || p.status === 'correct') return;
+            activeField = field;
+            renderCurrentProblem();
+        }
+
+        FIELD_ORDER.forEach(fKey => {
+            document.getElementById(`input-${fKey}`).addEventListener('click', () => setActiveField(fKey));
+        });
+
+        document.getElementById('btn-switch-field').addEventListener('click', () => {
+            const idx = FIELD_ORDER.indexOf(activeField);
+            const nextField = FIELD_ORDER[(idx + 1) % FIELD_ORDER.length];
+            setActiveField(nextField);
+        });
+
+        document.getElementById('btn-next-q').addEventListener('click', () => {
+            if (currentIdx < TOTAL_QUESTIONS - 1) {
+                selectQuestion(currentIdx + 1);
+            }
+        });
+
+        function propForField(f) {
+            if (f === 'expA') return 'userExpA';
+            if (f === 'expB') return 'userExpB';
+            if (f === 'quot') return 'userQuot';
+            return 'userRem';
+        }
+
+        function handleInputKey(key) {
+            const p = problems[currentIdx];
+            if (!p || p.status === 'correct') return;
+
+            const prop = propForField(activeField);
+            let cur = p[prop];
+
+            if (key === 'BS') {
+                p[prop] = cur.slice(0, -1);
+            } else if (key === '.') {
+                if (!cur.includes('.')) {
+                    p[prop] = (cur === '' ? '0.' : cur + '.');
+                }
+            } else if (/^[0-9]$/.test(key)) {
+                if (cur.replace('.', '').length >= 4) return;
+                p[prop] = (cur === '0' ? key : cur + key);
+            }
+
+            if (p.status === 'wrong') {
+                p.status = 'unanswered';
+                p.feedbackHtml = '';
+            }
+
+            renderTabs();
+            renderCurrentProblem();
+        }
+
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleInputKey(btn.dataset.key);
+            });
+        });
+
+        window.addEventListener('keydown', (e) => {
+            // Point modal open: Enter or Escape closes it
+            const pointModal = document.getElementById('point-modal');
+            if (pointModal.classList.contains('show')) {
+                if (e.key === 'Enter' || e.key === 'Escape') {
+                    e.preventDefault();
+                    pointModal.classList.remove('show');
+                }
+                return;
+            }
+
+            // Start screen active: Enter starts the game immediately
+            if (document.getElementById('start-view').classList.contains('active')) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    startGame();
+                }
+                return;
+            }
+
+            // Result panel visible after clearing all 5 questions: Enter starts a new round
+            if (isAllCompleted && document.getElementById('result-panel').classList.contains('show')) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    startGame();
+                }
+                return;
+            }
+
+            if (!document.getElementById('game-view').classList.contains('active')) return;
+
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                handleInputKey(e.key);
+            } else if (e.key === '.' || e.key === '。' || e.key === '．') {
+                e.preventDefault();
+                handleInputKey('.');
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                handleInputKey('BS');
+            } else if (e.key === 'Tab' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                const idx = FIELD_ORDER.indexOf(activeField);
+                setActiveField(FIELD_ORDER[(idx + 1) % FIELD_ORDER.length]);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const idx = FIELD_ORDER.indexOf(activeField);
+                setActiveField(FIELD_ORDER[(idx + FIELD_ORDER.length - 1) % FIELD_ORDER.length]);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const p = problems[currentIdx];
+                if (!p) return;
+                // すでに正解済みの問題でEnterを押したら次の問題へ移動
+                if (p.status === 'correct') {
+                    if (currentIdx < TOTAL_QUESTIONS - 1) {
+                        selectQuestion(currentIdx + 1, 'expA');
+                    }
+                    return;
+                }
+                const idx = FIELD_ORDER.indexOf(activeField);
+                if (idx < FIELD_ORDER.length - 1) {
+                    // expA -> expB -> quot -> rem の順にEnterで移動
+                    setActiveField(FIELD_ORDER[idx + 1]);
+                } else {
+                    // 最後のわく（あまり）でEnterを押したらまるつけ
+                    gradeQuestion(currentIdx, true);
+                }
+            }
+        });
+
+        function gradeQuestion(idx, playSound = true) {
+            const p = problems[idx];
+            if (!p) return false;
+            if (p.status === 'correct') return true;
+
+            const expAVal = p.userExpA.trim();
+            const expBVal = p.userExpB.trim();
+            const qVal = p.userQuot.trim();
+            const rVal = p.userRem.trim();
+
+            if (expAVal === '' || expBVal === '') {
+                p.status = 'wrong';
+                p.feedbackHtml = '⚠️ まず「① しき」の2つのわくを入力してね！';
+                if (playSound) playWrongSound();
+                renderTabs();
+                renderCurrentProblem();
+                return false;
+            }
+
+            const expAOk = Number(expAVal) === Number(p.a) && expAVal.includes('.');
+            const expBOk = Number(expBVal) === Number(p.b) && !expBVal.includes('.');
+
+            if (!expAOk || !expBOk) {
+                p.status = 'wrong';
+                p.hadMistake = true;
+                if (Number(expAVal) === Number(p.b) && Number(expBVal) === Number(p.a)) {
+                    p.feedbackHtml = `💡 <strong>おしい！「わられる数」と「わる数」が反対になっているよ！</strong><br>ぜんぶの量（${p.a}）÷ 1つ分の量（${p.b}）のじゅんに書こう。`;
+                } else {
+                    p.feedbackHtml = `💡 <strong>まず「① しき」をたしかめよう！</strong><br>ぜんぶの量（${p.a}）を 1つ分の量（${p.b}）でわるよ。`;
+                }
+                if (playSound) playWrongSound();
+                renderTabs();
+                renderCurrentProblem();
+                return false;
+            }
+
+            if (qVal === '' || rVal === '') {
+                p.status = 'wrong';
+                p.feedbackHtml = '⚠️ 「こたえ」と「あまり」の両方を入力してね！';
+                if (playSound) playWrongSound();
+                renderTabs();
+                renderCurrentProblem();
+                return false;
+            }
+
+            const qOk = Number(qVal) === Number(p.expectedQuot) && !qVal.includes('.');
+            const rOk = Math.abs(Number(rVal) - Number(p.expectedRem)) < 1e-9 && rVal.includes('.');
+
+            if (qOk && rOk) {
+                p.status = 'correct';
+                p.feedbackHtml = `⭕ <strong>大せいかい！</strong> 式：${p.a} ÷ ${p.b} ＝ <strong>${p.expectedQuot} あまり ${p.expectedRem}</strong><br>🔍 たしかめ：${p.b} × ${p.expectedQuot} ＋ ${p.expectedRem} ＝ ${p.a}`;
+                if (playSound) playCorrectSound();
+                renderTabs();
+                renderCurrentProblem();
+                checkIfAllDone();
+                return true;
+            } else {
+                p.status = 'wrong';
+                p.hadMistake = true;
+                const noDotRem = String(Math.round(Number(p.expectedRem) * 10));
+                if (qVal.includes('.')) {
+                    p.feedbackHtml = `💡 <strong>わり進みすぎていないかな？</strong><br>本数やふくろの数は整数になるから、<strong>商（こたえ）は一の位まで</strong>で止めてあまりを出そう！`;
+                } else if (qOk && rVal === noDotRem) {
+                    p.feedbackHtml = `💡 <strong>おしい！あまりの小数点をわすれていないかな？</strong><br>「あまり ${rVal}」だと わる数（${p.b}）より大きくなってしまうよ。わられる数（${p.a}）の小数点の真下にそろえて小数点を打とう！`;
+                } else if (!qOk && Number(qVal) < Number(p.expectedQuot) && Number(rVal) >= Number(p.b)) {
+                    p.feedbackHtml = `💡 <strong>おしい！あまり（${rVal}）が わる数（${p.b}）より大きくなっているよ！</strong><br>まだ ${p.b} がとれるので、商（こたえ）をもうすこし大きくしてみよう！`;
+                } else if (!qOk) {
+                    p.feedbackHtml = `💡 <strong>もういちど計算してみよう！</strong><br>式は「${p.a} ÷ ${p.b}」だよ。商（こたえ）は一の位まで求めてみよう。`;
+                } else {
+                    p.feedbackHtml = `💡 <strong>あまりの大きさをたしかめよう！</strong><br>「${p.b} × ${p.expectedQuot} ＋ あまり ＝ ${p.a}」になるかな？ あまりの小数点はわられる数の小数点にそろえて打つよ。`;
+                }
+                if (playSound) playWrongSound();
+                renderTabs();
+                renderCurrentProblem();
+                return false;
+            }
+        }
+
+        document.getElementById('btn-check-current').addEventListener('click', () => {
+            gradeQuestion(currentIdx, true);
+        });
+
+        document.getElementById('btn-check-all').addEventListener('click', () => {
+            let allOk = true;
+            let firstWrongIdx = -1;
+            for (let i = 0; i < problems.length; i++) {
+                const ok = gradeQuestion(i, false);
+                if (!ok) {
+                    allOk = false;
+                    if (firstWrongIdx === -1) firstWrongIdx = i;
+                }
+            }
+            if (allOk) {
+                checkIfAllDone();
+            } else {
+                playWrongSound();
+                if (firstWrongIdx !== -1) {
+                    selectQuestion(firstWrongIdx);
+                }
+            }
+        });
+
+        function checkIfAllDone() {
+            if (isAllCompleted) return;
+            const allCorrect = problems.every(p => p.status === 'correct');
+            if (!allCorrect) return;
+
+            isAllCompleted = true;
+            const elapsedSec = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+            const mistakeCount = problems.filter(p => p.hadMistake).length;
+            const score = Math.max(60, 100 - mistakeCount * 10);
+            let starsEarned = 5;
+            if (mistakeCount === 1) starsEarned = 4;
+            else if (mistakeCount === 2) starsEarned = 3;
+            else if (mistakeCount >= 3) starsEarned = 2;
+
+            saveStats(score, starsEarned, elapsedSec);
+            try {
+                LearningApp.reportScore(score);
+                LearningApp.reportClear(score, { isPerfect: mistakeCount === 0, missCount: mistakeCount });
+            } catch (e) {}
+            playFanfare();
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+
+            const resPanel = document.getElementById('result-panel');
+            document.getElementById('result-score-text').textContent = `🎉 ぜんもんクリア！ ${score}てん（${elapsedSec}秒）`;
+            document.getElementById('result-stars-text').textContent = '★'.repeat(starsEarned) + '☆'.repeat(5 - starsEarned);
+            document.getElementById('result-msg-text').textContent =
+                score === 100
+                    ? 'パーフェクト！商を一の位まで求めて、あまりの小数点もバッチリそろえられたね！'
+                    : 'さいごまでよくがんばったね！たしかめ算までバッチリ見直しできたね！';
+            resPanel.classList.add('show');
+            setTimeout(() => {
+                resPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 150);
+        }
+
+        function startGame() {
+            problems = generateProblems();
+            currentIdx = 0;
+            activeField = 'expA';
+            isAllCompleted = false;
+            startTime = Date.now();
+            try { LearningApp.startTimer(); } catch (e) {}
+
+            document.getElementById('result-panel').classList.remove('show');
+            document.getElementById('start-view').classList.remove('active');
+            document.getElementById('game-view').classList.add('active');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => {
+                selectQuestion(0, 'expA');
+            }, 100);
+        }
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-retry').addEventListener('click', startGame);
+        document.getElementById('btn-finish').addEventListener('click', () => {
+            try { LearningApp.finishPlay(); } catch (e) {}
+        });
+
+        // Point Modal
+        const pointModal = document.getElementById('point-modal');
+        document.getElementById('btn-open-point').addEventListener('click', () => {
+            pointModal.classList.add('show');
+        });
+        document.getElementById('btn-close-point').addEventListener('click', () => {
+            pointModal.classList.remove('show');
+        });
+        pointModal.addEventListener('click', (e) => {
+            if (e.target === pointModal) pointModal.classList.remove('show');
+        });
+
+        renderStatsUI();
+        setTimeout(() => {
+            const startBtn = document.getElementById('btn-start');
+            if (startBtn) startBtn.focus({ preventScroll: true });
+        }, 50);
+    </script>
+</body>
+</html>

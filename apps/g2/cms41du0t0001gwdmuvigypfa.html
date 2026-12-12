@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cmとmmの たんいへんかん</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: M PLUS Rounded 1c -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- canvas-confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- プラットフォーム必須スクリプト -->
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "cmとmmの たんいへんかん",
+    description: "cmとmmをへんかんするよ！ぜんぶで10もん、がんばろう！",
+    grade: "小2",
+    subject: "算数",
+    unit: "長さ",
+tags: "計算ドリル,ランダム問題"
+  };
+
+  // ローカルテスト用フォールバック
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      getStats: () => Promise.resolve({highScore:0, clearCount:0, todayClears:0}),
+      startTimer: () => {},
+      reportClear: (s, opt) => { console.log("reportClear", s, opt); },
+      finishPlay: (s) => { console.log("finishPlay", s); },
+      getElapsedSeconds: () => 0
+    };
+    const key = 'stats_' + APP_SETTINGS.title;
+    const saved = JSON.parse(localStorage.getItem(key) || '{"highScore":0,"clearCount":0,"todayClears":0}');
+    window.LearningApp.getStats = () => Promise.resolve(saved);
+    window.LearningApp.reportClear = (score) => {
+      saved.clearCount++;
+      saved.todayClears++;
+      if (score > saved.highScore) saved.highScore = score;
+      localStorage.setItem(key, JSON.stringify(saved));
+    };
+  }
+  </script>
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    
+    .neo-box {
+      border: 3px solid #2e1065;
+      box-shadow: 4px 4px 0px #2e1065;
+    }
+    
+    .neo-btn {
+      border: 3px solid #2e1065;
+      box-shadow: 4px 4px 0px #2e1065;
+      transition: all 0.05s ease-in-out;
+    }
+    
+    .neo-btn:active, .neo-btn.active-key {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px #2e1065;
+    }
+
+    .input-box {
+      border: 3px solid #2e1065;
+      box-shadow: 3px 3px 0px #2e1065;
+      transition: all 0.1s ease;
+    }
+
+    .input-box.focused {
+      border-color: #0284c7;
+      background-color: #e0f2fe;
+      box-shadow: 4px 4px 0px #0284c7;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+
+  <script>
+  let currentScreen = 'screen-start';
+  let questions = [];
+  let currentQIndex = 0;
+  let score = 0;
+  let userAnswers = [];
+  let activeInputTarget = 'single'; // 'single' | 'cm' | 'mm'
+  
+  let inputValSingle = "";
+  let inputValCm = "";
+  let inputValMm = "";
+
+  function initApp() {
+    LearningApp.getStats().then(stats => {
+      document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+      document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+      document.getElementById('stat-today').textContent = stats.todayClears || 0;
+    });
+
+    window.addEventListener('keydown', handleKeyDown);
+    showScreen('screen-start');
+  }
+  document.addEventListener('DOMContentLoaded', initApp);
+
+  function showScreen(screenId) {
+    currentScreen = screenId;
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-game').classList.add('hidden');
+    document.getElementById('screen-result').classList.add('hidden');
+
+    document.getElementById(screenId).classList.remove('hidden');
+
+    if (screenId === 'screen-start') {
+      LearningApp.getStats().then(stats => {
+        document.getElementById('stat-highscore').textContent = stats.highScore || 0;
+        document.getElementById('stat-clears').textContent = stats.clearCount || 0;
+        document.getElementById('stat-today').textContent = stats.todayClears || 0;
+      });
+    }
+  }
+
+  function generateQuestions() {
+    const list = [];
+    const patternPool = ['A', 'A', 'A', 'B', 'B', 'B', 'B', 'C', 'C', 'C'];
+    for (let i = patternPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [patternPool[i], patternPool[j]] = [patternPool[j], patternPool[i]];
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const p = patternPool[i];
+      if (p === 'A') {
+        const cm = Math.floor(Math.random() * 9) + 1;
+        const mm = Math.floor(Math.random() * 9) + 1;
+        const ans = Number(cm) * 10 + Number(mm);
+        list.push({
+          pattern: 'A',
+          cm: cm,
+          mm: mm,
+          correctAnsStr: `${ans}`,
+          displayPrompt: `${cm}cm ${mm}mm = `
+        });
+      } else if (p === 'B') {
+        let totalMm;
+        do {
+          totalMm = Math.floor(Math.random() * 89) + 11;
+        } while (totalMm % 10 === 0);
+
+        const cmAns = Math.floor(totalMm / 10);
+        const mmAns = totalMm % 10;
+        list.push({
+          pattern: 'B',
+          totalMm: totalMm,
+          cmAns: cmAns,
+          mmAns: mmAns,
+          correctAnsStr: `${cmAns}cm ${mmAns}mm`,
+          displayPrompt: `${totalMm}mm = `
+        });
+      } else {
+        const cm = Math.floor(Math.random() * 9) + 1;
+        const ans = Number(cm) * 10;
+        list.push({
+          pattern: 'C',
+          cm: cm,
+          correctAnsStr: `${ans}`,
+          displayPrompt: `${cm}cm = `
+        });
+      }
+    }
+    return list;
+  }
+
+  function startGame() {
+    questions = generateQuestions();
+    currentQIndex = 0;
+    score = 0;
+    userAnswers = [];
+    LearningApp.startTimer();
+    showScreen('screen-game');
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    const q = questions[currentQIndex];
+    
+    document.getElementById('progress-text').textContent = `もんだい ${currentQIndex + 1}/10`;
+    const progressPercent = ((currentQIndex) / 10) * 100;
+    document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+    inputValSingle = "";
+    inputValCm = "";
+    inputValMm = "";
+
+    const displayArea = document.getElementById('question-display');
+    displayArea.innerHTML = '';
+
+    if (q.pattern === 'A' || q.pattern === 'C') {
+      activeInputTarget = 'single';
+      
+      const promptSpan = document.createElement('span');
+      promptSpan.className = 'text-3xl md:text-5xl font-extrabold text-purple-950 mr-2';
+      promptSpan.textContent = q.displayPrompt;
+
+      const inputDisplay = document.createElement('div');
+      inputDisplay.id = 'input-box-single';
+      inputDisplay.className = 'input-box focused min-w-[90px] h-[60px] md:h-[70px] bg-white rounded-xl px-4 flex items-center justify-center text-3xl md:text-4xl font-extrabold text-sky-600';
+      inputDisplay.textContent = '';
+
+      const unitSpan = document.createElement('span');
+      unitSpan.className = 'text-3xl md:text-5xl font-extrabold text-purple-950 ml-2';
+      unitSpan.textContent = 'mm';
+
+      displayArea.appendChild(promptSpan);
+      displayArea.appendChild(inputDisplay);
+      displayArea.appendChild(unitSpan);
+
+    } else if (q.pattern === 'B') {
+      activeInputTarget = 'cm'; // 初期フォーカスは cm 欄
+
+      const promptSpan = document.createElement('span');
+      promptSpan.className = 'text-2xl md:text-4xl font-extrabold text-purple-950 mr-2';
+      promptSpan.textContent = q.displayPrompt;
+
+      const cmDisplay = document.createElement('div');
+      cmDisplay.id = 'input-box-cm';
+      cmDisplay.className = 'input-box focused min-w-[65px] h-[55px] md:h-[65px] bg-white rounded-xl px-2 flex items-center justify-center text-2xl md:text-3xl font-extrabold text-sky-600 cursor-pointer';
+      cmDisplay.textContent = '';
+      cmDisplay.onclick = () => switchFocus('cm');
+
+      const cmUnit = document.createElement('span');
+      cmUnit.className = 'text-2xl md:text-4xl font-extrabold text-purple-950 ml-1 mr-3';
+      cmUnit.textContent = 'cm';
+
+      const mmDisplay = document.createElement('div');
+      mmDisplay.id = 'input-box-mm';
+      mmDisplay.className = 'input-box min-w-[65px] h-[55px] md:h-[65px] bg-white rounded-xl px-2 flex items-center justify-center text-2xl md:text-3xl font-extrabold text-sky-600 cursor-pointer';
+      mmDisplay.textContent = '';
+      mmDisplay.onclick = () => switchFocus('mm');
+
+      const mmUnit = document.createElement('span');
+      mmUnit.className = 'text-2xl md:text-4xl font-extrabold text-purple-950 ml-1';
+      mmUnit.textContent = 'mm';
+
+      displayArea.appendChild(promptSpan);
+      displayArea.appendChild(cmDisplay);
+      displayArea.appendChild(cmUnit);
+      displayArea.appendChild(mmDisplay);
+      displayArea.appendChild(mmUnit);
+    }
+  }
+
+  function switchFocus(target) {
+    if (questions[currentQIndex].pattern !== 'B') return;
+    activeInputTarget = target;
+    const cmBox = document.getElementById('input-box-cm');
+    const mmBox = document.getElementById('input-box-mm');
+
+    if (target === 'cm') {
+      cmBox.classList.add('focused');
+      mmBox.classList.remove('focused');
+    } else {
+      mmBox.classList.add('focused');
+      cmBox.classList.remove('focused');
+    }
+  }
+
+  // テンキー/キーボード数字入力
+  function inputNum(numStr) {
+    const q = questions[currentQIndex];
+    if (q.pattern === 'A' || q.pattern === 'C') {
+      if (inputValSingle.length < 3) {
+        inputValSingle += numStr;
+        document.getElementById('input-box-single').textContent = inputValSingle;
+      }
+    } else {
+      if (activeInputTarget === 'cm') {
+        if (inputValCm.length < 1) { // cmは1桁(1~9)
+          inputValCm += numStr;
+          document.getElementById('input-box-cm').textContent = inputValCm;
+          // 1文字入力したら自動でmm欄へ進む！
+          switchFocus('mm');
+        }
+      } else if (activeInputTarget === 'mm') {
+        if (inputValMm.length < 1) { // mmも1桁(1~9)
+          inputValMm += numStr;
+          document.getElementById('input-box-mm').textContent = inputValMm;
+        }
+      }
+    }
+  }
+
+  // 削除/バックスペース処理
+  function deleteNum() {
+    const q = questions[currentQIndex];
+    if (q.pattern === 'A' || q.pattern === 'C') {
+      inputValSingle = inputValSingle.slice(0, -1);
+      document.getElementById('input-box-single').textContent = inputValSingle;
+    } else {
+      if (activeInputTarget === 'cm') {
+        inputValCm = inputValCm.slice(0, -1);
+        document.getElementById('input-box-cm').textContent = inputValCm;
+      } else {
+        if (inputValMm.length > 0) {
+          inputValMm = inputValMm.slice(0, -1);
+          document.getElementById('input-box-mm').textContent = inputValMm;
+        } else {
+          // mm欄が空の状態で消すとcm欄に戻る！
+          switchFocus('cm');
+        }
+      }
+    }
+  }
+
+  function checkAnswer() {
+    const q = questions[currentQIndex];
+    let isCorrect = false;
+    let userAnsStr = "";
+
+    if (q.pattern === 'A' || q.pattern === 'C') {
+      if (!inputValSingle) return;
+      
+      const userNum = parseInt(inputValSingle, 10);
+      const correctNum = parseInt(q.correctAnsStr, 10);
+      
+      userAnsStr = inputValSingle;
+      if (userNum === correctNum) {
+        isCorrect = true;
+      }
+    } else {
+      if (!inputValCm && !inputValMm) return;
+      
+      const cmVal = parseInt(inputValCm || "0", 10);
+      const mmVal = parseInt(inputValMm || "0", 10);
+      
+      userAnsStr = `${cmVal}cm ${mmVal}mm`;
+      if (cmVal === q.cmAns && mmVal === q.mmAns) {
+        isCorrect = true;
+      }
+    }
+
+    if (isCorrect) score += 10;
+
+    userAnswers.push({
+      q: q,
+      isCorrect: isCorrect,
+      userAnsStr: userAnsStr,
+      correctAnsStr: q.correctAnsStr
+    });
+
+    showFeedback(isCorrect, q);
+  }
+
+  function showFeedback(isCorrect, q) {
+    const overlay = document.getElementById('feedback-overlay');
+    const content = document.getElementById('feedback-content');
+    overlay.classList.remove('hidden');
+
+    if (isCorrect) {
+      content.innerHTML = `
+        <div class="text-8xl md:text-9xl text-emerald-500 animate-pop font-black drop-shadow-lg">⭕️</div>
+        <div class="text-3xl md:text-4xl font-extrabold text-emerald-700 mt-4 bg-white/90 px-6 py-2 rounded-2xl neo-box">せいかい！</div>
+      `;
+      try {
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      } catch(e){}
+    } else {
+      let qText = "";
+      if (q.pattern === 'A') qText = `${q.cm}cm ${q.mm}mm = ${q.correctAnsStr}mm`;
+      else if (q.pattern === 'B') qText = `${q.totalMm}mm = ${q.cmAns}cm ${q.mmAns}mm`;
+      else qText = `${q.cm}cm = ${q.correctAnsStr}mm`;
+
+      content.innerHTML = `
+        <div class="text-8xl md:text-9xl text-rose-500 animate-pop font-black drop-shadow-lg">❌</div>
+        <div class="text-xl md:text-2xl font-extrabold text-purple-950 mt-4 bg-white px-6 py-4 rounded-2xl neo-box text-center">
+          <p class="text-rose-500 mb-1">ざんねん！</p>
+          <p class="text-purple-800">せいかいは</p>
+          <p class="text-2xl md:text-3xl font-black text-sky-600 mt-1">${qText}</p>
+        </div>
+      `;
+    }
+
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      currentQIndex++;
+      if (currentQIndex < 10) {
+        loadQuestion();
+      } else {
+        finishGame();
+      }
+    }, 1500);
+  }
+
+  function finishGame() {
+    showScreen('screen-result');
+    const finalScore = score;
+    document.getElementById('result-score').textContent = finalScore;
+
+    const isPassed = finalScore >= 80;
+    const isPerfect = finalScore === 100;
+
+    const msgBox = document.getElementById('result-message');
+    if (isPassed) {
+      msgBox.className = "text-2xl md:text-3xl font-black text-purple-900 mb-4 bg-purple-200 p-4 rounded-2xl neo-box text-center";
+      msgBox.textContent = "🎉 ごうかく！すごいね！";
+      try {
+        confetti({ particleCount: 100, spread: 100, origin: { y: 0.5 } });
+      } catch(e){}
+
+      if (isPerfect) {
+        LearningApp.reportClear(finalScore, { isPerfect: true });
+      } else {
+        LearningApp.reportClear(finalScore);
+      }
+    } else {
+      msgBox.className = "text-xl md:text-2xl font-extrabold text-sky-800 mb-4 bg-sky-100 p-4 rounded-2xl neo-box text-center";
+      msgBox.textContent = "もうすこし！もういちど やってみよう！";
+    }
+
+    LearningApp.finishPlay(finalScore);
+
+    const mistakesList = document.getElementById('mistakes-list');
+    mistakesList.innerHTML = '';
+    const wrongs = userAnswers.filter(a => !a.isCorrect);
+
+    if (wrongs.length === 0) {
+      mistakesList.innerHTML = '<p class="text-center font-bold text-emerald-600 text-lg">ぜんぶ せいかい！パーフェクト！✨</p>';
+    } else {
+      wrongs.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'bg-rose-50 p-3 rounded-xl neo-box flex justify-between items-center text-base md:text-lg font-bold';
+        
+        let qPrompt = "";
+        if (item.q.pattern === 'A') qPrompt = `${item.q.cm}cm ${item.q.mm}mm`;
+        else if (item.q.pattern === 'B') qPrompt = `${item.q.totalMm}mm`;
+        else qPrompt = `${item.q.cm}cm`;
+
+        div.innerHTML = `
+          <span class="text-purple-950">${qPrompt}</span>
+          <span class="text-rose-500">せいかい: <span class="text-sky-700 font-extrabold">${item.q.correctAnsStr}${item.q.pattern==='B'?'':'mm'}</span></span>
+        `;
+        mistakesList.appendChild(div);
+      });
+    }
+  }
+
+  function handleKeyDown(e) {
+    if (currentScreen === 'screen-start') {
+      if (e.key === 'Enter') startGame();
+    } else if (currentScreen === 'screen-game') {
+      if (!document.getElementById('feedback-overlay').classList.contains('hidden')) return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        inputNum(e.key);
+      } else if (e.key === 'Backspace') {
+        deleteNum();
+      } else if (e.key === 'Enter') {
+        checkAnswer();
+      } else if (e.key === 'ArrowRight' || e.key === 'Tab') {
+        if (questions[currentQIndex].pattern === 'B') {
+          e.preventDefault();
+          switchFocus(activeInputTarget === 'cm' ? 'mm' : 'cm');
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (questions[currentQIndex].pattern === 'B') {
+          e.preventDefault();
+          switchFocus(activeInputTarget === 'mm' ? 'cm' : 'mm');
+        }
+      }
+    }
+  }
+  </script>
+</head>
+<body class="min-h-[100svh] overflow-hidden bg-purple-100 text-purple-950 flex items-center justify-center p-2">
+
+  <div class="w-full max-w-[640px] h-full max-h-[900px] flex flex-col justify-between relative">
+
+    <!-- ================= スタート画面 ================= -->
+    <div id="screen-start" class="flex flex-col items-center justify-between min-h-[90vh] py-6 px-4">
+      
+      <div class="text-center mt-4">
+        <span class="bg-purple-300 text-purple-950 text-sm font-extrabold px-3 py-1 rounded-full neo-box inline-block mb-2">小2 算数</span>
+        <h1 class="text-3xl md:text-5xl font-black text-purple-950 tracking-wide leading-tight">
+          cmとmmの<br><span class="text-teal-600">たんいへんかん</span>
+        </h1>
+      </div>
+
+      <div class="w-full bg-white p-6 rounded-3xl neo-box space-y-4 my-auto">
+        <h2 class="text-lg font-extrabold text-purple-400 text-center border-b-2 border-purple-100 pb-2">きろく</h2>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-amber-50 p-3 rounded-2xl border-2 border-purple-950">
+            <div class="text-xs font-bold text-purple-400">さいこうてん</div>
+            <div class="text-2xl md:text-3xl font-black text-amber-500 mt-1"><span id="stat-highscore">0</span><span class="text-xs font-bold text-purple-900 ml-0.5">てん</span></div>
+          </div>
+          <div class="bg-emerald-50 p-3 rounded-2xl border-2 border-purple-950">
+            <div class="text-xs font-bold text-purple-400">クリアかいすう</div>
+            <div class="text-2xl md:text-3xl font-black text-emerald-500 mt-1"><span id="stat-clears">0</span><span class="text-xs font-bold text-purple-900 ml-0.5">かい</span></div>
+          </div>
+          <div class="bg-sky-50 p-3 rounded-2xl border-2 border-purple-950">
+            <div class="text-xs font-bold text-purple-400">きょうのクリア</div>
+            <div class="text-2xl md:text-3xl font-black text-sky-500 mt-1"><span id="stat-today">0</span><span class="text-xs font-bold text-purple-900 ml-0.5">かい</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full">
+        <button onclick="startGame()" class="w-full neo-btn bg-emerald-300 hover:bg-emerald-200 text-purple-950 font-black text-3xl py-5 rounded-2xl text-center cursor-pointer tracking-wider">
+          スタート！
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ================= ゲーム画面 ================= -->
+    <div id="screen-game" class="hidden flex flex-col justify-between min-h-[95vh] py-3 px-2">
+      
+      <div class="w-full bg-white rounded-2xl p-3 neo-box mb-2">
+        <div class="flex justify-between items-center mb-1">
+          <span id="progress-text" class="text-base font-extrabold text-purple-900">もんだい 1/10</span>
+          <span class="text-xs font-bold text-purple-400">ぜんぶで 10もん</span>
+        </div>
+        <div class="w-full bg-purple-50 h-4 rounded-full overflow-hidden border-2 border-purple-950">
+          <div id="progress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <div class="my-auto w-full min-h-[160px] md:min-h-[200px] bg-white rounded-3xl neo-box p-4 flex items-center justify-center relative overflow-hidden">
+        <div id="question-display" class="flex items-center justify-center flex-wrap gap-1">
+        </div>
+      </div>
+
+      <div class="w-full bg-emerald-100 p-3 rounded-3xl neo-box mt-2">
+        <div class="grid grid-cols-3 gap-2 max-w-[420px] mx-auto">
+          <button onclick="inputNum('7')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">7</button>
+          <button onclick="inputNum('8')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">8</button>
+          <button onclick="inputNum('9')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">9</button>
+
+          <button onclick="inputNum('4')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">4</button>
+          <button onclick="inputNum('5')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">5</button>
+          <button onclick="inputNum('6')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">6</button>
+
+          <button onclick="inputNum('1')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">1</button>
+          <button onclick="inputNum('2')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">2</button>
+          <button onclick="inputNum('3')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">3</button>
+
+          <button onclick="deleteNum()" class="neo-btn min-h-[52px] md:min-h-[60px] bg-rose-300 text-purple-950 font-extrabold text-xl rounded-xl flex items-center justify-center">けす</button>
+          <button onclick="inputNum('0')" class="neo-btn min-h-[52px] md:min-h-[60px] bg-white text-3xl font-black text-purple-950 rounded-xl flex items-center justify-center">0</button>
+          <button onclick="checkAnswer()" class="neo-btn min-h-[52px] md:min-h-[60px] bg-sky-400 text-purple-950 font-extrabold text-lg rounded-xl flex items-center justify-center leading-tight">こたえ<br>あわせ</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ================= 結果画面 ================= -->
+    <div id="screen-result" class="hidden flex flex-col items-center justify-between min-h-[90vh] py-6 px-4">
+      
+      <div class="text-center mt-2 w-full">
+        <h2 class="text-2xl font-extrabold text-purple-950 mb-2">けっか はっぴょう</h2>
+        
+        <div class="bg-white p-6 rounded-3xl neo-box text-center mb-4">
+          <div class="text-sm font-bold text-purple-400 mb-1">あなたの とくてん</div>
+          <div class="text-6xl md:text-7xl font-black text-amber-400 tracking-tight">
+            <span id="result-score">0</span><span class="text-2xl md:text-3xl text-purple-900 ml-1">てん</span>
+          </div>
+        </div>
+
+        <div id="result-message"></div>
+
+        <div class="bg-white p-4 rounded-3xl neo-box text-left">
+          <h3 class="text-sm font-extrabold text-purple-400 mb-2 border-b-2 border-purple-50 pb-1">ふくしゅうリスト</h3>
+          <div id="mistakes-list" class="space-y-2 max-h-[180px] overflow-y-auto pr-1">
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full mt-4">
+        <button onclick="showScreen('screen-start')" class="w-full neo-btn bg-emerald-300 hover:bg-emerald-200 text-purple-950 font-black text-2xl py-4 rounded-2xl text-center cursor-pointer">
+          もういちど やる！
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ================= フィードバック用オーバーレイ ================= -->
+    <div id="feedback-overlay" class="hidden absolute inset-0 bg-purple-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 rounded-3xl">
+      <div id="feedback-content" class="flex flex-col items-center justify-center">
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

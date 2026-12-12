@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>時こくと時間のいみ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (M PLUS Rounded 1c) -->
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap" rel="stylesheet">
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  
+  <!-- プラットフォームSDK -->
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "時こくと時間の いみ",
+      description: "「時こく」と「時間」のちがい、午前・午後をマスターしよう！",
+      grade: "小2",
+      subject: "算数",
+      unit: "時こくと 時間",
+tags: "しくみ理解,ランダム問題"
+    };
+
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _start: Date.now(),
+        startTimer: function() { this._start = Date.now(); },
+        getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+        getStudentName: function() { return Promise.resolve("テスト太郎"); },
+        getStats: function() { return Promise.resolve({ highScore: 100, clearCount: 18, todayClears: 6 }); },
+        reportScore: function(s) { console.log("[SDK] スコア:", s); },
+        reportClear: function(s, o) { console.log("[SDK] クリア:", s, o); },
+        finishPlay: function() { console.log("[SDK] 終了"); },
+        log: function(m) { console.log("[SDK]", m); }
+      };
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      color: #1A237E;
+      height: 100svh;
+      overflow: hidden;
+      user-select: none;
+      transition: background 0.5s ease;
+    }
+    /* 動的背景グラデーション */
+    .bg-theme-default { background: linear-gradient(135deg, #E3F2FD 0%, #FFF59D 100%); }
+    .bg-theme-am { background: linear-gradient(135deg, #E3F2FD 0%, #FFFFFF 100%); }
+    .bg-theme-pm { background: linear-gradient(135deg, #FFF9C4 0%, #FFCC80 100%); }
+    .bg-theme-night { background: linear-gradient(135deg, #C5CAE9 0%, #9FA8DA 100%); }
+
+    ruby { ruby-position: over; }
+    rt { font-size: 0.55em; letter-spacing: 0.05em; padding-bottom: 0.1em; color: #3F51B5; }
+    .pop-in { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-theme-default flex items-center justify-center p-4">
+
+  <!-- メインコンテナ -->
+  <div class="w-full max-w-md h-full max-h-[700px] bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl border-4 border-md border-[#1A237E]/20 flex flex-col justify-between overflow-hidden relative">
+    
+    <!-- ================= スタート画面 ================= -->
+    <div id="screen-start" class="hidden flex-1 flex flex-col justify-between p-6 text-center">
+      <div class="my-auto space-y-5">
+        <h1 class="text-sm font-bold bg-[#1A237E] text-white px-4 py-1 rounded-full inline-block">時こくと 時間</h1>
+        <h2 class="text-2xl font-black text-[#1A237E] leading-snug tracking-wide">
+          時こくと 時間のいみ
+        </h2>
+        <p class="text-xs text-amber-700 font-bold bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl inline-block">
+          ✨ もんだいを よく読んで 考えよう！
+        </p>
+        <p class="text-sm text-[#3F51B5] font-bold px-4">
+          「時こく」と「時間」の ちがいや、ごぜん・ごごの いみを クイズで おぼえよう！
+        </p>
+
+        <!-- ステータス表示 -->
+        <div id="stats-container" class="bg-[#E3F2FD] rounded-2xl p-4 border-2 border-[#1A237E]/10 space-y-2 hidden max-w-xs mx-auto text-left">
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span>🏆 さいこうてん:</span>
+            <span id="stat-high-score" class="text-lg font-black text-amber-600">-- てん</span>
+          </div>
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span>✨ ごうけいクリア:</span>
+            <span id="stat-clear-count" class="text-md font-black">-- かい</span>
+          </div>
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span>📅 きょうのクリア:</span>
+            <span id="stat-today-clears" class="text-md font-black">-- かい</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <button id="btn-start" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-black text-xl rounded-2xl shadow-lg border-b-4 border-emerald-700 transition transform duration-100 min-h-[56px]">
+          スタート
+        </button>
+        <p class="text-xs text-gray-400 mt-2">（Enterキーでも スタートできるよ）</p>
+      </div>
+    </div>
+
+    <!-- ================= 問題画面 ================= -->
+    <div id="screen-quiz" class="hidden flex-1 flex flex-col justify-between p-5 relative">
+      <!-- ヘッダー・進捗 -->
+      <div class="w-full space-y-2">
+        <div class="flex justify-between items-center font-bold text-sm text-[#3F51B5]">
+          <span id="quiz-progress-text">もんだい 1 / 10</span>
+          <span id="quiz-score-live" class="text-emerald-600">せいかい: 0</span>
+        </div>
+        <div class="w-full bg-gray-200 h-3 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-full transition-all duration-300" style="width: 10%;"></div>
+        </div>
+      </div>
+
+      <!-- 問題カード -->
+      <div class="flex-1 flex flex-col justify-center items-center my-3 bg-[#E3F2FD]/40 rounded-2xl p-4 border border-sky-100 relative min-h-[160px]">
+        <div id="quiz-question-text" class="text-xl font-bold text-[#1A237E] leading-relaxed text-center tracking-wide pop-in px-2">
+          <!-- 問題文 -->
+        </div>
+        
+        <!-- 【改良】オンデマンドヒントエリア -->
+        <div class="mt-4 w-full flex flex-col items-center">
+          <button id="btn-hint-toggle" class="text-xs font-bold bg-white text-[#3F51B5] px-3 py-1 rounded-full border border-sky-200 shadow-sm hover:bg-sky-50 active:scale-95 transition flex items-center gap-1">
+            <span>💡</span> <span>ヒントをみる</span>
+          </button>
+          <div id="quiz-hint-text" class="text-xs text-[#E65100] mt-2 font-bold bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-center max-w-[95%] shadow-sm hidden pop-in">
+            <!-- ヒント内容 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 回答選択肢 -->
+      <div id="quiz-choices-container" class="space-y-3 mb-2">
+        <!-- 動的生成 -->
+      </div>
+      
+      <div class="text-center text-[11px] text-gray-400 pb-1">
+        キーボードの 【1】 【2】 【3】 【4】 キーでも えらべるよ
+      </div>
+
+      <!-- マルバツフィードバック -->
+      <div id="feedback-overlay" class="absolute inset-0 flex items-center justify-center bg-white/40 opacity-0 pointer-events-none transition-opacity duration-200 z-20">
+        <div id="feedback-icon" class="text-8xl font-black transform scale-50 transition-transform duration-200"></div>
+      </div>
+    </div>
+
+    <!-- ================= 結果画面 ================= -->
+    <div id="screen-result" class="hidden flex-1 flex flex-col justify-between p-6 text-center">
+      <div class="my-auto space-y-6 pop-in">
+        <h2 class="text-2xl font-black text-[#1A237E]">🎉 けっかはっぴょう 🎉</h2>
+        
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-4 border-amber-400 rounded-3xl p-6 shadow-md max-w-xs mx-auto space-y-2">
+          <p class="text-sm font-bold text-amber-800">あなたの とくてん</p>
+          <p id="result-score" class="text-5xl font-black text-amber-600 tracking-tighter">100<span class="text-xl font-bold text-amber-800 ml-1">てん</span></p>
+          <p id="result-comment" class="text-md font-bold text-[#1A237E] pt-2">すばらしい！パーフェクト！</p>
+        </div>
+
+        <div class="space-y-1 text-sm font-bold text-[#3F51B5]">
+          <p id="result-stats-correct">せいかいすう: -- / --</p>
+          <p id="result-stats-time">かかったじかん: -- 秒</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 mb-4">
+        <button id="btn-retry" class="w-full py-3.5 bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-black text-lg rounded-xl shadow-md border-b-4 border-sky-700 transition transform duration-100 min-h-[48px]">
+          もういちど やる
+        </button>
+        <button id="btn-finish" class="w-full py-3 bg-gray-400 hover:bg-gray-500 active:scale-95 text-white font-bold text-md rounded-xl shadow-sm transition transform duration-100 min-h-[48px]">
+          おわる
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let quizBank = [];
+    let currentQuestionIndex = 0;
+    let correctCount = 0;
+    let missCount = 0;
+    let isAnswering = false;
+    let currentShuffledMapping = [];
+
+    function pickRandom(array) {
+      return array[Math.floor(Math.random() * array.length)];
+    }
+
+    function getRandomRange(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 動的クイズバンク生成ロジック (10問構成・2年生向けヒントへ全面刷新)
+    function generateQuizBank() {
+      const bank = [];
+
+      // ①【時こく】朝・登校
+      const h1 = getRandomRange(7, 8);
+      const m1 = pickRandom([0, 10, 15, 20, 30, 40, 45, 50]);
+      const timeStr1 = m1 === 0 ? `${h1}時` : `${h1}時${m1}分`;
+      bank.push({
+        text: `いえを でる**『${timeStr1}』**は、どちらでしょう？`,
+        choices: ["<ruby>時こく<rt>じこく</rt></ruby>", "<ruby>時間<rt>じかん</rt></ruby>"],
+        answer: 0,
+        hint: "「なん時なん分」という、時計のはりが ピタッと とまれた そのときのことだよ。",
+        theme: "am"
+      });
+
+      // ②【時間】朝の行動
+      const duration2 = pickRandom([15, 20, 25, 30, 35, 40]);
+      bank.push({
+        text: `がっこうまで あるく**『${duration2}分』**は、どちらでしょう？`,
+        choices: ["<ruby>時こく<rt>じこく</rt></ruby>", "<ruby>時間<rt>じかん</rt></ruby>"],
+        answer: 1,
+        hint: "いえを でてから がっこうに つくまでの、あいだのことだよ。",
+        theme: "default"
+      });
+
+      // ③【時こく】昼・放課後
+      const h3 = pickRandom([2, 3, 4]);
+      bank.push({
+        text: `おうちに かえる**『午後${h3}時』**は、どちらでしょう？`,
+        choices: ["<ruby>時こく<rt>じこく</rt></ruby>", "<ruby>時間<rt>じかん</rt></ruby>"],
+        answer: 0,
+        hint: "「なん時」という、時計のはりが 指している そのときのことだよ。",
+        theme: "pm"
+      });
+
+      // ④【時間】昼・学校生活 (★ひるやすみ20分、じゅぎょう45分で固定)
+      const pattern4 = pickRandom([
+        { text: "ひるやすみに みんなと あそぶ**『20分』**は、どちらでしょう？", hint: "あそびはじめてから、おわるまでの どれくらいの あいだかな？" },
+        { text: "がっこうの じゅぎょうの**『45分』**は、どちらでしょう？", hint: "はじまってから おわるまでの、どれくらいの あいだかな？" }
+      ]);
+      bank.push({
+        text: pattern4.text,
+        choices: ["<ruby>時こく<rt>じこく</rt></ruby>", "<ruby>時間<rt>じかん</rt></ruby>"],
+        answer: 1,
+        hint: pattern4.hint,
+        theme: "default"
+      });
+
+      // ⑤【単位】目もりと「分」の関係
+      const scale5 = pickRandom([1, 5]);
+      bank.push({
+        text: `時計の 長いはりが **『${scale5}目もり』** うごく「時間」を、なんというでしょう？`,
+        choices: [`${scale5}秒（びょう）`, `${scale5}分（ふん）`, `${scale5}時間（じかん）`],
+        answer: 1,
+        hint: `長いはりが 1目もり うごく時間が「1分」だよ。${scale5}目もりなら？`,
+        theme: "default"
+      });
+
+      // ⑥【単位】針の動きと「時間」の関係
+      const h6_1 = getRandomRange(1, 10);
+      const h6_2 = h6_1 + 1;
+      bank.push({
+        text: `短いはりが すうじの**『${h6_1}』から『${h6_2}』**まで うごく「時間」は、どれでしょう？`,
+        choices: ["1分（ぷん）", "10分（ぷん）", "1時間（じかん）"],
+        answer: 2,
+        hint: "短いはりが すうじ1つ分 うごく時間が「1時間」だよ。",
+        theme: "default"
+      });
+
+      // ⑦【単位のまとめ】 (★4問の中から1問)
+      const choice7 = getRandomRange(1, 4);
+      if (choice7 === 1) {
+        bank.push({ text: "1日は、ぜんぶで 何時間でしょう？", choices: ["12時間", "24時間", "60時間"], answer: 1, hint: "きょうの まえがきや、きょうか書の 31ページを おもいだしてみよう！", theme: "default" });
+      } else if (choice7 === 2) {
+        bank.push({ text: "ごぜんは、何時間でしょう？", choices: ["12時間", "24時間", "60時間"], answer: 0, hint: "よる中の12時から、おひるの12時（しょうご）までの 長さだよ。", theme: "default" });
+      } else if (choice7 === 3) {
+        bank.push({ text: "ごごは、何時間でしょう？", choices: ["12時間", "24時間", "60時間"], answer: 0, hint: "おひるの12時（しょうご）から、よる中の12時までの 長さだよ。", theme: "default" });
+      } else {
+        bank.push({ text: "1時間は、何分でしょう？", choices: ["24分", "60分", "100分"], answer: 1, hint: "長いはりが 時計を ぐるっと1しゅう する時間のことだよ。", theme: "default" });
+      }
+
+      // ⑧【午前・午後】朝の生活
+      const h8 = getRandomRange(7, 8);
+      const questionType8 = getRandomRange(1, 2);
+      const text8 = questionType8 === 1 ? "あさ、**がっこうに いく**のは どちらでしょう？" : "あさ、ふとんから **おきる**のは どちらでしょう？";
+      bank.push({
+        text: text8,
+        choices: [`午前 ${h8}時`, `午後 ${h8}時`],
+        answer: 0,
+        hint: "おひるごはん（12時）より 前の 時間だよ。",
+        theme: "am"
+      });
+
+      // ⑨【午前・午後】夕方・夜の生活
+      const h9 = getRandomRange(8, 9);
+      const questionType9 = getRandomRange(1, 2);
+      const text9 = questionType9 === 1 ? "よる、ベッドに入って **ねる**のは どちらでしょう？" : "おうちの 人と **よるごはんを たべる**のは どちらでしょう？";
+      const displayH9 = questionType9 === 1 ? h9 : h9 - 2;
+      bank.push({
+        text: text9,
+        choices: [`午前 ${displayH9}時`, `午後 ${displayH9}時`],
+        answer: 1,
+        hint: "おひるごはん（12時）より あとの 時間だよ。",
+        theme: "night"
+      });
+
+      // ⑩【時こくの移動】 (★12時回避)
+      const h10 = pickRandom([8, 9, 10]);
+      const m10 = pickRandom([10, 20, 30]);
+      const moveType = pickRandom(["1時間あと", "1時間まえ", "30分あと"]);
+      
+      let ansH = h10;
+      let ansM = m10;
+      if (moveType === "1時間あと") { ansH = h10 + 1; }
+      else if (moveType === "1時間まえ") { ansH = h10 - 1; }
+      else if (moveType === "30分あと") { ansM = m10 + 30; }
+
+      const correctAnsStr = `午前 ${ansH}時${ansM}分`;
+      const dummy1Str = `午前 ${ansH === 11 ? 8 : ansH + 1}時${ansM}分`;
+      const dummy2Str = `午前 ${ansH}時${ansM === 50 ? 10 : ansM + 20}分`;
+
+      bank.push({
+        text: `『午前 ${h10}時 ${m10}分』の **【${moveType}】**の 時こくは、どちらでしょう？`,
+        choices: [correctAnsStr, dummy1Str, dummy2Str],
+        answer: 0,
+        hint: "時計の 長いはりや 短いはりを、頭のなかで すすめたり もどしたり してみよう。",
+        theme: "default"
+      });
+
+      return bank;
+    }
+
+    function updateBodyTheme(themeName) {
+      const body = document.body;
+      body.className = "flex items-center justify-center p-4";
+      if (themeName === "am") body.classList.add("bg-theme-am");
+      else if (themeName === "pm") body.classList.add("bg-theme-pm");
+      else if (themeName === "night") body.classList.add("bg-theme-night");
+      else body.classList.add("bg-theme-default");
+    }
+
+    function showScreen(screenId) {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('screen-result').classList.add('hidden');
+      document.getElementById(screenId).classList.remove('hidden');
+      
+      if (screenId === 'screen-start' || screenId === 'screen-result') {
+        updateBodyTheme('default');
+      }
+    }
+
+    function initApp() {
+      LearningApp.getStats().then(stats => {
+        if (stats) {
+          document.getElementById('stat-high-score').innerText = stats.highScore + " てん";
+          document.getElementById('stat-clear-count').innerText = stats.clearCount + " かい";
+          document.getElementById('stat-today-clears').innerText = stats.todayClears + " かい";
+          document.getElementById('stats-container').classList.remove('hidden');
+        }
+      }).catch(err => console.error("Stats error:", err));
+
+      document.getElementById('btn-start').addEventListener('click', startQuiz);
+      document.getElementById('btn-retry').addEventListener('click', startQuiz);
+      document.getElementById('btn-finish').addEventListener('click', () => LearningApp.finishPlay());
+
+      // ヒントの開閉イベントを登録
+      document.getElementById('btn-hint-toggle').addEventListener('click', toggleHint);
+
+      document.addEventListener('keydown', handleGlobalKeyDown);
+      showScreen('screen-start');
+    }
+
+    // ヒント開閉処理
+    function toggleHint() {
+      const hintText = document.getElementById('quiz-hint-text');
+      const hintBtnSpan = document.querySelector('#btn-hint-toggle span:last-child');
+      
+      if (hintText.classList.contains('hidden')) {
+        hintText.classList.remove('hidden');
+        hintBtnSpan.innerText = "ヒントをかくす";
+      } else {
+        hintText.classList.add('hidden');
+        hintBtnSpan.innerText = "ヒントをみる";
+      }
+    }
+
+    function startQuiz() {
+      quizBank = generateQuizBank();
+      currentQuestionIndex = 0;
+      correctCount = 0;
+      missCount = 0;
+      isAnswering = false;
+      
+      LearningApp.startTimer();
+      renderQuestion();
+      showScreen('screen-quiz');
+    }
+
+    function renderQuestion() {
+      isAnswering = false;
+      const q = quizBank[currentQuestionIndex];
+      
+      updateBodyTheme(q.theme || 'default');
+
+      // ヒント表示状態の初期化（次の問題に言ったら必ず閉じる）
+      document.getElementById('quiz-hint-text').classList.add('hidden');
+      document.querySelector('#btn-hint-toggle span:last-child').innerText = "ヒントをみる";
+
+      const total = quizBank.length;
+      document.getElementById('quiz-progress-text').innerText = `もんだい ${currentQuestionIndex + 1} / ${total}`;
+      document.getElementById('quiz-score-live').innerText = `せいかい: ${correctCount}`;
+      document.getElementById('quiz-progress-bar').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+
+      const processedText = q.text.replace(/\*\*(.*?)\*\*/g, '<span class="text-amber-600 font-black bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 mx-1 inline-block">$1</span>');
+      const qTextElem = document.getElementById('quiz-question-text');
+      qTextElem.innerHTML = processedText;
+      qTextElem.classList.remove('pop-in');
+      void qTextElem.offsetWidth;
+      qTextElem.classList.add('pop-in');
+
+      // ヒントテキストのセット
+      document.getElementById('quiz-hint-text').innerHTML = q.hint;
+
+      let choiceObjects = q.choices.map((text, idx) => ({ text: text, originalIndex: idx }));
+      for (let i = choiceObjects.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [choiceObjects[i], choiceObjects[j]] = [choiceObjects[j], choiceObjects[i]];
+      }
+
+      currentShuffledMapping = choiceObjects.map(obj => obj.originalIndex);
+
+      const container = document.getElementById('quiz-choices-container');
+      container.innerHTML = '';
+      
+      choiceObjects.forEach((choice, displayIndex) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full py-3.5 px-4 bg-white hover:bg-sky-50 active:scale-[0.98] text-[#1A237E] font-bold text-lg rounded-2xl border-2 border-sky-200 shadow-sm transition text-center min-h-[52px] flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-sky-300";
+        btn.innerHTML = `<span class="bg-sky-100 text-[#1A237E] text-xs font-black rounded-md w-6 h-6 flex items-center justify-center mr-3 border border-sky-200">${displayIndex + 1}</span> <span class="flex-1 text-center">${choice.text}</span>`;
+        
+        btn.addEventListener('click', () => handleChoiceSelect(choice.originalIndex));
+        container.appendChild(btn);
+      });
+    }
+
+    function handleChoiceSelect(originalSelectedIndex) {
+      if (isAnswering) return;
+      isAnswering = true;
+
+      const q = quizBank[currentQuestionIndex];
+      const isCorrect = (originalSelectedIndex === q.answer);
+
+      const overlay = document.getElementById('feedback-overlay');
+      const icon = document.getElementById('feedback-icon');
+      
+      overlay.classList.remove('opacity-0');
+      overlay.classList.add('opacity-100');
+      icon.classList.remove('scale-50');
+      icon.classList.add('scale-100');
+
+      if (isCorrect) {
+        correctCount++;
+        icon.innerText = "⭕";
+        icon.className = "text-8xl font-black text-emerald-500 transform transition-transform duration-200 scale-100";
+        confetti({ particleCount: 20, spread: 40, origin: { y: 0.7 } });
+      } else {
+        missCount++;
+        icon.innerText = "❌";
+        icon.className = "text-8xl font-black text-rose-500 transform transition-transform duration-200 scale-100";
+      }
+
+      setTimeout(() => {
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0');
+        icon.classList.remove('scale-100');
+        icon.classList.add('scale-50');
+
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizBank.length) {
+          renderQuestion();
+        } else {
+          showResult();
+        }
+      }, 1000);
+    }
+
+    function showResult() {
+      const total = quizBank.length;
+      const score = Math.round((correctCount / total) * 100);
+      const elapsedSeconds = LearningApp.getElapsedSeconds();
+
+      document.getElementById('result-score').innerHTML = `${score}<span class="text-xl font-bold text-amber-800 ml-1">てん</span>`;
+      document.getElementById('result-stats-correct').innerText = `せいかいすう: ${correctCount} / ${total} もん`;
+      document.getElementById('result-stats-time').innerText = `かかったじかん: ${elapsedSeconds} びょう`;
+
+      const commentElem = document.getElementById('result-comment');
+      if (score === 100) {
+        commentElem.innerText = "🏅 すばらしい！パーフェクト！";
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      } else if (score >= 80) {
+        commentElem.innerText = "✨ ごうかく！よく がんばったね！";
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      } else {
+        commentElem.innerText = "どんまい！もういちど チャレンジしよう！";
+      }
+
+      LearningApp.reportScore(score);
+
+      if (score >= 80) {
+        LearningApp.reportClear(score, {
+          isPerfect: (score === 100),
+          missCount: missCount
+        });
+      }
+
+      showScreen('screen-result');
+    }
+
+    function handleGlobalKeyDown(e) {
+      const startScreen = document.getElementById('screen-start');
+      const quizScreen = document.getElementById('screen-quiz');
+      const resultScreen = document.getElementById('screen-result');
+
+      if (!startScreen.classList.contains('hidden') && e.key === 'Enter') {
+        startQuiz();
+        return;
+      }
+
+      if (!quizScreen.classList.contains('hidden') && !isAnswering) {
+        // H キーでヒントを開閉できるように隠しショートカットを追加
+        if (e.key === 'h' || e.key === 'H') {
+          toggleHint();
+          return;
+        }
+        
+        const keyNum = parseInt(e.key);
+        if (keyNum >= 1 && keyNum <= 4) {
+          if (keyNum <= currentShuffledMapping.length) {
+            handleChoiceSelect(currentShuffledMapping[keyNum - 1]);
+          }
+        }
+      }
+
+      if (!resultScreen.classList.contains('hidden') && e.key === 'Enter') {
+        startQuiz();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

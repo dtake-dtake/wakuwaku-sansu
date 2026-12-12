@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>たし算の ひっ算の しくみ（100を こえる・2回 くり上がる）</title>
+  <meta name="description" content="10の たばが 10こ あつまって 百のくらいへ くり上がる しくみを かぞえぼうと ひっ算で 見よう！2回 くり上がる 計算・十のくらいが 0に なる 計算・まちがいさがしに ちょうせん！（上p.102〜104,106,112）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "たし算の ひっ算の しくみ（100を こえる・2回 くり上がる）",
+    description: "10の たばが 10こ あつまって 百のくらいへ くり上がる しくみを かぞえぼうと ひっ算で 見よう！2回 くり上がる 計算・十のくらいが 0に なる 計算・まちがいさがしに ちょうせん！（上p.102〜104,106,112）",
+    grade: "小2",
+    subject: "算数",
+    unit: "たし算と ひき算の ひっ算(2)",
+    subUnit: "100を こえる たし算の しくみ",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林上p102-104,106,112"
+  };
+
+  if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve('さんすうキッズ'); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #F0FDF4;
+      --c-panel: #FFFFFF;
+      --c-primary: #16A34A;
+      --c-primary-dark: #15803D;
+      --c-primary-light: #DCFCE7;
+      --c-primary-border: #86EFAC;
+      --c-accent: #EA580C;
+      --c-correct: #16A34A;
+      --c-wrong: #DC2626;
+      --c-text: #0F172A;
+      --font-main: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: var(--font-main); background: var(--c-bg);
+      background-image: radial-gradient(#BBF7D0 1.4px, transparent 1.4px);
+      background-size: 22px 22px; color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh; max-width: 1080px; max-height: 560px; margin: 0 auto;
+      padding: 5px 12px 6px; display: grid; grid-template-rows: 38px auto 1fr; gap: 5px;
+    }
+
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200; background: rgba(240, 253, 244, 0.96);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+    .overlay-card {
+      background: #FFFFFF; border: 4px solid var(--c-primary-border); border-radius: 24px;
+      padding: 18px 28px; max-width: 820px; width: 100%; text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block; background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.88rem; padding: 4px 14px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .overlay-title { font-size: clamp(1.16rem, 2.1vw, 1.34rem); font-weight: 900; color: var(--c-primary-dark); margin: 4px 0 8px; white-space: nowrap; }
+    .overlay-desc { font-size: 0.95rem; font-weight: 700; color: #334155; line-height: 1.55; margin: 0 0 12px; }
+    .point-box {
+      background: #FFFBEB; border: 2px solid #FDE68A; border-radius: 14px; padding: 10px 16px;
+      text-align: left; font-size: 0.91rem; font-weight: 800; color: #78350F; line-height: 1.65; margin-bottom: 12px;
+    }
+    .stats-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 14px; }
+    .stat-pill {
+      background: #F1F5F9; border: 2px solid #E2E8F0; border-radius: 12px; padding: 6px 14px;
+      font-size: 0.88rem; font-weight: 800; color: #475569;
+    }
+    .stat-pill b { font-size: 1.12rem; color: var(--c-primary-dark); margin: 0 2px; }
+    .btn-primary {
+      background: var(--c-primary); color: #FFFFFF; border: none; border-radius: 999px;
+      padding: 10px 30px; font-family: var(--font-main); font-size: 1.1rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 4px 0 var(--c-primary-dark); transition: transform 0.1s;
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--c-primary-dark); }
+    .btn-secondary {
+      background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; border-radius: 999px;
+      padding: 10px 24px; font-family: var(--font-main); font-size: 1rem; font-weight: 900; cursor: pointer;
+    }
+
+    .top-bar {
+      background: var(--c-panel); border: 2.5px solid var(--c-primary-border); border-radius: 13px;
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .title-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .top-title { font-size: 1rem; font-weight: 900; color: var(--c-primary-dark); white-space: nowrap; }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark); font-size: 0.78rem;
+      font-weight: 800; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .progress-dots { display: flex; align-items: center; gap: 6px; }
+    .p-dot { width: 12px; height: 12px; border-radius: 50%; background: #CBD5E1; transition: all 0.2s; }
+    .p-dot.active { background: var(--c-accent); transform: scale(1.22); }
+    .p-dot.done { background: var(--c-correct); }
+    .p-dot.dev-warp { cursor: pointer; }
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155; border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main); font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+
+    .dev-bar {
+      display: none; align-items: center;
+      background: rgba(15, 23, 42, 0.88); border-radius: 999px; padding: 2px 6px; gap: 5px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      background: #334155; color: #F8FAFC; border: none; border-radius: 999px;
+      padding: 2px 9px; font-family: var(--font-main); font-size: 0.73rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+
+    /* 上部全幅もんだいバナー */
+    .q-banner {
+      background: var(--c-panel); border: 2.5px solid var(--c-primary-border); border-radius: 14px;
+      padding: 5px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .q-banner-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .q-num-badge {
+      background: var(--c-primary); color: #FFFFFF; font-size: 0.86rem; font-weight: 900;
+      padding: 3px 12px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+    .prompt-text { font-size: 1.12rem; font-weight: 900; color: #0F172A; line-height: 1.3; }
+    .q-level-tag {
+      background: #FEF3C7; color: #B45309; border: 1.5px solid #FCD34D; font-size: 0.8rem;
+      font-weight: 800; padding: 3px 11px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .main-grid { display: grid; grid-template-columns: 1.04fr 1fr; gap: 10px; min-height: 0; }
+    .visual-card, .work-card {
+      background: var(--c-panel); border: 2.5px solid var(--c-primary-border); border-radius: 18px;
+      padding: 8px 12px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .svg-stage {
+      flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center;
+      background: #F8FAFC; border: 1.8px solid #E2E8F0; border-radius: 14px; padding: 4px; overflow: hidden;
+      touch-action: none;
+    }
+    .svg-stage svg { width: 100%; height: 100%; max-height: 100%; display: block; touch-action: none; }
+    .align-card-hit { cursor: pointer; }
+
+    /* Q4 正解選択後のインタラクティブひっ算グリッド */
+    .hissan-play-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 66px);
+      grid-template-rows: 40px 52px 52px 60px;
+      align-items: center; justify-items: center; position: relative;
+      background: #FFFFFF; border: 2.5px solid #86EFAC; border-radius: 12px;
+      overflow: hidden; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.08);
+    }
+    .nb-cell {
+      width: 100%; height: 100%; box-sizing: border-box;
+      border-right: 1.5px dashed #BBF7D0; border-bottom: 1.5px dashed #BBF7D0;
+      pointer-events: none; z-index: 0;
+    }
+    .wrong-card .nb-cell { border-right-color: #FECDD3; border-bottom-color: #FECDD3; }
+    .nb-cell.no-r { border-right: none; }
+    .nb-cell.no-b { border-bottom: none; }
+    .nb-cell.div-b { border-bottom: 3.5px solid #0F172A !important; }
+    .nb-cell.hl { background: rgba(234, 88, 12, 0.09); }
+    .hp-hdr { font-size: 0.8rem; font-weight: 900; padding: 2px 9px; border-radius: 999px; z-index: 1; }
+    .hp-hdr.h { background: #FECDD3; color: #BE123C; }
+    .hp-hdr.t { background: #FED7AA; color: #9A3412; }
+    .hp-hdr.o { background: #BAE6FD; color: #0369A1; }
+    .hp-digit { font-size: 2.25rem; font-weight: 900; color: #0F172A; line-height: 1; z-index: 1; }
+    .hp-op { font-size: 1.95rem; font-weight: 900; color: #16A34A; z-index: 1; }
+    .hp-bar { grid-column: 1 / 5; width: 100%; height: 3.5px; background: #0F172A; border-radius: 2px; z-index: 1; }
+    .hp-slot {
+      width: 58px; height: 52px; border-radius: 12px; border: 3px solid #94A3B8;
+      background: #FFFFFF; color: #0F172A; font-family: var(--font-main); font-size: 1.95rem;
+      font-weight: 900; text-align: center; outline: none; cursor: pointer; padding: 0; z-index: 2;
+    }
+    .hp-slot.carry {
+      width: 42px; height: 32px; font-size: 1.18rem; border-width: 2.2px; border-radius: 9px;
+      border-style: dashed; border-color: #F59E0B; background: #FFFBEB; color: #B45309;
+    }
+    .hp-slot.active-slot {
+      border-style: solid; border-color: var(--c-accent); background: #FFF7ED;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.24);
+    }
+    .hp-slot.active-slot.overwrite-ready { background: #C2410C; color: #FFFFFF; border-color: #7C2D12; }
+    .hp-slot.correct { border-style: solid; border-color: var(--c-correct); background: #DCFCE7; color: #166534; cursor: default; }
+    .hp-slot.wrong { border-style: solid; border-color: var(--c-wrong); background: #FEE2E2; color: #991B1B; }
+    .mini-guide { font-size: 0.86rem; font-weight: 800; color: #334155; line-height: 1.45; padding: 2px 4px; }
+
+    /* Q5 まちがいさがし：左にまちがいのひっ算・右に正しくやり直すひっ算を横並び */
+    .compare-hissan-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+    .compare-col { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .compare-badge { border-radius: 999px; padding: 2px 11px; font-size: 0.76rem; font-weight: 900; white-space: nowrap; }
+    .compare-badge.ng { background: #FEE2E2; color: #B91C1C; border: 1.6px solid #FCA5A5; }
+    .compare-badge.ok { background: #DCFCE7; color: #166534; border: 1.6px solid #86EFAC; }
+    .compare-arrow { font-size: 1.35rem; font-weight: 900; color: #64748B; margin-top: 22px; flex-shrink: 0; }
+    .hissan-play-grid.compact {
+      grid-template-columns: repeat(4, 48px);
+      grid-template-rows: 34px 44px 44px 52px;
+      border-radius: 12px;
+    }
+    .hissan-play-grid.compact.wrong-card { border-color: #FCA5A5; background: #FFFDFD; box-shadow: none; }
+    .hissan-play-grid.compact .hp-digit { font-size: 1.82rem; }
+    .hissan-play-grid.compact .hp-digit.wrong-ans { color: #DC2626; }
+    .hissan-play-grid.compact .hp-op { font-size: 1.55rem; }
+    .hissan-play-grid.compact .hp-slot { width: 42px; height: 43px; font-size: 1.62rem; border-radius: 9px; border-width: 2.6px; }
+    .hissan-play-grid.compact .hp-slot.carry { width: 35px; height: 28px; font-size: 1.05rem; border-radius: 8px; }
+    .masked-hissan-card {
+      width: 197px; height: 179px; border-radius: 12px; border: 2.5px dashed #CBD5E1;
+      background: #F1F5F9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    }
+    .masked-qmark { font-size: 3.1rem; font-weight: 900; color: #94A3B8; line-height: 1; }
+    .masked-sub { font-size: 0.76rem; font-weight: 900; color: #64748B; text-align: center; line-height: 1.35; }
+
+    @keyframes packBundleSrc {
+      0%, 26% { opacity: 1; transform: translateX(0); }
+      48%, 86% { opacity: 0; transform: translateX(-28px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes packBundleDst {
+      0%, 24% { opacity: 0; transform: translateX(18px); }
+      46%, 86% { opacity: 1; transform: translateX(0); }
+      100% { opacity: 0; transform: translateX(18px); }
+    }
+    @keyframes carryDigitBlink {
+      0%, 100% { opacity: 1; transform: scale(1.14); }
+      50% { opacity: 0.2; transform: scale(0.92); }
+    }
+    .anim-pack-src { animation: packBundleSrc 4.8s ease-in-out infinite; will-change: transform, opacity; }
+    .anim-pack-dst { animation: packBundleDst 4.8s ease-in-out infinite; will-change: transform, opacity; }
+    .anim-carry-blink {
+      animation: carryDigitBlink 2.2s ease-in-out infinite;
+      transform-box: fill-box; transform-origin: center; will-change: transform, opacity;
+    }
+    .tip-strip {
+      margin-top: 6px; background: #FFFBEB; border: 1.8px solid #FDE68A; border-radius: 10px;
+      padding: 5px 10px; font-size: 0.84rem; font-weight: 900; color: #92400E; text-align: center; flex-shrink: 0;
+    }
+
+    .work-card { justify-content: space-between; gap: 5px; }
+    .steps-box { display: flex; flex-direction: column; gap: 5px; justify-content: center; flex: 1 1 0; min-height: 0; }
+    .step-row {
+      background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: 12px; padding: 6px 11px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .step-row.compact { padding: 5px 10px; gap: 3px; }
+    .step-row.active-step { background: #FFF7ED; border-color: #FDBA74; }
+    .step-row.correct-step { background: #F0FDF4; border-color: #86EFAC; }
+    .step-row.wrong-step { background: #FEF2F2; border-color: #FCA5A5; }
+    .step-label { display: flex; align-items: center; gap: 6px; font-size: 0.89rem; font-weight: 900; color: #0F172A; }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+      border-radius: 50%; background: var(--c-primary); color: #FFFFFF; font-size: 0.78rem; font-weight: 900; flex-shrink: 0;
+    }
+    .step-row.correct-step .step-num { background: var(--c-correct); }
+    .step-inputs { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: nowrap; }
+    .eq-text { font-size: 1.24rem; font-weight: 900; color: #0F172A; white-space: nowrap; }
+    .step-row.compact .eq-text { font-size: 1.16rem; }
+    .carry-badge {
+      background: #FFEDD5; color: #C2410C; border: 1.5px solid #FDBA74;
+      border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; font-weight: 900; white-space: nowrap;
+    }
+
+    .num-slot {
+      width: 74px; height: 40px; border-radius: 11px; border: 3px solid #94A3B8;
+      background: #FFFFFF; color: #0F172A; font-family: var(--font-main); font-size: 1.44rem;
+      font-weight: 900; text-align: center; outline: none; cursor: pointer; padding: 0; transition: background 0.12s, border-color 0.12s;
+    }
+    .step-row.compact .num-slot { width: 66px; height: 35px; font-size: 1.32rem; }
+    .num-slot.wide { width: 84px; }
+    .num-slot.active-slot { border-color: var(--c-accent); background: #FFF7ED; box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.24); }
+    .num-slot.active-slot.overwrite-ready { background: #C2410C; color: #FFFFFF; border-color: #7C2D12; }
+    .num-slot.correct { border-color: var(--c-correct); background: #DCFCE7; color: #166534; cursor: default; box-shadow: none; }
+    .num-slot.wrong { border-color: var(--c-wrong); background: #FEE2E2; color: #991B1B; }
+
+    .choice-group { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: nowrap; }
+    .choice-group.col-stack { flex-direction: column; align-items: stretch; gap: 5px; }
+    .choice-pill {
+      flex: 1; padding: 6px 14px; border-radius: 10px; border: 2px solid #94A3B8; background: #FFFFFF;
+      color: #0F172A; font-family: var(--font-main); font-size: 0.96rem; font-weight: 900; cursor: pointer;
+      outline: none; box-shadow: 0 2px 0 #CBD5E1; transition: background 0.12s, border-color 0.12s, color 0.12s; white-space: nowrap;
+    }
+    .choice-pill:hover:not(:disabled):not(.selected) { border-color: var(--c-primary); background: #DCFCE7; }
+    .choice-pill.selected {
+      background: var(--c-primary); color: #FFFFFF; border-color: var(--c-primary-dark);
+      box-shadow: 0 2px 0 #14532D;
+    }
+    .choice-pill.correct {
+      background: #DCFCE7; color: #166534; border-color: #16A34A; box-shadow: none; cursor: default;
+    }
+    .choice-pill.wrong { background: #FEE2E2; color: #991B1B; border-color: #DC2626; box-shadow: none; }
+
+    .feedback-box {
+      min-height: 36px; border-radius: 10px; padding: 4px 10px; font-size: 0.88rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      background: #F1F5F9; color: #334155; border: 1.8px solid #E2E8F0; line-height: 1.3; flex-shrink: 0;
+    }
+    .feedback-box.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .feedback-box.ng { background: #FEF2F2; color: #991B1B; border-color: #FCA5A5; }
+
+    .keypad-area { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .kp-row { display: grid; grid-template-columns: repeat(5, 1fr) 1.3fr; gap: 5px; }
+    .k-btn {
+      height: 35px; border: 2px solid #CBD5E1; border-radius: 9px; background: #FFFFFF; color: #0F172A;
+      font-family: var(--font-main); font-size: 1.14rem; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 #CBD5E1; padding: 0; white-space: nowrap;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn { background: #F1F5F9; color: #334155; font-size: 0.84rem; }
+    .k-btn.nav { background: #DCFCE7; border-color: #86EFAC; color: #15803D; font-size: 0.84rem; }
+
+    .btn-check-main {
+      height: 40px; background: var(--c-primary); color: #FFFFFF; border: none; border-radius: 10px;
+      font-family: var(--font-main); font-size: 1.02rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 var(--c-primary-dark); transition: transform 0.08s; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c-primary-dark); }
+    .btn-check-main.next-mode { background: #0284C7; box-shadow: 0 3px 0 #0369A1; }
+  </style>
+</head>
+<body>
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小2 算数・上 p.102〜104・106・112</span>
+      <h1 class="overlay-title">たし算の ひっ算の しくみ（100を こえる・2回 くり上がる）</h1>
+      <p class="overlay-desc">
+        <strong>10の たばが 10こ あつまって 百のくらいへ くり上がる しくみ</strong>を かぞえぼうと ひっ算で 見よう！<br />
+        2回 くり上がる 計算・十のくらいが 0 に なる 計算・まちがいさがしに ちょうせん！（5もん）
+      </p>
+      <div class="point-box">
+        🔟 <strong>十のくらいが くり上がる</strong>： 10の たばが 10こ あつまると、<strong>百のくらいへ「1」くり上がる</strong>よ！<br />
+        🔁 <strong>2回 くり上がる</strong>： 一のくらいから くり上がった「1」も あわせて 十のくらいを たそう！<br />
+        ⚠️ <strong>きをつけよう</strong>： 十のくらいが 0 に なる ときや、1けたの 数の くらいの そろえ方に 気をつけよう！
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">クリア回数<b id="st-clears">0</b>回</div>
+        <div class="stat-pill">ベストスコア<b id="st-best">-</b>点</div>
+      </div>
+      <button id="btn-start" class="btn-primary">▶ スタート！（5もん）</button>
+    </div>
+  </div>
+
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">クリア！ おめでとう！</span>
+      <h1 class="overlay-title">100を こえる たし算マスター！ 🎉</h1>
+      <div id="res-stars" style="font-size:2rem;color:#F59E0B;margin:2px 0;">★★★★★</div>
+      <div class="stats-row">
+        <div class="stat-pill">スコア<b id="res-score">100</b>点</div>
+        <div class="stat-pill"><span id="res-detail">タイム: 0びょう / まちがい: 0回</span></div>
+      </div>
+      <div class="point-box">
+        💡 くらいを たてに そろえて、一のくらいから じゅんに 10 に なったら つぎの くらいへ「1」くり上げれば バッチリだね！
+      </div>
+      <div style="display:flex;justify-content:center;gap:14px;">
+        <button id="btn-retry" class="btn-secondary">🔁 もう 一ど</button>
+        <button id="btn-finish" class="btn-primary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-group">
+        <span class="top-title">➕ たし算の ひっ算の しくみ（100を こえる）</span>
+        <span class="badge-page">上 p.102〜104・106・112</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button id="dev-q-btn" class="dev-btn">📂 1/5 ▶</button>
+          <button id="dev-v-btn" class="dev-btn">🎲 1/4 ▶</button>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" class="btn-mini-reset">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <div class="q-banner">
+      <div class="q-banner-left">
+        <span id="q-num-badge" class="q-num-badge">もんだい 1 / 5</span>
+        <span id="prompt-banner" class="prompt-text"></span>
+      </div>
+      <span id="q-level-tag" class="q-level-tag">十のくらいが くり上がる</span>
+    </div>
+
+    <main class="main-grid">
+      <section class="visual-card">
+        <div id="svg-stage" class="svg-stage"></div>
+        <div id="tip-strip" class="tip-strip">💡 一のくらいから じゅんに 計算しよう！</div>
+      </section>
+
+      <section class="work-card">
+        <div id="steps-box" class="steps-box"></div>
+        <div id="feedback-box" class="feedback-box">答えを 入れて「まるつけ（Enter）」を おそう！</div>
+        <div class="keypad-area" id="keypad-area">
+          <div class="kp-row">
+            <button class="k-btn" data-k="1">1</button>
+            <button class="k-btn" data-k="2">2</button>
+            <button class="k-btn" data-k="3">3</button>
+            <button class="k-btn" data-k="4">4</button>
+            <button class="k-btn" data-k="5">5</button>
+            <button class="k-btn fn" data-k="BS">⌫ けす</button>
+          </div>
+          <div class="kp-row">
+            <button class="k-btn" data-k="6">6</button>
+            <button class="k-btn" data-k="7">7</button>
+            <button class="k-btn" data-k="8">8</button>
+            <button class="k-btn" data-k="9">9</button>
+            <button class="k-btn" data-k="0">0</button>
+            <button class="k-btn nav" data-k="ADV">つぎへ▼</button>
+          </div>
+        </div>
+        <button id="btn-check" class="btn-check-main">💮 まるつけ（Enter）</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_2nen_102_shikumi_v2';
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+
+    // 教科書 p.102〜104 → p.106・112 の学習順に完全準拠（教科書の例題数値とは非重複）
+    const QUESTION_POOLS = [
+      {
+        type: 'carryTens',
+        tag: '十のくらいが くり上がる',
+        items: [
+          { a: 64, b: 73 },
+          { a: 82, b: 45 },
+          { a: 53, b: 84 },
+          { a: 71, b: 65 }
+        ]
+      },
+      {
+        type: 'carryTwice',
+        tag: '2回 くり上がる しくみ',
+        items: [
+          { a: 57, b: 68 },
+          { a: 76, b: 58 },
+          { a: 48, b: 85 },
+          { a: 69, b: 54 }
+        ]
+      },
+      {
+        type: 'carryZeroTens',
+        tag: '十のくらいが 0 に なる',
+        items: [
+          { a: 36, b: 68 },
+          { a: 47, b: 56 },
+          { a: 28, b: 75 },
+          { a: 65, b: 39 }
+        ]
+      },
+      {
+        type: 'align100',
+        tag: 'くらいを そろえて かく',
+        items: [
+          { a: 95, b: 8, rightSide: 'ア' },
+          { a: 6, b: 97, rightSide: 'イ' },
+          { a: 94, b: 8, rightSide: 'イ' },
+          { a: 7, b: 96, rightSide: 'ア' }
+        ]
+      },
+      {
+        type: 'findMistake',
+        tag: 'ひっ算の まちがいさがし',
+        items: [
+          { a: 56, b: 78, wrongAns: '124', mis: false, reason: 'carry', ans: 134, flip: false },
+          { a: 85, b: 6, wrongAns: '145', mis: true, reason: 'align', ans: 91, flip: true },
+          { a: 37, b: 68, wrongAns: '95', mis: false, reason: 'carry', ans: 105, flip: false },
+          { a: 64, b: 76, wrongAns: '130', mis: false, reason: 'carry', ans: 140, flip: true }
+        ]
+      }
+    ];
+
+    const state = {
+      questions: [],
+      cursors: [0, 0, 0, 0, 0],
+      qIdx: 0,
+      solvedQuestions: [false, false, false, false, false],
+      slots: {},
+      slotCorrect: {},
+      slotWrong: {},
+      slotOverwrite: {},
+      choices: {},
+      choiceCorrect: {},
+      choiceWrong: {},
+      focusTarget: null,
+      questionSolved: false,
+      mistakes: 0,
+      startAt: Date.now(),
+      feedback: { type: '', text: '' }
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elDots = document.getElementById('progress-dots');
+    const elQBadge = document.getElementById('q-num-badge');
+    const elQTag = document.getElementById('q-level-tag');
+    const elStage = document.getElementById('svg-stage');
+    const elTip = document.getElementById('tip-strip');
+    const elPrompt = document.getElementById('prompt-banner');
+    const elSteps = document.getElementById('steps-box');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elDevBar = document.getElementById('dev-bar');
+
+    if (IS_DEV) elDevBar.classList.add('show');
+
+    function buildQuestions(avoidPrev = false) {
+      state.questions = QUESTION_POOLS.map((pool, i) => {
+        const len = pool.items.length;
+        let vIdx = Math.floor(Math.random() * len);
+        if (avoidPrev && len > 1 && vIdx === state.cursors[i]) {
+          vIdx = (vIdx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+        }
+        state.cursors[i] = vIdx;
+        const item = { type: pool.type, tag: pool.tag, ...pool.items[vIdx] };
+        if (pool.type === 'align100') {
+          item.rightSide = Math.random() < 0.5 ? 'ア' : 'イ';
+        }
+        return item;
+      });
+    }
+
+    function getTargetOrder(q) {
+      if (q.type === 'carryTens' || q.type === 'carryTwice' || q.type === 'carryZeroTens') {
+        return [
+          { kind: 'slot', key: 'oSum', maxLen: 2 },
+          { kind: 'slot', key: 'tSum', maxLen: 2 },
+          { kind: 'slot', key: 'total', maxLen: 3 }
+        ];
+      }
+      if (q.type === 'align100') {
+        if (!state.choiceCorrect.side) {
+          return [{ kind: 'choice', key: 'side', options: ['ア', 'イ'] }];
+        }
+        return [
+          { kind: 'slot', key: 'ansO', maxLen: 1 },
+          { kind: 'slot', key: 'carryT', maxLen: 1 },
+          { kind: 'slot', key: 'ansT', maxLen: 1 },
+          { kind: 'slot', key: 'ansH', maxLen: 1 }
+        ];
+      }
+      if (!state.choiceCorrect.reason) {
+        return [{ kind: 'choice', key: 'reason', options: q.flip ? ['align', 'carry'] : ['carry', 'align'] }];
+      }
+      const slots = [
+        { kind: 'slot', key: 'ansO', maxLen: 1 },
+        { kind: 'slot', key: 'carryT', maxLen: 1 },
+        { kind: 'slot', key: 'ansT', maxLen: 1 }
+      ];
+      if (q.ans >= 100) slots.push({ kind: 'slot', key: 'ansH', maxLen: 1 });
+      return slots;
+    }
+
+    function isLocked(t) {
+      return t.kind === 'slot' ? !!state.slotCorrect[t.key] : !!state.choiceCorrect[t.key];
+    }
+
+    function isAnswered(t) {
+      if (t.kind === 'slot') return state.slots[t.key] !== undefined && state.slots[t.key] !== '';
+      return !!state.choices[t.key];
+    }
+
+    function focusTargetKey(key) {
+      state.focusTarget = key;
+      if (state.slots[key] !== undefined && state.slots[key] !== '' && !state.slotCorrect[key]) {
+        state.slotOverwrite[key] = true;
+      }
+    }
+
+    function resetQuestionState() {
+      state.slots = {};
+      state.slotCorrect = {};
+      state.slotWrong = {};
+      state.slotOverwrite = {};
+      state.choices = {};
+      state.choiceCorrect = {};
+      state.choiceWrong = {};
+      state.questionSolved = false;
+      state.feedback = { type: '', text: '' };
+      const order = getTargetOrder(state.questions[state.qIdx]);
+      state.focusTarget = order[0] ? order[0].key : null;
+    }
+
+    // 教科書準拠のかぞえぼう（1のぼう・10のたば・100のたば）
+    function drawStick1(cx, cy, h = 40, isGhost = false) {
+      const yTop = cy - h / 2;
+      if (isGhost) {
+        return `<rect x="${(cx - 2.2).toFixed(1)}" y="${yTop.toFixed(1)}" width="4.4" height="${h.toFixed(1)}" rx="2" fill="none" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3,2" opacity="0.45"/>`;
+      }
+      return `
+        <g>
+          <rect x="${(cx - 2.2).toFixed(1)}" y="${yTop.toFixed(1)}" width="4.4" height="${h.toFixed(1)}" rx="2" fill="#86EFAC" stroke="#15803D" stroke-width="1.05"/>
+          <ellipse cx="${cx.toFixed(1)}" cy="${(yTop + 1.6).toFixed(1)}" rx="1.9" ry="1.15" fill="#DCFCE7" stroke="#15803D" stroke-width="0.85"/>
+        </g>`;
+    }
+
+    function drawBundle10(cx, cy, scale = 0.76, isCarry = false, isGhost = false) {
+      if (isGhost) {
+        return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${scale.toFixed(2)})"><rect x="-10" y="-22" width="20" height="45" rx="4" fill="none" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4,3" opacity="0.45"/></g>`;
+      }
+      const bandFill = isCarry ? '#FEF3C7' : '#FFFFFF';
+      const bandStrk = isCarry ? '#EA580C' : '#334155';
+      const numCol = isCarry ? '#C2410C' : '#0F172A';
+      let g = `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${scale.toFixed(2)})">`;
+      [-6.0, -2.0, 2.0, 6.0].forEach(sx => {
+        g += `<rect x="${(sx - 1.8).toFixed(1)}" y="-23" width="3.6" height="10" rx="1.6" fill="#4ADE80" stroke="#15803D" stroke-width="0.9"/>`;
+      });
+      [-8.0, -4.0, 0, 4.0, 8.0].forEach(sx => {
+        g += `<rect x="${(sx - 1.9).toFixed(1)}" y="-20.5" width="3.8" height="43" rx="1.7" fill="#86EFAC" stroke="#15803D" stroke-width="0.95"/>`;
+      });
+      g += `<path d="M -10.5,-6.5 Q 0,-4.8 10.5,-6.5 L 10.5,8.5 Q 0,10.2 -10.5,8.5 Z" fill="${bandFill}" stroke="${bandStrk}" stroke-width="${isCarry ? 1.6 : 1.2}"/>`;
+      g += `<text x="0" y="5.0" text-anchor="middle" font-size="10.8" font-weight="900" fill="${numCol}">10</text>`;
+      g += `</g>`;
+      return g;
+    }
+
+    function drawBundle100(cx, cy, scale = 1.05) {
+      let g = `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${scale.toFixed(2)})">`;
+      g += `<ellipse cx="0" cy="-19" rx="18.5" ry="7.2" fill="#22C55E" stroke="#15803D" stroke-width="1.2"/>`;
+      g += `<path d="M -19.2,-17.6 Q 0,-13.4 19.2,-17.6 L 19.2,21.5 Q 0,26.0 -19.2,21.5 Z" fill="#86EFAC" stroke="#15803D" stroke-width="1.25"/>`;
+      [-13, -6.5, 0, 6.5, 13].forEach(lx => {
+        g += `<line x1="${lx}" y1="-15.5" x2="${lx}" y2="23" stroke="#16A34A" stroke-width="0.95"/>`;
+      });
+      g += `<path d="M -20,-6.2 Q 0,-2.8 20,-6.2 L 20,11.2 Q 0,14.8 -20,11.2 Z" fill="#FEF3C7" stroke="#EA580C" stroke-width="1.5"/>`;
+      g += `<text x="0" y="7.6" text-anchor="middle" font-size="13" font-weight="900" fill="#C2410C">100</text>`;
+      g += `</g>`;
+      return g;
+    }
+
+    function buildPlaceAndHissanSvg(q) {
+      const ta = Math.floor(q.a / 10), oa = q.a % 10;
+      const tb = Math.floor(q.b / 10), ob = q.b % 10;
+      const expOSum = oa + ob;
+      const carry1 = expOSum >= 10 ? 1 : 0;
+      const expTSum = carry1 + ta + tb;
+      const sum = q.a + q.b;
+
+      const rawO = parseInt(state.slots.oSum, 10);
+      const rawT = parseInt(state.slots.tSum, 10);
+      const showCarryOnes = carry1 === 1 && (state.questionSolved || state.slotCorrect.oSum || rawO === expOSum);
+      const showCarryTens = state.questionSolved || state.slotCorrect.tSum || rawT === expTSum;
+
+      let s = '';
+      // 左側：位取りボード（百: x=8..80, 十: x=80..228, 一: x=228..314）
+      s += `<defs><clipPath id="p-clip"><rect x="8" y="10" width="306" height="232" rx="13"/></clipPath></defs>`;
+      s += `<g clip-path="url(#p-clip)">`;
+      s += `<rect x="8" y="10" width="72" height="232" fill="#FFF1F2"/>`;
+      s += `<rect x="80" y="10" width="148" height="232" fill="#FFF7ED"/>`;
+      s += `<rect x="228" y="10" width="86" height="232" fill="#F0F9FF"/>`;
+      s += `<rect x="8" y="10" width="72" height="27" fill="#FECDD3"/>`;
+      s += `<rect x="80" y="10" width="148" height="27" fill="#FED7AA"/>`;
+      s += `<rect x="228" y="10" width="86" height="27" fill="#BAE6FD"/>`;
+      s += `</g>`;
+      s += `<rect x="8" y="10" width="306" height="232" rx="13" fill="none" stroke="#94A3B8" stroke-width="2"/>`;
+      s += `<line x1="80" y1="10" x2="80" y2="242" stroke="#94A3B8" stroke-width="1.6"/>`;
+      s += `<line x1="228" y1="10" x2="228" y2="242" stroke="#94A3B8" stroke-width="1.6"/>`;
+      s += `<line x1="8" y1="37" x2="314" y2="37" stroke="#94A3B8" stroke-width="1.6"/>`;
+      s += `<line x1="14" y1="184" x2="308" y2="184" stroke="#64748B" stroke-width="1.8"/>`;
+
+      s += `<text x="44" y="28" text-anchor="middle" font-size="11.5" font-weight="900" fill="#BE123C">百のくらい</text>`;
+      s += `<text x="154" y="28" text-anchor="middle" font-size="11.5" font-weight="900" fill="#9A3412">十のくらい（10）</text>`;
+      s += `<text x="271" y="28" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0369A1">一のくらい（1）</text>`;
+
+      // 入力中のアニメーション制御（render再実行時も位相を揃えて途切れさせない）
+      const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const packDelay = `-${Math.round(nowMs % 4800)}ms`;
+      const blinkDelay = `-${Math.round(nowMs % 2200)}ms`;
+      const animOnes = showCarryOnes && !showCarryTens && !state.questionSolved;
+      const animTens = showCarryTens && !state.questionSolved;
+
+      // 一のくらいの棒（上段 oa, 下段 ob）
+      const takeFromBot1 = Math.max(0, 10 - oa);
+      for (let i = 0; i < oa; i++) {
+        const col = i % 5, row = Math.floor(i / 5);
+        const cx = 240 + col * 14, cy = row === 0 ? 64 : 88;
+        if (animOnes) {
+          s += drawStick1(cx, cy, 32, true);
+          s += `<g class="anim-pack-src" style="animation-delay:${packDelay}">${drawStick1(cx, cy, 32, false)}</g>`;
+        } else {
+          s += drawStick1(cx, cy, 32, showCarryOnes);
+        }
+      }
+      for (let i = 0; i < ob; i++) {
+        const col = i % 5, row = Math.floor(i / 5);
+        const cx = 240 + col * 14, cy = row === 0 ? 132 : 156;
+        const usedFor10 = showCarryOnes && i < takeFromBot1;
+        if (usedFor10 && animOnes) {
+          s += drawStick1(cx, cy, 32, true);
+          s += `<g class="anim-pack-src" style="animation-delay:${packDelay}">${drawStick1(cx, cy, 32, false)}</g>`;
+        } else {
+          s += drawStick1(cx, cy, 32, usedFor10);
+        }
+      }
+
+      // 十のくらいの10のたば（上段: くり上がり1 + ta, 下段: tb）
+      let usedTenCount = 0;
+      const renderTenBundle = (cx, cy, isCarryB, wrapDst1) => {
+        const usedFor100 = showCarryTens && usedTenCount < 10;
+        if (showCarryTens) usedTenCount++;
+        if (usedFor100 && animTens) {
+          return drawBundle10(cx, cy, 0.70, isCarryB, true)
+            + `<g class="anim-pack-src" style="animation-delay:${packDelay}">${drawBundle10(cx, cy, 0.70, isCarryB, false)}</g>`;
+        }
+        const raw = drawBundle10(cx, cy, 0.70, isCarryB, usedFor100);
+        return wrapDst1 ? `<g class="anim-pack-dst" style="animation-delay:${packDelay}">${raw}</g>` : raw;
+      };
+
+      if (showCarryOnes) {
+        s += renderTenBundle(91, 74, true, animOnes);
+        if (!showCarryTens) {
+          const arrow1 = `<path d="M 234,96 Q 172,38 100,54" fill="none" stroke="#EA580C" stroke-width="2" stroke-dasharray="4,3"/><polygon points="96,57 101,48 106,56" fill="#EA580C"/>`;
+          s += animOnes ? `<g class="anim-pack-dst" style="animation-delay:${packDelay}">${arrow1}</g>` : arrow1;
+        }
+      }
+      const shiftX = showCarryOnes ? 15.8 : 0;
+      for (let i = 0; i < ta; i++) {
+        s += renderTenBundle(92 + shiftX + i * 15.8, 74, false, false);
+      }
+      for (let i = 0; i < tb; i++) {
+        s += renderTenBundle(92 + i * 15.8, 142, false, false);
+      }
+
+      // 百のくらいの100のたば（十のくらいが10こ集まったあとに表示・入力中はまとまる変化をくり返す）
+      if (showCarryTens) {
+        const b100Group = `
+          ${drawBundle100(44, 110, 1.0)}
+          <path d="M 122,108 Q 82,66 57,86" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-dasharray="4,3"/>
+          <polygon points="53,90 57,80 64,87" fill="#EA580C"/>
+        `;
+        s += animTens
+          ? `<g class="anim-pack-dst" style="animation-delay:${packDelay}">${b100Group}</g>`
+          : b100Group;
+      }
+
+      // ボード下段（ステップごとに確定したくらいの個数を順に表示）
+      const step1Done = state.questionSolved || !!state.slotCorrect.oSum || rawO === expOSum;
+      const step2Done = showCarryTens;
+      const totalDone = state.questionSolved || !!state.slotCorrect.total;
+      s += `<text x="44" y="218" text-anchor="middle" font-size="12.5" font-weight="900" fill="${totalDone ? '#BE123C' : '#94A3B8'}">${totalDone ? '100が1こ' : '100の たば'}</text>`;
+      s += `<text x="154" y="218" text-anchor="middle" font-size="13.5" font-weight="900" fill="${step2Done ? '#9A3412' : '#94A3B8'}">${step2Done ? `10が ${expTSum - 10}こ` : '10の たば'}</text>`;
+      s += `<text x="271" y="218" text-anchor="middle" font-size="13.5" font-weight="900" fill="${step1Done ? '#0369A1' : '#94A3B8'}">${step1Done ? `1が ${expOSum % 10}本` : '1の ぼう'}</text>`;
+
+      // 右側：4列ひっ算グリッド（＋ | 百 | 十 | 一, x: 322..474）
+      const gx = 322, gy = 30, cw = 38, ch = 48;
+      s += `<rect x="${gx}" y="${gy}" width="${cw * 4}" height="${ch * 4}" rx="12" fill="#FFFFFF" stroke="#86EFAC" stroke-width="2.4"/>`;
+
+      for (let c = 1; c <= 3; c++) {
+        s += `<line x1="${gx + cw * c}" y1="${gy}" x2="${gx + cw * c}" y2="${gy + ch * 4}" stroke="#DCFCE7" stroke-width="1.4" stroke-dasharray="4,3"/>`;
+      }
+      s += `<line x1="${gx}" y1="${gy + ch}" x2="${gx + cw * 4}" y2="${gy + ch}" stroke="#DCFCE7" stroke-width="1.4" stroke-dasharray="4,3"/>`;
+      s += `<line x1="${gx}" y1="${gy + ch * 2}" x2="${gx + cw * 4}" y2="${gy + ch * 2}" stroke="#DCFCE7" stroke-width="1.4" stroke-dasharray="4,3"/>`;
+      s += `<line x1="${gx}" y1="${gy + ch * 3}" x2="${gx + cw * 4}" y2="${gy + ch * 3}" stroke="#0F172A" stroke-width="3"/>`;
+
+      // くり上がりメモ（丸囲みなしの「1」、入力中は点滅して注意をうながす）
+      if (showCarryOnes) {
+        const t1Txt = `<text x="${gx + cw * 2.5}" y="${gy + ch * 0.62}" text-anchor="middle" font-size="19" font-weight="900" fill="#EA580C">1</text>`;
+        s += animOnes ? `<g class="anim-carry-blink" style="animation-delay:${blinkDelay}">${t1Txt}</g>` : t1Txt;
+      }
+      if (showCarryTens) {
+        const h1Txt = `<text x="${gx + cw * 1.5}" y="${gy + ch * 0.62}" text-anchor="middle" font-size="19" font-weight="900" fill="#E11D48">1</text>`;
+        s += animTens ? `<g class="anim-carry-blink" style="animation-delay:${blinkDelay}">${h1Txt}</g>` : h1Txt;
+      }
+
+      // a と b の数字
+      s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 1.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0F172A">${ta}</text>`;
+      s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 1.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0F172A">${oa}</text>`;
+      s += `<text x="${gx + cw * 0.5}" y="${gy + ch * 2.72}" text-anchor="middle" font-size="22" font-weight="900" fill="#16A34A">＋</text>`;
+      s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 2.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0F172A">${tb}</text>`;
+      s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 2.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0F172A">${ob}</text>`;
+
+      // 答え行の表示（①で一のくらい、②で十のくらいを確定表示し、百のくらいは③まで「？」にする）
+      const sumStr = String(sum);
+      const totTyped = state.slots.total || '';
+      if (totalDone) {
+        s += `<text x="${gx + cw * 1.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">${sumStr[0]}</text>`;
+        s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">${sumStr[1]}</text>`;
+        s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">${sumStr[2]}</text>`;
+      } else if (totTyped.length === 3) {
+        s += `<text x="${gx + cw * 1.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0284C7">${totTyped[0]}</text>`;
+        s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0284C7">${totTyped[1]}</text>`;
+        s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#0284C7">${totTyped[2]}</text>`;
+      } else {
+        if (step2Done) {
+          s += `<text x="${gx + cw * 1.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="21" font-weight="900" fill="#94A3B8">？</text>`;
+          s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">${expTSum - 10}</text>`;
+        } else if (step1Done) {
+          s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="21" font-weight="900" fill="#94A3B8">？</text>`;
+        } else {
+          s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="21" font-weight="900" fill="#CBD5E1">？</text>`;
+        }
+        if (step1Done) {
+          s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 3.72}" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">${expOSum % 10}</text>`;
+        }
+      }
+
+      return `<svg viewBox="0 0 482 252">${s}</svg>`;
+    }
+
+    function buildAlign100Svg(q) {
+      let s = '';
+      const drawCard = (x, label, isRight) => {
+        const aStr = String(q.a), bStr = String(q.b);
+        let t10 = aStr.length === 2 ? aStr[0] : '';
+        let t1  = aStr.length === 2 ? aStr[1] : aStr[0];
+        let b10 = bStr.length === 2 ? bStr[0] : '';
+        let b1  = bStr.length === 2 ? bStr[1] : bStr[0];
+        if (!isRight) {
+          if (aStr.length === 1) { t10 = aStr[0]; t1 = ''; }
+          else { b10 = bStr[0]; b1 = ''; }
+        }
+
+        const sel = state.choices.side === label;
+        const ok = !!state.choiceCorrect.side;
+        const ng = !!state.choiceWrong.side;
+        let brd = '#CBD5E1', bg = '#FFFFFF', badge = '#64748B';
+        if (sel) {
+          if (ok) { brd = '#16A34A'; bg = '#F0FDF4'; badge = '#16A34A'; }
+          else if (ng) { brd = '#DC2626'; bg = '#FEF2F2'; badge = '#DC2626'; }
+          else { brd = '#16A34A'; bg = '#F0FDF4'; badge = '#15803D'; }
+        }
+
+        const gw = 196, gh = 192, y = 34, gx = x + 14, gy = y + 22, cw = 42, ch = 50;
+        s += `<g class="align-card-hit" data-side="${label}">`;
+        s += `<rect x="${x}" y="${y}" width="${gw}" height="${gh}" rx="16" fill="${bg}" stroke="${brd}" stroke-width="${sel ? 3.2 : 2.2}"/>`;
+        s += `<circle cx="${x + 26}" cy="${y - 2}" r="15" fill="${badge}"/>`;
+        s += `<text x="${x + 26}" y="${y + 4}" text-anchor="middle" font-size="15" font-weight="900" fill="#FFFFFF">${label}</text>`;
+
+        s += `<rect x="${gx}" y="${gy}" width="${cw * 4}" height="${ch * 3}" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>`;
+        for (let c = 1; c <= 3; c++) {
+          s += `<line x1="${gx + cw * c}" y1="${gy}" x2="${gx + cw * c}" y2="${gy + ch * 3}" stroke="#E2E8F0" stroke-dasharray="4,3"/>`;
+        }
+        s += `<line x1="${gx}" y1="${gy + ch}" x2="${gx + cw * 4}" y2="${gy + ch}" stroke="#E2E8F0" stroke-dasharray="4,3"/>`;
+        s += `<line x1="${gx}" y1="${gy + ch * 2}" x2="${gx + cw * 4}" y2="${gy + ch * 2}" stroke="#0F172A" stroke-width="3"/>`;
+
+        s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 0.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#0F172A">${t10}</text>`;
+        s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 0.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#0F172A">${t1}</text>`;
+        s += `<text x="${gx + cw * 0.5}" y="${gy + ch * 1.74}" text-anchor="middle" font-size="23" font-weight="900" fill="#16A34A">＋</text>`;
+        s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 1.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#0F172A">${b10}</text>`;
+        s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 1.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#0F172A">${b1}</text>`;
+
+        if (state.questionSolved && isRight) {
+          const sumStr = String(q.a + q.b);
+          s += `<text x="${gx + cw * 1.5}" y="${gy + ch * 2.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#15803D">${sumStr[0]}</text>`;
+          s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 2.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#15803D">${sumStr[1]}</text>`;
+          s += `<text x="${gx + cw * 3.5}" y="${gy + ch * 2.74}" text-anchor="middle" font-size="27" font-weight="900" fill="#15803D">${sumStr[2]}</text>`;
+        } else {
+          s += `<text x="${gx + cw * 2.5}" y="${gy + ch * 2.72}" text-anchor="middle" font-size="20" font-weight="900" fill="#94A3B8">？</text>`;
+        }
+        s += `</g>`;
+      };
+
+      drawCard(26, 'ア', q.rightSide === 'ア');
+      drawCard(260, 'イ', q.rightSide === 'イ');
+      return `<svg viewBox="0 0 482 252">${s}</svg>`;
+    }
+
+    function nbCellsHtml(hlCol) {
+      let s = '';
+      for (let r = 1; r <= 4; r++) {
+        for (let c = 1; c <= 4; c++) {
+          let cls = 'nb-cell';
+          if (c === 4) cls += ' no-r';
+          if (r === 3) cls += ' div-b';
+          else if (r === 4) cls += ' no-b';
+          if (!state.questionSolved && c === hlCol) cls += ' hl';
+          s += `<div class="${cls}" style="grid-column:${c};grid-row:${r};"></div>`;
+        }
+      }
+      return s;
+    }
+
+    function buildMistakeCompareHtml(q) {
+      const aStr = String(q.a), bStr = String(q.b), wStr = String(q.wrongAns);
+      const a10 = aStr.length === 2 ? aStr[0] : '';
+      const a1  = aStr.length === 2 ? aStr[1] : aStr[0];
+      const bRight10 = bStr.length === 2 ? bStr[0] : '';
+      const bRight1  = bStr.length === 2 ? bStr[1] : bStr[0];
+      const bWrong10 = q.mis ? bStr[0] : bRight10;
+      const bWrong1  = q.mis ? '' : bRight1;
+
+      const wChars = Array.from(wStr);
+      const wDigitsHtml = wChars.map((ch, idx) => {
+        const col = 4 - (wChars.length - 1 - idx);
+        return `<span class="hp-digit wrong-ans" style="grid-column:${col};grid-row:4;">${ch}</span>`;
+      }).join('');
+
+      let hlCol = 0;
+      if (state.focusTarget === 'ansO') hlCol = 4;
+      else if (state.focusTarget === 'carryT' || state.focusTarget === 'ansT') hlCol = 3;
+      else if (state.focusTarget === 'ansH') hlCol = 2;
+
+      const rightCardHtml = state.choiceCorrect.reason
+        ? `<div class="hissan-play-grid compact">
+             ${nbCellsHtml(hlCol)}
+             ${hpSlotHtml('carryT', true, 3, 1)}
+
+             <span class="hp-digit" style="grid-column:3;grid-row:2;">${a10}</span>
+             <span class="hp-digit" style="grid-column:4;grid-row:2;">${a1}</span>
+
+             <span class="hp-op" style="grid-column:1;grid-row:3;">＋</span>
+             <span class="hp-digit" style="grid-column:3;grid-row:3;">${bRight10}</span>
+             <span class="hp-digit" style="grid-column:4;grid-row:3;">${bRight1}</span>
+
+             ${q.ans >= 100 ? hpSlotHtml('ansH', false, 2, 4) : ''}
+             ${hpSlotHtml('ansT', false, 3, 4)}
+             ${hpSlotHtml('ansO', false, 4, 4)}
+           </div>`
+        : `<div class="masked-hissan-card">
+             <span class="masked-qmark">？</span>
+             <span class="masked-sub">① を けっていすると<br/>ひらくよ</span>
+           </div>`;
+
+      return `
+        <div class="compare-hissan-wrap">
+          <div class="compare-col">
+            <span class="compare-badge ng">❌ たろうさんの ひっ算</span>
+            <div class="hissan-play-grid compact wrong-card">
+              ${nbCellsHtml(0)}
+              <span class="hp-digit" style="grid-column:3;grid-row:2;">${a10}</span>
+              <span class="hp-digit" style="grid-column:4;grid-row:2;">${a1}</span>
+
+              <span class="hp-op" style="grid-column:1;grid-row:3;">＋</span>
+              <span class="hp-digit" style="grid-column:3;grid-row:3;">${bWrong10}</span>
+              <span class="hp-digit" style="grid-column:4;grid-row:3;">${bWrong1}</span>
+
+              ${wDigitsHtml}
+            </div>
+          </div>
+
+          <span class="compare-arrow">➡</span>
+
+          <div class="compare-col">
+            <span class="compare-badge ok">✏️ 正しく ひっ算しよう</span>
+            ${rightCardHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function hpSlotHtml(key, isCarry, col, row) {
+      const val = state.slots[key] || '';
+      const isOk = !!state.slotCorrect[key];
+      const isNg = !!state.slotWrong[key];
+      const isFocus = state.focusTarget === key;
+      const isOw = isFocus && !!state.slotOverwrite[key];
+      let cls = 'hp-slot' + (isCarry ? ' carry' : '');
+      if (isOk) cls += ' correct';
+      else if (isNg) cls += ' wrong';
+      if (isFocus && !isOk) cls += ' active-slot';
+      if (isOw) cls += ' overwrite-ready';
+      return `<input type="text" readonly inputmode="none" class="${cls}" style="grid-column:${col};grid-row:${row};" data-slot="${key}" data-maxlen="1" value="${val}" placeholder="${isCarry ? '' : '？'}" />`;
+    }
+
+    function buildAlignHissanPlayHtml(q) {
+      const aStr = String(q.a), bStr = String(q.b);
+      const t10 = aStr.length === 2 ? aStr[0] : '';
+      const t1  = aStr.length === 2 ? aStr[1] : aStr[0];
+      const b10 = bStr.length === 2 ? bStr[0] : '';
+      const b1  = bStr.length === 2 ? bStr[1] : bStr[0];
+      let hlCol = 4;
+      if (state.focusTarget === 'carryT' || state.focusTarget === 'ansT') hlCol = 3;
+      else if (state.focusTarget === 'ansH') hlCol = 2;
+
+      return `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <div style="background:#DCFCE7;color:#166534;border:1.8px solid #86EFAC;border-radius:999px;padding:2px 14px;font-size:0.82rem;font-weight:900;">
+            ⭕ ${q.rightSide} の そろえ方で ひっ算しよう
+          </div>
+          <div class="hissan-play-grid">
+            ${nbCellsHtml(hlCol)}
+            ${hpSlotHtml('carryT', true, 3, 1)}
+
+            <span class="hp-digit" style="grid-column:3;grid-row:2;">${t10}</span>
+            <span class="hp-digit" style="grid-column:4;grid-row:2;">${t1}</span>
+
+            <span class="hp-op" style="grid-column:1;grid-row:3;">＋</span>
+            <span class="hp-digit" style="grid-column:3;grid-row:3;">${b10}</span>
+            <span class="hp-digit" style="grid-column:4;grid-row:3;">${b1}</span>
+
+            ${hpSlotHtml('ansH', false, 2, 4)}
+            ${hpSlotHtml('ansT', false, 3, 4)}
+            ${hpSlotHtml('ansO', false, 4, 4)}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSvg(q) {
+      if (q.type === 'align100') {
+        return state.choiceCorrect.side ? buildAlignHissanPlayHtml(q) : buildAlign100Svg(q);
+      }
+      if (q.type === 'findMistake') return buildMistakeCompareHtml(q);
+      return buildPlaceAndHissanSvg(q);
+    }
+
+    function slotHtml(key, maxLen, wide) {
+      const val = state.slots[key] || '';
+      const isOk = !!state.slotCorrect[key];
+      const isNg = !!state.slotWrong[key];
+      const isFocus = state.focusTarget === key;
+      const isOw = isFocus && !!state.slotOverwrite[key];
+      let cls = 'num-slot' + (wide ? ' wide' : '');
+      if (isOk) cls += ' correct';
+      else if (isNg) cls += ' wrong';
+      if (isFocus && !isOk) cls += ' active-slot';
+      if (isOw) cls += ' overwrite-ready';
+      return `<input type="text" readonly inputmode="none" class="${cls}" data-slot="${key}" data-maxlen="${maxLen}" value="${val}" placeholder="？" />`;
+    }
+
+    function choicePillsHtml(group, opts) {
+      const sel = state.choices[group];
+      const ok = !!state.choiceCorrect[group];
+      const ng = !!state.choiceWrong[group];
+      return opts.map(o => {
+        const isSel = sel === o.val;
+        let cls = 'choice-pill';
+        if (ok && isSel) cls += ' correct';
+        else if (ng && isSel) cls += ' wrong';
+        else if (isSel) cls += ' selected';
+        return `<button type="button" class="${cls}" data-choice="${group}" data-val="${o.val}" ${ok ? 'disabled' : ''}>${o.label}</button>`;
+      }).join('');
+    }
+
+    function renderSteps(q) {
+      let html = '';
+      const ta = Math.floor(q.a / 10), oa = q.a % 10;
+      const tb = Math.floor(q.b / 10), ob = q.b % 10;
+
+      if (q.type === 'carryTens') {
+        html = `
+          <div class="step-row compact ${state.slotCorrect.oSum ? 'correct-step' : (state.focusTarget === 'oSum' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">1</span> 一のくらいを たそう</div>
+            <div class="step-inputs">
+              <span class="eq-text">${oa} ＋ ${ob} ＝</span>
+              ${slotHtml('oSum', 2, false)}
+            </div>
+          </div>
+          <div class="step-row compact ${state.slotCorrect.tSum ? 'correct-step' : (state.focusTarget === 'tSum' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">2</span> 十のくらいを たそう（10の たばは 何こ？）</div>
+            <div class="step-inputs">
+              <span class="eq-text">${ta} ＋ ${tb} ＝</span>
+              ${slotHtml('tSum', 2, false)}
+            </div>
+          </div>
+          <div class="step-row compact ${state.slotCorrect.total ? 'correct-step' : (state.focusTarget === 'total' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">3</span> 百のくらいへ 1 くり上げて、答えを かこう</div>
+            <div class="step-inputs">
+              <span class="eq-text">${q.a} ＋ ${q.b} ＝</span>
+              ${slotHtml('total', 3, true)}
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'carryTwice' || q.type === 'carryZeroTens') {
+        const step3Lbl = q.type === 'carryZeroTens'
+          ? '十のくらいが「0」に なることに 気をつけて かこう'
+          : '百のくらいへも 1 くり上げて、答えを かこう';
+        html = `
+          <div class="step-row compact ${state.slotCorrect.oSum ? 'correct-step' : (state.focusTarget === 'oSum' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">1</span> 一のくらいを たそう</div>
+            <div class="step-inputs">
+              <span class="eq-text">${oa} ＋ ${ob} ＝</span>
+              ${slotHtml('oSum', 2, false)}
+            </div>
+          </div>
+          <div class="step-row compact ${state.slotCorrect.tSum ? 'correct-step' : (state.focusTarget === 'tSum' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">2</span> くり上げた 1 も 入れて、十のくらいを たそう</div>
+            <div class="step-inputs">
+              <span class="eq-text">1 ＋ ${ta} ＋ ${tb} ＝</span>
+              ${slotHtml('tSum', 2, false)}
+            </div>
+          </div>
+          <div class="step-row compact ${state.slotCorrect.total ? 'correct-step' : (state.focusTarget === 'total' ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">3</span> ${step3Lbl}</div>
+            <div class="step-inputs">
+              <span class="eq-text">${q.a} ＋ ${q.b} ＝</span>
+              ${slotHtml('total', 3, true)}
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'align100') {
+        const hissanDone = state.questionSolved;
+        const step2Body = state.choiceCorrect.side
+          ? `<div class="mini-guide">
+               ・一のくらい： ${q.a % 10} ＋ ${q.b % 10} を たして、一の 答えと 十の上の「1」を かこう<br/>
+               ・十・百のくらい： 1 ＋ 9 ＝ 10 だから、十に「0」・百に「1」を かこう
+             </div>`
+          : `<div class="mini-guide" style="color:#64748B;">① で 正しい 方を えらんで「① を けってい（Enter）」を おすと、ひっ算に すすむよ！</div>`;
+        html = `
+          <div class="step-row ${state.choiceCorrect.side ? 'correct-step' : (state.choiceWrong.side ? 'wrong-step' : (state.focusTarget === 'side' ? 'active-step' : ''))}" data-step-focus="side">
+            <div class="step-label"><span class="step-num">1</span> くらいが 正しく そろって いる ひっ算は どちら？</div>
+            <div class="choice-group">
+              ${choicePillsHtml('side', [{ val: 'ア', label: 'ア の ひっ算' }, { val: 'イ', label: 'イ の ひっ算' }])}
+            </div>
+          </div>
+          <div class="step-row ${hissanDone ? 'correct-step' : (state.choiceCorrect.side ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">2</span> 左の ひっ算の マスに 一のくらいから じゅんに 入れよう</div>
+            ${step2Body}
+          </div>
+        `;
+      } else {
+        const opts = [
+          { val: 'carry', label: 'くり上がりの 1を たしわすれた' },
+          { val: 'align', label: 'くらいの そろえ方が ちがう' }
+        ];
+        if (q.flip) opts.reverse();
+        const hissanDone = state.questionSolved;
+        const step2Body = state.choiceCorrect.reason
+          ? `<div class="mini-guide">
+               一のくらい → 十の上の くり上がり「1」→ 十${q.ans >= 100 ? '・百' : ''}のくらいの じゅんに かこう
+             </div>`
+          : `<div class="mini-guide" style="color:#64748B;">① で まちがいの わけを えらんで「① を けってい（Enter）」を おすと、ひっ算が ひらくよ！</div>`;
+        html = `
+          <div class="step-row ${state.choiceCorrect.reason ? 'correct-step' : (state.choiceWrong.reason ? 'wrong-step' : (state.focusTarget === 'reason' ? 'active-step' : ''))}" data-step-focus="reason">
+            <div class="step-label"><span class="step-num">1</span> まちがいの わけを えらぼう</div>
+            <div class="choice-group col-stack">${choicePillsHtml('reason', opts)}</div>
+          </div>
+          <div class="step-row ${hissanDone ? 'correct-step' : (state.choiceCorrect.reason ? 'active-step' : '')}">
+            <div class="step-label"><span class="step-num">2</span> 左の「正しく ひっ算しよう」に 入れて くらべよう</div>
+            ${step2Body}
+          </div>
+        `;
+      }
+      elSteps.innerHTML = html;
+    }
+
+    function renderPrompt(q) {
+      if (q.type === 'carryTens') return `${q.a} ＋ ${q.b} の ひっ算の しかたを 考えましょう。`;
+      if (q.type === 'carryTwice') return `${q.a} ＋ ${q.b}（2回 くり上がる ひっ算）の しかたを 考えましょう。`;
+      if (q.type === 'carryZeroTens') return `${q.a} ＋ ${q.b} の 十のくらいに 気をつけて 計算しましょう。`;
+      if (q.type === 'align100') return `${q.a} ＋ ${q.b} を くらいを そろえて ひっ算しましょう。`;
+      return `${q.a} ＋ ${q.b} の 計算の まちがいを 見つけて、正しく 計算しましょう。`;
+    }
+
+    function renderTip(q) {
+      if (q.type === 'carryTens') return '💡 十のくらいで 10の たばが 10こ あつまると、百のくらいへ 1 くり上がるよ！';
+      if (q.type === 'carryTwice') return '💡 一のくらいで 1、十のくらいでも 1、2回 くり上がるよ！';
+      if (q.type === 'carryZeroTens') return '💡 十のくらいが ちょうど 10 に なると、百のくらいへ 1 くり上がって 十のくらいは「0」だよ！';
+      if (q.type === 'align100') return '💡 1けたの 数は、かならず 一のくらいの たての れつに そろえて かこう！';
+      return '💡 くらいが たてに そろっているか・くり上がりの「1」を たしたかを たしかめよう！';
+    }
+
+    function selectAlignSide(sideVal) {
+      state.choices.side = sideVal;
+      state.choiceWrong.side = false;
+      state.focusTarget = 'side';
+      state.feedback = { type: '', text: `「${sideVal}」を えらんだよ。よければ「① を けってい（Enter）」を おそう！` };
+      render();
+    }
+
+    function judgeAlignSide(sideVal) {
+      const q = state.questions[state.qIdx];
+      if (state.choiceWrong.side && state.choices.side === sideVal) {
+        state.feedback = { type: 'ng', text: '❌ もう 1つの 正しい ひっ算に えらび直してから「① を けってい」を おそう！' };
+        render();
+        return;
+      }
+      state.choices.side = sideVal;
+      if (sideVal === q.rightSide) {
+        state.choiceCorrect.side = true;
+        state.choiceWrong.side = false;
+        state.focusTarget = 'ansO';
+        state.feedback = { type: 'ok', text: '⭕ 正しい そろえ方だね！ 左の ひっ算の マスに 一のくらいから 入れよう！' };
+      } else {
+        state.mistakes++;
+        state.choiceWrong.side = true;
+        state.focusTarget = 'side';
+        state.feedback = { type: 'ng', text: '❌ おしい！ 1けたの 数は、一のくらい（いちばん 右）の 下に そろえるよ！ えらび直そう！' };
+      }
+      render();
+    }
+
+    function selectMistakeReason(reasonVal) {
+      state.choices.reason = reasonVal;
+      state.choiceWrong.reason = false;
+      state.focusTarget = 'reason';
+      state.feedback = { type: '', text: 'わけを えらんだよ。よければ「① を けってい（Enter）」を おそう！' };
+      render();
+    }
+
+    function judgeMistakeReason(reasonVal) {
+      const q = state.questions[state.qIdx];
+      if (state.choiceWrong.reason && state.choices.reason === reasonVal) {
+        state.feedback = { type: 'ng', text: '❌ もう 1つの わけに えらび直してから「① を けってい」を おそう！' };
+        render();
+        return;
+      }
+      state.choices.reason = reasonVal;
+      if (reasonVal === q.reason) {
+        state.choiceCorrect.reason = true;
+        state.choiceWrong.reason = false;
+        state.focusTarget = 'ansO';
+        state.feedback = { type: 'ok', text: '⭕ まちがいの わけが わかったね！ 右となりの ひっ算に 入れて 直そう！' };
+      } else {
+        state.mistakes++;
+        state.choiceWrong.reason = true;
+        state.focusTarget = 'reason';
+        state.feedback = {
+          type: 'ng',
+          text: q.mis
+            ? '❌ おしい！ たろうさんの ひっ算で、1けたの 数が どの くらいに かいてあるか 見てみよう！'
+            : '❌ おしい！ くらいは そろっているね。一のくらいの くり上がりに 気をつけて 見てみよう！'
+        };
+      }
+      render();
+    }
+
+    function render() {
+      const q = state.questions[state.qIdx];
+      elQBadge.textContent = `もんだい ${state.qIdx + 1} / ${state.questions.length}`;
+      elQTag.textContent = q.tag;
+      elPrompt.textContent = renderPrompt(q);
+      elTip.textContent = renderTip(q);
+      elStage.innerHTML = buildSvg(q);
+      renderSteps(q);
+
+      elStage.querySelectorAll('.align-card-hit').forEach(card => {
+        card.addEventListener('click', () => {
+          if (state.questionSolved || state.choiceCorrect.side) return;
+          selectAlignSide(card.dataset.side);
+        });
+      });
+
+      elDots.innerHTML = state.questions.map((_, i) => {
+        let cls = 'p-dot';
+        if (i === state.qIdx) cls += ' active';
+        else if (state.solvedQuestions[i]) cls += ' done';
+        if (IS_DEV) cls += ' dev-warp';
+        return `<span class="${cls}" data-dot="${i}"></span>`;
+      }).join('');
+
+      elFeedback.className = 'feedback-box';
+      if (state.feedback.type === 'ok') {
+        elFeedback.classList.add('ok');
+        elFeedback.textContent = state.feedback.text;
+      } else if (state.feedback.type === 'ng') {
+        elFeedback.classList.add('ng');
+        elFeedback.textContent = state.feedback.text;
+      } else if (state.feedback.text) {
+        elFeedback.textContent = state.feedback.text;
+      } else if (q.type === 'align100' && !state.choiceCorrect.side) {
+        elFeedback.textContent = 'ア と イ の うち、くらいが 正しく そろっている 方を えらぼう！';
+      } else if (q.type === 'findMistake' && !state.choiceCorrect.reason) {
+        elFeedback.textContent = 'たろうさんの ひっ算を 見て、まちがいの わけを えらぼう！';
+      } else {
+        elFeedback.textContent = '① から じゅんに 答えを 入れて「まるつけ（Enter）」を おそう！';
+      }
+
+      if (state.questionSolved) {
+        elBtnCheck.classList.add('next-mode');
+        elBtnCheck.textContent = state.qIdx === state.questions.length - 1 ? 'けっかを 見る ▶' : 'つぎの もんだいへ ▶';
+      } else if ((q.type === 'align100' && !state.choiceCorrect.side) || (q.type === 'findMistake' && !state.choiceCorrect.reason)) {
+        elBtnCheck.classList.remove('next-mode');
+        elBtnCheck.textContent = '① を けってい（Enter）';
+      } else {
+        elBtnCheck.classList.remove('next-mode');
+        elBtnCheck.textContent = '💮 まるつけ（Enter）';
+      }
+
+      document.getElementById('dev-q-btn').textContent = `📂 ${state.qIdx + 1}/${state.questions.length} ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 ${state.cursors[state.qIdx] + 1}/${QUESTION_POOLS[state.qIdx].items.length} ▶`;
+    }
+
+    function pressDigit(d) {
+      if (state.questionSolved) return;
+      const q = state.questions[state.qIdx];
+      const order = getTargetOrder(q);
+      let target = order.find(t => t.key === state.focusTarget);
+      if (!target || target.kind !== 'slot' || state.slotCorrect[target.key]) {
+        target = order.find(t => t.kind === 'slot' && !state.slotCorrect[t.key]);
+      }
+      if (!target) return;
+      state.focusTarget = target.key;
+
+      if (target.maxLen === 1) {
+        state.slots[target.key] = d;
+        state.slotOverwrite[target.key] = false;
+        state.slotWrong[target.key] = false;
+        state.feedback = { type: '', text: '' };
+        const curIdx = order.findIndex(t => t.key === target.key);
+        for (let i = curIdx + 1; i < order.length; i++) {
+          if (order[i].kind === 'slot' && !state.slotCorrect[order[i].key] && !state.slots[order[i].key]) {
+            state.focusTarget = order[i].key;
+            break;
+          }
+        }
+        render();
+        return;
+      }
+
+      if (state.slotOverwrite[target.key]) {
+        state.slots[target.key] = d;
+        state.slotOverwrite[target.key] = false;
+      } else {
+        const cur = state.slots[target.key] || '';
+        if (cur.length < target.maxLen) state.slots[target.key] = cur + d;
+      }
+      state.slotWrong[target.key] = false;
+      state.feedback = { type: '', text: '' };
+      render();
+    }
+
+    function pressBackspace() {
+      if (state.questionSolved) return;
+      const key = state.focusTarget;
+      if (!key || state.slotCorrect[key]) return;
+      if (state.slotOverwrite[key]) {
+        state.slots[key] = '';
+        state.slotOverwrite[key] = false;
+      } else {
+        state.slots[key] = (state.slots[key] || '').slice(0, -1);
+      }
+      state.slotWrong[key] = false;
+      render();
+    }
+
+    function advanceOrCheck() {
+      if (state.questionSolved) { goNext(); return; }
+      const q = state.questions[state.qIdx];
+      const order = getTargetOrder(q);
+      const curIdx = order.findIndex(t => t.key === state.focusTarget);
+      if (curIdx >= 0) {
+        const curT = order[curIdx];
+        if (!isLocked(curT) && !isAnswered(curT)) {
+          state.feedback = {
+            type: '',
+            text: curT.kind === 'choice' ? 'ボタンを えらんでから Enter をおそう！（← → キーでも えらべるよ）' : '数字を 入れてから Enter（つぎへ▼）を おそう！'
+          };
+          render();
+          return;
+        }
+      }
+      for (let i = curIdx + 1; i < order.length; i++) {
+        const nextT = order[i];
+        if (!isLocked(nextT)) {
+          focusTargetKey(nextT.key);
+          render();
+          return;
+        }
+      }
+      const anyEmpty = order.find(t => !isLocked(t) && !isAnswered(t));
+      if (anyEmpty) {
+        focusTargetKey(anyEmpty.key);
+        render();
+        return;
+      }
+      checkAnswer();
+    }
+
+    function checkAnswer() {
+      if (state.questionSolved) { goNext(); return; }
+      const q = state.questions[state.qIdx];
+      const order = getTargetOrder(q);
+
+      for (const t of order) {
+        if (t.kind === 'choice' && !state.choices[t.key]) {
+          state.focusTarget = t.key;
+          state.feedback = { type: 'ng', text: '① の ボタンを えらんでね！' };
+          render();
+          return;
+        }
+        if (t.kind === 'slot' && (state.slots[t.key] === undefined || state.slots[t.key] === '')) {
+          focusTargetKey(t.key);
+          state.feedback = { type: 'ng', text: 'まだ 入っていない しかくが あるよ！' };
+          render();
+          return;
+        }
+      }
+
+      if (q.type === 'align100' && !state.choiceCorrect.side) {
+        judgeAlignSide(state.choices.side);
+        return;
+      }
+      if (q.type === 'findMistake' && !state.choiceCorrect.reason) {
+        judgeMistakeReason(state.choices.reason);
+        return;
+      }
+      let expSlots = {}, expChoices = {}, okMsg = '', ngMsg = '';
+      const ta = Math.floor(q.a / 10), oa = q.a % 10;
+      const tb = Math.floor(q.b / 10), ob = q.b % 10;
+
+      if (q.type === 'carryTens') {
+        expSlots = { oSum: oa + ob, tSum: ta + tb, total: q.a + q.b };
+        okMsg = `⭕ 大せいかい！ 十のくらいで 10が ${ta + tb}こ → 百へ 1 くり上がって「${q.a + q.b}」だね！`;
+        ngMsg = '一のくらい → 十のくらいの じゅんに たそう！ 10の たば 10こ が 百に くり上がるよ！';
+      } else if (q.type === 'carryTwice') {
+        expSlots = { oSum: oa + ob, tSum: 1 + ta + tb, total: q.a + q.b };
+        okMsg = `⭕ すごい！ 2回 くり上がる ひっ算も 正しく「${q.a + q.b}」と 計算できたね！`;
+        ngMsg = '一のくらいの くり上がり「1」も わすれずに 十のくらいに たそう！';
+      } else if (q.type === 'carryZeroTens') {
+        expSlots = { oSum: oa + ob, tSum: 10, total: q.a + q.b };
+        okMsg = `⭕ パーフェクト！ 十のくらいが 10 に なって、答えは「${q.a + q.b}」だね！`;
+        ngMsg = '十のくらいが ちょうど 10 に なるから、百のくらいに 1 くり上がって 十のくらいは「0」を かくよ！';
+      } else if (q.type === 'align100') {
+        const sumTot = q.a + q.b;
+        expSlots = {
+          ansO: sumTot % 10,
+          carryT: 1,
+          ansT: Math.floor((sumTot % 100) / 10),
+          ansH: Math.floor(sumTot / 100)
+        };
+        okMsg = `⭕ バッチリ！ 一のくらいを そろえて「${sumTot}」と 正しく ひっ算できたね！`;
+        ngMsg = '赤い マスを 見直そう！ 十の上の くり上がり「1」と、十のくらいの「0」に 気をつけてね！';
+      } else {
+        expSlots = {
+          ansO: q.ans % 10,
+          carryT: 1,
+          ansT: Math.floor((q.ans % 100) / 10)
+        };
+        if (q.ans >= 100) expSlots.ansH = Math.floor(q.ans / 100);
+        okMsg = `⭕ 大せいかい！ まちがいと くらべて 正しい ひっ算「${q.ans}」も ばっちり！`;
+        ngMsg = '赤い マスを 見直そう！ 十の上の くり上がり「1」と、それぞれの くらいの 計算を たしかめてね！';
+      }
+
+      let allOk = true, firstWrong = null;
+      for (const t of order) {
+        if (t.kind === 'choice') {
+          if (state.choices[t.key] === expChoices[t.key]) {
+            state.choiceCorrect[t.key] = true;
+            state.choiceWrong[t.key] = false;
+          } else {
+            state.choiceWrong[t.key] = true;
+            delete state.choices[t.key];
+            if (!firstWrong) firstWrong = t.key;
+            allOk = false;
+          }
+        } else {
+          const val = parseInt(state.slots[t.key], 10);
+          if (!isNaN(val) && val === expSlots[t.key]) {
+            state.slotCorrect[t.key] = true;
+            state.slotWrong[t.key] = false;
+            state.slotOverwrite[t.key] = false;
+          } else {
+            state.slotWrong[t.key] = true;
+            state.slotOverwrite[t.key] = true;
+            if (!firstWrong) firstWrong = t.key;
+            allOk = false;
+          }
+        }
+      }
+
+      if (allOk) {
+        state.questionSolved = true;
+        state.solvedQuestions[state.qIdx] = true;
+        state.feedback = { type: 'ok', text: okMsg };
+      } else {
+        state.mistakes++;
+        if (firstWrong) state.focusTarget = firstWrong;
+        state.feedback = { type: 'ng', text: `❌ おしい！ ${ngMsg}` };
+      }
+      render();
+      if (allOk) { try { LearningApp.showMaru(elStage); } catch (e) {} }
+    }
+
+    function goNext() {
+      if (state.qIdx < state.questions.length - 1) {
+        state.qIdx++;
+        resetQuestionState();
+        render();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}びょう / まちがい: ${state.mistakes}回`;
+      document.getElementById('res-stars').textContent = state.mistakes === 0 ? '★★★★★' : (state.mistakes <= 2 ? '★★★★☆' : '★★★☆☆');
+      elResult.classList.remove('hidden');
+
+      try {
+        const old = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ clears: (old.clears || 0) + 1, best: Math.max(old.best || 0, score) }));
+      } catch (e) {}
+
+      try {
+        if (window.confetti) confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+        LearningApp.reportScore(score, elapsed);
+        LearningApp.reportClear(score, { duration: elapsed, isPerfect: state.mistakes === 0, missCount: state.mistakes });
+      } catch (e) {}
+    }
+
+    function loadStats() {
+      let clears = 0, best = '-';
+      try {
+        const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (local.clears) clears = local.clears;
+        if (local.best) best = local.best;
+      } catch (e) {}
+      try {
+        Promise.resolve(LearningApp.getStats()).then(remote => {
+          if (remote) {
+            const c = remote.clearCount ?? remote.playCount ?? 0;
+            if (c > clears) clears = c;
+            const b = remote.bestScore ?? remote.highScore;
+            if (typeof b === 'number' && (best === '-' || b > best)) best = b;
+          }
+          document.getElementById('st-clears').textContent = clears;
+          document.getElementById('st-best').textContent = best;
+        }).catch(() => {});
+      } catch (e) {}
+      document.getElementById('st-clears').textContent = clears;
+      document.getElementById('st-best').textContent = best;
+    }
+
+    elStage.addEventListener('click', e => {
+      if (state.questionSolved) return;
+      const slot = e.target.closest('[data-slot]');
+      if (slot && !state.slotCorrect[slot.dataset.slot]) {
+        focusTargetKey(slot.dataset.slot);
+        render();
+      }
+    });
+
+    elSteps.addEventListener('click', e => {
+      if (state.questionSolved) return;
+      const slot = e.target.closest('[data-slot]');
+      if (slot && !state.slotCorrect[slot.dataset.slot]) {
+        focusTargetKey(slot.dataset.slot);
+        render();
+        return;
+      }
+      const ch = e.target.closest('[data-choice]');
+      if (ch && !ch.disabled) {
+        const grp = ch.dataset.choice;
+        const q = state.questions[state.qIdx];
+        ch.blur();
+        if (q.type === 'align100' && grp === 'side' && !state.choiceCorrect.side) {
+          selectAlignSide(ch.dataset.val);
+          return;
+        }
+        if (q.type === 'findMistake' && grp === 'reason' && !state.choiceCorrect.reason) {
+          selectMistakeReason(ch.dataset.val);
+          return;
+        }
+        state.choices[grp] = ch.dataset.val;
+        state.choiceWrong[grp] = false;
+        const firstOpenSlot = getTargetOrder(q).find(t => t.kind === 'slot' && !state.slotCorrect[t.key] && !state.slots[t.key]);
+        state.focusTarget = firstOpenSlot ? firstOpenSlot.key : grp;
+        state.feedback = { type: '', text: '' };
+        render();
+        return;
+      }
+      const stepF = e.target.closest('[data-step-focus]');
+      if (stepF && !state.choiceCorrect[stepF.dataset.stepFocus]) {
+        state.focusTarget = stepF.dataset.stepFocus;
+        render();
+      }
+    });
+
+    document.getElementById('keypad-area').addEventListener('click', e => {
+      const btn = e.target.closest('.k-btn');
+      if (!btn) return;
+      const k = btn.dataset.k;
+      if (k === 'BS') pressBackspace();
+      else if (k === 'ADV') advanceOrCheck();
+      else pressDigit(k);
+    });
+
+    elBtnCheck.addEventListener('click', checkAnswer);
+    document.getElementById('btn-start').addEventListener('click', () => {
+      elStart.classList.add('hidden');
+      state.startAt = Date.now();
+      try { LearningApp.startTimer(); } catch (e) {}
+      render();
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      elResult.classList.add('hidden');
+      state.qIdx = 0; state.mistakes = 0; state.solvedQuestions = [false, false, false, false, false];
+      buildQuestions(true); resetQuestionState(); state.startAt = Date.now();
+      try { LearningApp.startTimer(); } catch (e) {}
+      render();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      state.qIdx = 0; state.mistakes = 0; state.solvedQuestions = [false, false, false, false, false];
+      buildQuestions(true); resetQuestionState(); state.startAt = Date.now();
+      try { LearningApp.startTimer(); } catch (e) {}
+      render();
+    });
+    document.getElementById('btn-finish').addEventListener('click', () => { try { LearningApp.finishPlay(); } catch (e) {} });
+
+    if (IS_DEV) {
+      elDots.addEventListener('click', e => {
+        const d = e.target.closest('[data-dot]');
+        if (!d) return;
+        state.qIdx = parseInt(d.dataset.dot, 10); resetQuestionState(); render();
+      });
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        state.qIdx = (state.qIdx + 1) % state.questions.length; resetQuestionState(); render();
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const pool = QUESTION_POOLS[state.qIdx];
+        state.cursors[state.qIdx] = (state.cursors[state.qIdx] + 1) % pool.items.length;
+        const item = { type: pool.type, tag: pool.tag, ...pool.items[state.cursors[state.qIdx]] };
+        state.questions[state.qIdx] = item;
+        resetQuestionState(); render();
+      });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!elStart.classList.contains('hidden')) {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); document.getElementById('btn-start').click(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); document.getElementById('btn-retry').click(); }
+        return;
+      }
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); advanceOrCheck(); return; }
+      if (state.questionSolved) return;
+
+      const m = e.code.match(/^(?:Digit|Numpad)(\d)$/);
+      if (m) { e.preventDefault(); pressDigit(m[1]); return; }
+      if (e.code === 'Backspace' || e.code === 'Delete') { e.preventDefault(); pressBackspace(); return; }
+
+      const q = state.questions[state.qIdx];
+      const order = getTargetOrder(q);
+      const curTarget = order.find(t => t.key === state.focusTarget);
+
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+        if (curTarget && curTarget.kind === 'choice' && q.type === 'findMistake' && !state.choiceCorrect.reason) {
+          // 縦積みの2択（findMistake）では上下キーでも選択肢移動・段移動を自然に扱う
+        }
+        const open = order.filter(t => !isLocked(t));
+        if (open.length > 1) {
+          e.preventDefault();
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          const idx = open.findIndex(t => t.key === state.focusTarget);
+          const next = e.code === 'ArrowDown' ? open[(idx + 1) % open.length] : open[(idx - 1 + open.length) % open.length];
+          focusTargetKey(next.key);
+          render();
+        }
+        return;
+      }
+
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        if (curTarget && curTarget.kind === 'choice' && !state.choiceCorrect[curTarget.key]) {
+          e.preventDefault();
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          const opts = curTarget.options;
+          const idx = opts.indexOf(state.choices[curTarget.key]);
+          const nextIdx = idx < 0
+            ? 0
+            : (e.code === 'ArrowRight' ? Math.min(opts.length - 1, idx + 1) : Math.max(0, idx - 1));
+          state.choices[curTarget.key] = opts[nextIdx];
+          state.choiceWrong[curTarget.key] = false;
+          state.feedback = { type: '', text: '' };
+          render();
+          return;
+        }
+        if ((q.type === 'align100' && state.choiceCorrect.side) || (q.type === 'findMistake' && curTarget && curTarget.kind === 'slot')) {
+          const open = order.filter(t => t.kind === 'slot' && !isLocked(t));
+          if (open.length > 1) {
+            e.preventDefault();
+            const idx = open.findIndex(t => t.key === state.focusTarget);
+            const next = e.code === 'ArrowLeft' ? open[(idx + 1) % open.length] : open[(idx - 1 + open.length) % open.length];
+            focusTargetKey(next.key);
+            render();
+          }
+        }
+      }
+    });
+
+    buildQuestions();
+    resetQuestionState();
+    loadStats();
+    render();
+  })();
+  </script>
+</body>
+</html>

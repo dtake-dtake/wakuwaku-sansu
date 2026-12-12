@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九九を広げよう</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- 学習アプリSDK -->
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "九九を広げよう",
+    description: "九九の きまりを つかって、九九の先のかけ算にちょうせんしよう！",
+    grade: "小2",
+    subject: "算数",
+    unit: "かけ算の きまり",
+tags: "しくみ理解,ランダム問題"
+  };
+
+  if (typeof LearningApp === "undefined") {
+    window.LearningApp = {
+      _start: Date.now(),
+      startTimer: function() { this._start = Date.now(); },
+      getElapsedSeconds: function() { return Math.round((Date.now() - this._start) / 1000); },
+      getStudentName: function() { return Promise.resolve("テスト太郎"); },
+      getStudentGrade: function() { return Promise.resolve("小2"); },
+      getStats: function() { return Promise.resolve(null); },
+      reportScore: function(s) { console.log("[SDK] スコア:", s); },
+      reportClear: function(s) { console.log("[SDK] クリア:", s); },
+      finishPlay: function() { console.log("[SDK] 終了"); },
+      log: function(m) { console.log("[SDK]", m); }
+    };
+  }
+  </script>
+  <style>
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- メインコンテナ -->
+  <div class="w-full max-w-2xl bg-white border-2 border-emerald-700 rounded-2xl shadow-lg overflow-hidden flex flex-col min-h-[580px]">
+
+    <!-- アプリヘッダー -->
+    <header class="bg-emerald-700 text-white py-3 px-4 flex justify-between items-center border-b-4 border-emerald-800 shrink-0">
+      <div class="flex items-center space-x-2">
+        <span class="bg-emerald-900 text-emerald-100 text-xs px-2 py-1 rounded font-bold">小2 算数</span>
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide">九九を広げよう</h1>
+      </div>
+      <div class="text-xs bg-emerald-800 px-3 py-1 rounded-full border border-emerald-600">
+        かけ算の きまり
+      </div>
+    </header>
+
+    <!-- 画面エリア -->
+    <main class="flex-1 p-4 sm:p-6 flex flex-col justify-between">
+
+      <!-- ① スタート画面 -->
+      <section id="screen-start" class="flex flex-col justify-between items-center flex-1 text-center py-2">
+        <div class="space-y-3 my-auto">
+          <div class="inline-block bg-emerald-100 text-emerald-800 px-4 py-1.5 rounded-full font-bold text-sm border border-emerald-300">
+            さんすう ドリル
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-emerald-900 leading-snug">
+            九九の さきに<br>チャレンジしよう！
+          </h2>
+          <p class="text-stone-600 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+            九九の ふえかたの きまりを つかって、<br><span class="font-bold text-emerald-700">×10、×11、×12</span> の こたえを もとめよう！
+          </p>
+        </div>
+
+        <!-- 記録表示領域 -->
+        <div id="stats-area" class="w-full max-w-md bg-stone-50 border border-stone-300 rounded-xl p-4 my-3 text-sm text-stone-700 space-y-2">
+          <div class="text-xs font-bold text-stone-500 border-b border-stone-200 pb-1 mb-2 text-left">これまでの きろく</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white p-2 rounded border border-stone-200">
+              <div class="text-xs text-stone-500">さいこうてん</div>
+              <div id="stat-max-score" class="text-lg font-bold text-emerald-700">-- 点</div>
+            </div>
+            <div class="bg-white p-2 rounded border border-stone-200">
+              <div class="text-xs text-stone-500">ぜんぶのクリア</div>
+              <div id="stat-total-clear" class="text-lg font-bold text-stone-800">-- 回</div>
+            </div>
+            <div class="bg-white p-2 rounded border border-stone-200">
+              <div class="text-xs text-stone-500">きょうのクリア</div>
+              <div id="stat-today-clear" class="text-lg font-bold text-stone-800">-- 回</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- スタートボタン -->
+        <button id="btn-start" onclick="startGame()" class="w-full max-w-md py-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xl rounded-xl shadow-md transition-colors border-b-4 border-emerald-800 cursor-pointer">
+          スタート！ <span class="text-xs font-normal opacity-80">(Enter)</span>
+        </button>
+      </section>
+
+      <!-- ② 問題画面 -->
+      <section id="screen-quiz" class="hidden flex-1 flex flex-col justify-between space-y-3">
+        <!-- プログレスバー・ステージカウンター -->
+        <div>
+          <div class="flex justify-between items-center text-sm font-bold text-stone-600 mb-1">
+            <span id="quiz-progress-text">ステージ 1 / ぜん 3 ステージ</span>
+            <span id="quiz-score-text" class="text-emerald-700">げんざい: 0 てん</span>
+          </div>
+          <div class="w-full bg-stone-200 rounded-full h-2.5 overflow-hidden">
+            <div id="quiz-progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 33.3%"></div>
+          </div>
+        </div>
+
+        <!-- 問題表示枠（固定高でレイアウトシフト防止） -->
+        <div id="stage-card" class="bg-stone-50 border-2 border-stone-300 rounded-xl p-4 shadow-sm flex flex-col justify-between min-h-[220px] transition-colors">
+          
+          <div class="text-center pb-2 border-b border-stone-200">
+            <span id="stage-title" class="text-lg font-extrabold text-emerald-800">【 4 の だん 】</span>
+            <span id="stage-hint-kuku" class="text-xs text-stone-500 ml-2 font-bold">(4 × 9 = 36)</span>
+          </div>
+
+          <!-- 3問ステップ入力リスト -->
+          <div class="space-y-2.5 my-auto py-1">
+            <!--ステップ1: ×10 -->
+            <div id="step-row-0" class="flex items-center justify-between px-4 py-1.5 rounded-lg bg-white border border-stone-200">
+              <span id="expr-text-0" class="text-xl font-bold text-stone-800">4 × 10 ＝</span>
+              <div class="flex items-center space-x-2">
+                <div id="input-box-0" class="w-20 h-10 bg-white border-2 border-stone-300 rounded-lg flex items-center justify-center text-2xl font-extrabold text-stone-800 shadow-inner">
+                  <span id="input-val-0"></span>
+                  <span id="cursor-0" class="hidden animate-pulse text-emerald-600">|</span>
+                </div>
+                <span id="status-icon-0" class="w-6 text-lg font-bold text-center"></span>
+              </div>
+            </div>
+
+            <!--ステップ2: ×11 -->
+            <div id="step-row-1" class="flex items-center justify-between px-4 py-1.5 rounded-lg bg-stone-100 border border-stone-200 opacity-60">
+              <span id="expr-text-1" class="text-xl font-bold text-stone-800">4 × 11 ＝</span>
+              <div class="flex items-center space-x-2">
+                <div id="input-box-1" class="w-20 h-10 bg-white border-2 border-stone-300 rounded-lg flex items-center justify-center text-2xl font-extrabold text-stone-800 shadow-inner">
+                  <span id="input-val-1"></span>
+                  <span id="cursor-1" class="hidden animate-pulse text-emerald-600">|</span>
+                </div>
+                <span id="status-icon-1" class="w-6 text-lg font-bold text-center"></span>
+              </div>
+            </div>
+
+            <!--ステップ3: ×12 -->
+            <div id="step-row-2" class="flex items-center justify-between px-4 py-1.5 rounded-lg bg-stone-100 border border-stone-200 opacity-60">
+              <span id="expr-text-2" class="text-xl font-bold text-stone-800">4 × 12 ＝</span>
+              <div class="flex items-center space-x-2">
+                <div id="input-box-2" class="w-20 h-10 bg-white border-2 border-stone-300 rounded-lg flex items-center justify-center text-2xl font-extrabold text-stone-800 shadow-inner">
+                  <span id="input-val-2"></span>
+                  <span id="cursor-2" class="hidden animate-pulse text-emerald-600">|</span>
+                </div>
+                <span id="status-icon-2" class="w-6 text-lg font-bold text-center"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- フィードバック文ガイド -->
+          <div id="stage-guide" class="text-xs font-bold text-center text-stone-500 h-4">
+            かける かずが 1ふえると、こたえは いくつ ふえるかな？
+          </div>
+        </div>
+
+        <!-- テンキー ＆ 操作ボタン -->
+        <div class="space-y-2">
+          <div class="grid grid-cols-5 gap-2 max-w-md mx-auto">
+            <button onclick="pressNum(1)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">1</button>
+            <button onclick="pressNum(2)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">2</button>
+            <button onclick="pressNum(3)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">3</button>
+            <button onclick="pressNum(4)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">4</button>
+            <button onclick="pressNum(5)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">5</button>
+
+            <button onclick="pressNum(6)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">6</button>
+            <button onclick="pressNum(7)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">7</button>
+            <button onclick="pressNum(8)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">8</button>
+            <button onclick="pressNum(9)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">9</button>
+            <button onclick="pressNum(0)" class="py-2.5 bg-white hover:bg-stone-100 active:bg-stone-200 border-2 border-stone-300 rounded-lg font-bold text-xl shadow-sm cursor-pointer">0</button>
+          </div>
+
+          <div class="flex space-x-2 max-w-md mx-auto">
+            <button onclick="pressDelete()" class="w-1/3 py-3 bg-stone-200 hover:bg-stone-300 active:bg-stone-400 text-stone-700 font-bold text-base rounded-xl border-b-4 border-stone-400 cursor-pointer">
+              けす
+            </button>
+            <button id="btn-check" onclick="checkStepAnswer()" class="w-2/3 py-3 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-white font-bold text-lg rounded-xl shadow border-b-4 border-amber-700 transition-colors cursor-pointer">
+              こたえあわせ <span class="text-xs font-normal opacity-90">(Enter)</span>
+            </button>
+            <button id="btn-next" onclick="nextStage()" class="hidden w-2/3 py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-lg rounded-xl shadow border-b-4 border-emerald-800 transition-colors cursor-pointer">
+              つぎの ステージへ ➔ <span class="text-xs font-normal opacity-90">(Enter)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 結果画面 -->
+      <section id="screen-result" class="hidden flex-1 flex flex-col justify-between items-center text-center py-2">
+        <div class="my-auto space-y-4 w-full max-w-md">
+          <div class="inline-block bg-stone-200 text-stone-700 px-4 py-1 rounded-full text-xs font-bold">
+            けっか はっぴょう
+          </div>
+          
+          <h2 id="result-title" class="text-2xl font-extrabold text-emerald-900">
+            おつかれさまでした！
+          </h2>
+
+          <!-- スコアカード -->
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
+            <div class="text-sm font-bold text-stone-600">あなたの とくてん</div>
+            <div class="text-5xl font-black text-amber-600 tracking-tight">
+              <span id="final-score">0</span> <span class="text-2xl font-bold text-stone-700">てん</span>
+            </div>
+            <div id="result-comment" class="text-sm font-bold text-emerald-800 pt-2 border-t border-amber-200">
+              たいへん よく できました！
+            </div>
+          </div>
+
+          <!-- 詳細データ -->
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="bg-stone-50 border border-stone-200 p-3 rounded-xl">
+              <div class="text-xs text-stone-500">せいかい すう</div>
+              <div id="result-correct-count" class="text-lg font-bold text-stone-800">0 / 9 問</div>
+            </div>
+            <div class="bg-stone-50 border border-stone-200 p-3 rounded-xl">
+              <div class="text-xs text-stone-500">かかった じかん</div>
+              <div id="result-time" class="text-lg font-bold text-stone-800">0 秒</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ボタンエリア -->
+        <div class="w-full max-w-md space-y-2.5 pt-2">
+          <button onclick="goToStart()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-lg rounded-xl shadow border-b-4 border-emerald-800 transition-colors cursor-pointer">
+            もういちど やる <span class="text-xs font-normal opacity-80">(Enter)</span>
+          </button>
+          <button onclick="finishApp()" class="w-full py-3 bg-stone-500 hover:bg-stone-400 active:bg-stone-600 text-white font-bold text-base rounded-xl border-b-4 border-stone-700 transition-colors cursor-pointer">
+            おわる
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JavaScript ロジック -->
+  <script>
+    const availableDanList = [2, 3, 4, 5, 6, 7, 8, 9];
+
+    let currentStages = [];
+    let currentStageIdx = 0;
+    let currentStepIdx = 0; // 0: ×10, 1: ×11, 2: ×12
+    let score = 0;
+    let correctAnswersCount = 0;
+    let inputStr = "";
+    let isStageFinished = false;
+
+    function playSound(type) {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+
+        if (type === 'correct') {
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc1.frequency.setValueAtTime(659.25, ctx.currentTime);
+          osc2.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+          osc1.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
+          osc1.start(ctx.currentTime); osc1.stop(ctx.currentTime + 0.12);
+          osc2.start(ctx.currentTime + 0.12); osc2.stop(ctx.currentTime + 0.35);
+        } else if (type === 'wrong') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, ctx.currentTime);
+          osc.frequency.setValueAtTime(174.61, ctx.currentTime + 0.15);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.35);
+        } else if (type === 'clear') {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.value = freq;
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.1);
+            osc.stop(ctx.currentTime + idx * 0.1 + 0.18);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function showScreen(screenId) {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('screen-result').classList.add('hidden');
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      LearningApp.getStats().then(stats => {
+        if (stats) {
+          document.getElementById('stat-max-score').textContent = (stats.maxScore ?? 0) + ' 点';
+          document.getElementById('stat-total-clear').textContent = (stats.totalClearCount ?? 0) + ' 回';
+          document.getElementById('stat-today-clear').textContent = (stats.todayClearCount ?? 0) + ' 回';
+        }
+      }).catch(() => {});
+      showScreen('screen-start');
+    });
+
+    // キーボード操作リスナー
+    document.addEventListener('keydown', (e) => {
+      const startScreen = document.getElementById('screen-start');
+      const quizScreen = document.getElementById('screen-quiz');
+      const resultScreen = document.getElementById('screen-result');
+
+      if (e.key === 'Enter') {
+        if (!startScreen.classList.contains('hidden')) {
+          startGame();
+        } else if (!quizScreen.classList.contains('hidden')) {
+          const btnCheck = document.getElementById('btn-check');
+          const btnNext = document.getElementById('btn-next');
+          if (!btnCheck.classList.contains('hidden')) {
+            checkStepAnswer();
+          } else if (!btnNext.classList.contains('hidden')) {
+            nextStage();
+          }
+        } else if (!resultScreen.classList.contains('hidden')) {
+          goToStart();
+        }
+      } else if (!quizScreen.classList.contains('hidden') && !isStageFinished) {
+        if (e.key >= '0' && e.key <= '9') {
+          pressNum(parseInt(e.key, 10));
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          pressDelete();
+        }
+      }
+    });
+
+    function startGame() {
+      LearningApp.startTimer();
+      score = 0;
+      correctAnswersCount = 0;
+      currentStageIdx = 0;
+
+      // ランダムに3つの段を抽出
+      const selectedDans = shuffle(availableDanList).slice(0, 3);
+      currentStages = selectedDans.map(dan => ({
+        dan,
+        answers: [dan * 10, dan * 11, dan * 12],
+        userAnswers: ["", "", ""],
+        results: [null, null, null]
+      }));
+
+      showScreen('screen-quiz');
+      renderStage();
+    }
+
+    function renderStage() {
+      const st = currentStages[currentStageIdx];
+      currentStepIdx = 0;
+      inputStr = "";
+      isStageFinished = false;
+
+      document.getElementById('quiz-progress-text').textContent = `ステージ ${currentStageIdx + 1} / ぜん 3 ステージ`;
+      document.getElementById('quiz-score-text').textContent = `げんざい: ${score} てん`;
+      document.getElementById('quiz-progress-bar').style.width = `${((currentStageIdx + 1) / 3) * 100}%`;
+
+      document.getElementById('stage-title').textContent = `【 ${st.dan} の だん 】`;
+      document.getElementById('stage-hint-kuku').textContent = `(${st.dan} × 9 ＝ ${st.dan * 9})`;
+      document.getElementById('stage-guide').textContent = `かける かずが 1ふえると、こたえは ${st.dan} ふえるよ！`;
+
+      document.getElementById('btn-check').classList.remove('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+
+      // 行の初期化
+      [0, 1, 2].forEach(step => {
+        const mult = step + 10;
+        document.getElementById(`expr-text-${step}`).textContent = `${st.dan} × ${mult} ＝`;
+        document.getElementById(`input-val-${step}`).textContent = "";
+        document.getElementById(`status-icon-${step}`).textContent = "";
+        
+        const row = document.getElementById(`step-row-${step}`);
+        const box = document.getElementById(`input-box-${step}`);
+
+        if (step === 0) {
+          row.className = "flex items-center justify-between px-4 py-1.5 rounded-lg bg-emerald-50 border-2 border-emerald-400 opacity-100";
+          box.className = "w-20 h-10 bg-white border-2 border-emerald-600 rounded-lg flex items-center justify-center text-2xl font-extrabold text-emerald-800 shadow-inner";
+        } else {
+          row.className = "flex items-center justify-between px-4 py-1.5 rounded-lg bg-stone-100 border border-stone-200 opacity-60";
+          box.className = "w-20 h-10 bg-white border-2 border-stone-300 rounded-lg flex items-center justify-center text-2xl font-extrabold text-stone-800 shadow-inner";
+        }
+      });
+
+      updateStepCursor();
+    }
+
+    function updateStepCursor() {
+      [0, 1, 2].forEach(step => {
+        const cursor = document.getElementById(`cursor-${step}`);
+        if (step === currentStepIdx && !isStageFinished) {
+          cursor.classList.remove('hidden');
+        } else {
+          cursor.classList.add('hidden');
+        }
+      });
+    }
+
+    function pressNum(num) {
+      if (isStageFinished) return;
+      if (inputStr.length < 3) {
+        inputStr += num.toString();
+        document.getElementById(`input-val-${currentStepIdx}`).textContent = inputStr;
+      }
+    }
+
+    function pressDelete() {
+      if (isStageFinished) return;
+      if (inputStr.length > 0) {
+        inputStr = inputStr.slice(0, -1);
+        document.getElementById(`input-val-${currentStepIdx}`).textContent = inputStr;
+      }
+    }
+
+    function checkStepAnswer() {
+      if (isStageFinished) return;
+      if (inputStr === "") return;
+
+      const st = currentStages[currentStageIdx];
+      const userAns = parseInt(inputStr, 10);
+      const targetAns = st.answers[currentStepIdx];
+      const isCorrect = (userAns === targetAns);
+
+      st.userAnswers[currentStepIdx] = userAns;
+      st.results[currentStepIdx] = isCorrect;
+
+      const row = document.getElementById(`step-row-${currentStepIdx}`);
+      const box = document.getElementById(`input-box-${currentStepIdx}`);
+      const icon = document.getElementById(`status-icon-${currentStepIdx}`);
+
+      if (isCorrect) {
+        playSound('correct');
+        // 1問につき約11点（全9問で100点）
+        score += 11;
+        if (score > 100) score = 100;
+        correctAnswersCount++;
+        row.className = "flex items-center justify-between px-4 py-1.5 rounded-lg bg-emerald-100 border-2 border-emerald-500 opacity-100";
+        box.className = "w-20 h-10 bg-white border-2 border-emerald-600 rounded-lg flex items-center justify-center text-2xl font-extrabold text-emerald-800 shadow-inner";
+        icon.textContent = "⭕";
+        icon.className = "w-6 text-lg font-bold text-center text-emerald-700";
+      } else {
+        playSound('wrong');
+        row.className = "flex items-center justify-between px-4 py-1.5 rounded-lg bg-rose-100 border-2 border-rose-400 opacity-100";
+        box.className = "w-20 h-10 bg-white border-2 border-rose-500 rounded-lg flex items-center justify-center text-2xl font-extrabold text-rose-800 shadow-inner";
+        icon.textContent = `❌ ${targetAns}`;
+        icon.className = "w-auto text-sm font-bold text-center text-rose-700 ml-1";
+      }
+
+      // 次のステップまたはステージ終了処理
+      if (currentStepIdx < 2) {
+        currentStepIdx++;
+        inputStr = "";
+        
+        // 次の行をアクティブに
+        const nextRow = document.getElementById(`step-row-${currentStepIdx}`);
+        const nextBox = document.getElementById(`input-box-${currentStepIdx}`);
+        nextRow.className = "flex items-center justify-between px-4 py-1.5 rounded-lg bg-emerald-50 border-2 border-emerald-400 opacity-100";
+        nextBox.className = "w-20 h-10 bg-white border-2 border-emerald-600 rounded-lg flex items-center justify-center text-2xl font-extrabold text-emerald-800 shadow-inner";
+        updateStepCursor();
+      } else {
+        // ステージ全3問終了
+        isStageFinished = true;
+        updateStepCursor();
+
+        // 100点調整（全9問正解でジャスト100点に）
+        if (correctAnswersCount === 9) score = 100;
+
+        document.getElementById('quiz-score-text').textContent = `げんざい: ${score} てん`;
+        document.getElementById('btn-check').classList.add('hidden');
+        document.getElementById('btn-next').classList.remove('hidden');
+      }
+    }
+
+    function nextStage() {
+      currentStageIdx++;
+      if (currentStageIdx < 3) {
+        renderStage();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      const elapsedSec = LearningApp.getElapsedSeconds();
+
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('result-correct-count').textContent = `${correctAnswersCount} / 9 問`;
+      document.getElementById('result-time').textContent = `${elapsedSec} 秒`;
+
+      const resTitle = document.getElementById('result-title');
+      const resComment = document.getElementById('result-comment');
+
+      if (score === 100) {
+        playSound('clear');
+        resTitle.textContent = "🎉 パーフェクト！";
+        resComment.textContent = "すばらしい！ 九九の さきまで ばっちりおぼえたね！";
+      } else if (score >= 60) {
+        playSound('clear');
+        resTitle.textContent = "よく がんばったね！";
+        resComment.textContent = "あともう少しで パーフェクト！ もういちど チャレンジしてみよう！";
+      } else {
+        resTitle.textContent = "つぎは かんぺきを めざそう！";
+        resComment.textContent = "九九の きまり（ふえかた）を たしかめて、もう一度 やってみよう！";
+      }
+
+      LearningApp.reportClear(score, {
+        isPerfect: score === 100,
+        missCount: 9 - correctAnswersCount
+      });
+
+      showScreen('screen-result');
+    }
+
+    function goToStart() {
+      LearningApp.getStats().then(stats => {
+        if (stats) {
+          document.getElementById('stat-max-score').textContent = (stats.maxScore ?? 0) + ' 点';
+          document.getElementById('stat-total-clear').textContent = (stats.totalClearCount ?? 0) + ' 回';
+          document.getElementById('stat-today-clear').textContent = (stats.todayClearCount ?? 0) + ' 回';
+        }
+      }).catch(() => {});
+      showScreen('screen-start');
+    }
+
+    function finishApp() {
+      LearningApp.finishPlay();
+    }
+  </script>
+</body>
+</html>

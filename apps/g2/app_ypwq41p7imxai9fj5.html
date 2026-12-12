@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>いくつ分と かけ算の しき</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "いくつ分と かけ算の しき",
+      description: "同じ 数の いくつ分かを しらべて、1つ分の 数 × いくつ分 の かけ算の しきに あらわそう。",
+      grade: "小2",
+      subject: "算数",
+      unit: "かけ算(1)",
+      subUnit: "いくつ分と かけ算",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林下p4-9"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #E0F2FE;
+      --bg-shell: #FFFFFF;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --primary: #0284C7;
+      --primary-dark: #0369A1;
+      --primary-soft: #E0F2FE;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: var(--bg-shell);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(12, 74, 110, 0.14);
+      border: 2px solid #BAE6FD;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(90deg, #0369A1 0%, #0284C7 62%, #0D9488 100%);
+      color: #FFFFFF;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    #title-text {
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #F8FAFC;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.32); }
+
+    .q-num-badge {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    #progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .dot.active { background: #FDE047; border-color: #FFFFFF; transform: scale(1.22); }
+    .dot.done { background: #22C55E; border-color: #FFFFFF; }
+    .dot.dev-jump { cursor: pointer; }
+
+    #btn-reset {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.3); }
+
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 224px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #work-area {
+      padding: 8px 12px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #F8FAFC;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .story-card {
+      background: #FFFFFF;
+      border: 2px solid #BAE6FD;
+      border-left: 6px solid var(--primary);
+      border-radius: 13px;
+      padding: 9px 14px;
+      box-shadow: 0 2px 6px rgba(12, 74, 110, 0.05);
+      flex-shrink: 0;
+    }
+
+    .story-text {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.52;
+      color: var(--ink);
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .story-text strong {
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .nw { white-space: nowrap; }
+
+    .q-inline-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    #visual-box {
+      background: #FFFFFF;
+      border: 2px solid #CFE8FA;
+      border-radius: 13px;
+      padding: 6px 10px;
+      height: 146px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #visual-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .group-cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .g-panel {
+      border: 2px solid #CBD5E1;
+      border-radius: 11px;
+      background: #F8FAFC;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .g-panel.selected {
+      border-color: var(--primary);
+      background: #F0F9FF;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+    }
+    .g-panel.correct {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      cursor: default;
+    }
+
+    .g-panel-head {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      line-height: 1.1;
+    }
+
+    #steps-container {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 7px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .step-card {
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 13px;
+      padding: 7px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      min-height: 0;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .step-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.12);
+    }
+
+    .step-card.locked {
+      border-color: var(--ok);
+      background: #F0FDF4;
+    }
+
+    .step-card.step-hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .step-num {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step-card.locked .step-num { background: var(--ok); }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .eq-row.has-caps {
+      align-items: flex-start;
+    }
+
+    .eq-item {
+      display: inline-flex;
+      align-items: center;
+      height: 40px;
+      line-height: 1;
+    }
+
+    .slot-labeled {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .slot-cap {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    #app-shell .num-slot {
+      width: 68px;
+      height: 40px !important;
+      border: 2.5px solid #94A3B8;
+      border-radius: 10px;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 22px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .num-slot.focused {
+      border-color: var(--primary);
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+
+    .num-slot.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #15803D;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .num-slot.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #B91C1C;
+      animation: shake 0.28s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .choice-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    #app-shell .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 96px;
+      height: 40px !important;
+      padding: 0 20px !important;
+      border-radius: 11px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .choice-pill:hover:not(.selected):not(:disabled) {
+      border-color: var(--primary);
+      background: #F0F9FF;
+    }
+
+    .choice-pill.selected {
+      border-color: var(--primary-dark);
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    }
+
+    .choice-pill.correct {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #15803D;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .choice-pill.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #B91C1C;
+      animation: shake 0.28s ease;
+    }
+
+    .choice-check { display: none; font-size: 14px; font-weight: 900; }
+    .choice-pill.selected .choice-check,
+    .choice-pill.correct .choice-check { display: inline; }
+
+    #feedback-bar {
+      min-height: 34px;
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #E2E8F0;
+      color: #334155;
+      flex-shrink: 0;
+    }
+
+    #feedback-bar.ok { background: var(--ok-soft); color: #15803D; border: 1.5px solid #86EFAC; }
+    #feedback-bar.ng { background: var(--ng-soft); color: #B91C1C; border: 1.5px solid #FCA5A5; }
+    #feedback-bar.info { background: #E0F2FE; color: #075985; border: 1.5px solid #7DD3FC; }
+
+    #right-col {
+      background: #0C4A6E;
+      color: #FFFFFF;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .keypad-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #BAE6FD;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    #keypad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    #app-shell .key-btn {
+      height: 50px !important;
+      border: none;
+      border-radius: 12px;
+      background: #075985;
+      color: #F0F9FF;
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #082F49;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .key-btn:hover { background: #0369A1; }
+    .key-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #082F49; }
+    #app-shell .key-btn.bs, #app-shell .key-btn.clear { background: #0284C7; font-size: 13.5px; padding: 0 2px; white-space: nowrap; line-height: 1; }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #btn-check, #btn-next {
+      height: 58px;
+      border: none;
+      border-radius: 13px;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      line-height: 1.15;
+    }
+
+    #btn-check {
+      background: linear-gradient(180deg, #14B8A6 0%, #0D9488 100%);
+      box-shadow: 0 4px 0 #115E59;
+    }
+    #btn-check:hover { filter: brightness(1.06); }
+    #btn-check:active { transform: translateY(2px); box-shadow: 0 2px 0 #115E59; }
+
+    #btn-next {
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      box-shadow: 0 4px 0 #92400E;
+      display: none;
+    }
+    #btn-next:hover { filter: brightness(1.06); }
+
+    .btn-main-txt { font-size: 18px; }
+    .btn-sub-txt { font-size: 11px; opacity: 0.9; font-weight: 800; }
+
+    .hint-mini {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #E0F2FE;
+      line-height: 1.38;
+      text-align: center;
+    }
+
+    #overlay-screen {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(224, 242, 254, 0.96);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+
+    #overlay-screen.hidden { display: none; }
+
+    .overlay-card {
+      width: 680px;
+      max-width: 96%;
+      background: #FFFFFF;
+      border: 3px solid var(--primary);
+      border-radius: 22px;
+      padding: 20px 26px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(12, 74, 110, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .overlay-pill {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .overlay-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .overlay-desc {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .formula-card {
+      background: #F0F9FF;
+      border: 2px solid #7DD3FC;
+      border-radius: 14px;
+      padding: 9px 20px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #0369A1;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: #F1F5F9;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .btn-primary-lg {
+      margin-top: 2px;
+      padding: 11px 34px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #075985;
+    }
+    .btn-primary-lg:hover { filter: brightness(1.06); }
+
+    .btn-row { display: flex; gap: 12px; justify-content: center; }
+
+    .btn-secondary-lg {
+      margin-top: 2px;
+      padding: 11px 24px;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-lg:hover { background: #F0F9FF; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">いくつ分と かけ算の しき</span>
+        <span class="badge-page">下 p.4〜9</span>
+      </div>
+      <div class="top-right">
+        <div class="dev-bar" id="dev-bar">
+          <button class="dev-btn" id="dev-q-btn" type="button">📂 1/5 ▶</button>
+          <button class="dev-btn" id="dev-v-btn" type="button">🎲 1/4 ▶</button>
+        </div>
+        <span class="q-num-badge" id="q-pill">もんだい 1 / 5</span>
+        <div id="progress-dots"></div>
+        <button id="btn-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <main id="work-area">
+        <section class="story-card">
+          <div class="story-text" id="q-story"></div>
+        </section>
+
+        <section id="visual-box"></section>
+
+        <section id="steps-container"></section>
+
+        <div id="feedback-bar" class="info">
+          <span id="feedback-text">同じ 数ずつか しらべて、かけ算の しきに かこう！</span>
+          <span id="step-indicator"></span>
+        </div>
+      </main>
+
+      <aside id="right-col">
+        <div>
+          <div class="keypad-title">数字ボタン</div>
+          <div id="keypad-grid">
+            <button class="key-btn" data-key="7" type="button">7</button>
+            <button class="key-btn" data-key="8" type="button">8</button>
+            <button class="key-btn" data-key="9" type="button">9</button>
+            <button class="key-btn" data-key="4" type="button">4</button>
+            <button class="key-btn" data-key="5" type="button">5</button>
+            <button class="key-btn" data-key="6" type="button">6</button>
+            <button class="key-btn" data-key="1" type="button">1</button>
+            <button class="key-btn" data-key="2" type="button">2</button>
+            <button class="key-btn" data-key="3" type="button">3</button>
+            <button class="key-btn clear" data-action="clear" type="button">けす</button>
+            <button class="key-btn" data-key="0" type="button">0</button>
+            <button class="key-btn bs" data-action="bs" type="button">1字けす</button>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-check" type="button">
+            <span class="btn-main-txt" id="btn-check-main">💮 まるつけ</span>
+            <span class="btn-sub-txt">[Enter]</span>
+          </button>
+          <button id="btn-next" type="button">
+            <span class="btn-main-txt" id="btn-next-main">つぎの もんだいへ</span>
+            <span class="btn-sub-txt">[Enter]</span>
+          </button>
+          <div class="hint-mini">
+            キーボードの 数字・やじるし・Enter でも 入れられるよ
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="overlay-screen"></div>
+  </div>
+
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+    function drawDimArc(x1, y1, x2, y2, offset, label, color = '#0369A1') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const mx = (x1 + x2) / 2 + nx * offset * 2;
+      const my = (y1 + y2) / 2 + ny * offset * 2;
+      const tGap = Math.min(0.24, 28 / Math.max(52, len));
+      const evalQuad = (t) => {
+        const mt = 1 - t;
+        return {
+          x: mt * mt * x1 + 2 * mt * t * mx + t * t * x2,
+          y: mt * mt * y1 + 2 * mt * t * my + t * t * y2
+        };
+      };
+      const t1 = 0.5 - tGap;
+      const t2 = 0.5 + tGap;
+      const p1 = evalQuad(t1);
+      const p2 = evalQuad(t2);
+      const mid = evalQuad(0.5);
+      const c1x = (1 - t1) * x1 + t1 * mx, c1y = (1 - t1) * y1 + t1 * my;
+      const c2x = (1 - t2) * mx + t2 * x2, c2y = (1 - t2) * my + t2 * y2;
+      return `
+        <path d="M ${x1.toFixed(1)},${y1.toFixed(1)} Q ${c1x.toFixed(1)},${c1y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <path d="M ${p2.x.toFixed(1)},${p2.y.toFixed(1)} Q ${c2x.toFixed(1)},${c2y.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="${mid.x.toFixed(1)}" y="${(mid.y + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="${color}" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">${label}</text>
+      `;
+    }
+
+    // 教科書 p.6・p.12 スタイルの算数ブロック（白い角丸四角＋オレンジ丸）
+    function drawMathBlock(cx, cy, size = 22) {
+      const x = cx - size / 2;
+      const y = cy - size / 2;
+      const r = size * 0.33;
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#F97316"/>
+      `;
+    }
+
+    const Q_VARIANTS = {
+      q1: [
+        { cards: [{ k: '0', label: 'ア', counts: [4, 5, 3] }, { k: '1', label: 'イ', counts: [5, 5, 5] }, { k: '2', label: 'ウ', counts: [6, 4, 5] }], correctIdx: 1, per: 5, grp: 3 },
+        { cards: [{ k: '0', label: 'ア', counts: [3, 3, 3, 3] }, { k: '1', label: 'イ', counts: [3, 4, 3, 2] }, { k: '2', label: 'ウ', counts: [4, 4, 2, 2] }], correctIdx: 0, per: 3, grp: 4 },
+        { cards: [{ k: '0', label: 'ア', counts: [4, 3, 5] }, { k: '1', label: 'イ', counts: [5, 5, 2] }, { k: '2', label: 'ウ', counts: [4, 4, 4] }], correctIdx: 2, per: 4, grp: 3 },
+        { cards: [{ k: '0', label: 'ア', counts: [2, 3, 2, 3, 2] }, { k: '1', label: 'イ', counts: [2, 2, 2, 2, 2] }, { k: '2', label: 'ウ', counts: [3, 3, 2, 2, 2] }], correctIdx: 1, per: 2, grp: 5 }
+      ],
+      q2: [
+        { ride: 'ボート', per: 4, grp: 3 },
+        { ride: 'コーヒーカップ', per: 3, grp: 5 },
+        { ride: 'ジェットコースター', per: 5, grp: 3 },
+        { ride: 'ゴーカート', per: 2, grp: 5 }
+      ],
+      q3: [
+        { storyHtml: '<strong>1まい</strong>の おさらに りんごが <strong>3こずつ</strong> のって います。<strong>4まい</strong>では <span class="nw">何こ</span> ですか。', per: 3, grp: 4, ansUnit: 'こ', kind: 'apple' },
+        { storyHtml: '<strong>1たば 6本</strong>の えんぴつが <strong>3たば</strong> あります。ぜんぶで <span class="nw">何本</span> ですか。', per: 6, grp: 3, ansUnit: '本', kind: 'pencil' },
+        { storyHtml: '<strong>1ふくろ</strong>に みかんが <strong>5こずつ</strong> 入って います。<strong>4ふくろ</strong>では <span class="nw">何こ</span> ですか。', per: 5, grp: 4, ansUnit: 'こ', kind: 'orange' },
+        { storyHtml: '<strong>1はこ</strong>に クッキーが <strong>4まいずつ</strong> 入って います。<strong>4はこ</strong>では <span class="nw">何まい</span> ですか。', per: 4, grp: 4, ansUnit: 'まい', kind: 'cookie' }
+      ],
+      q4: [
+        { storyHtml: '高さが <strong>5cm</strong>の はこを <strong>4はこ</strong> つみます。高さは ぜんぶで <span class="nw">何cm</span>に なりますか。', per: 5, grp: 4, label: '5cm', mode: 'stack' },
+        { storyHtml: '長さが <strong>6cm</strong>の つみ木を <strong>3こ</strong> つなぎます。ぜんぶで <span class="nw">何cm</span>に なりますか。', per: 6, grp: 3, label: '6cm', mode: 'row' },
+        { storyHtml: 'あつさが <strong>7cm</strong>の 本を <strong>2さつ</strong> つみます。高さは ぜんぶで <span class="nw">何cm</span>に なりますか。', per: 7, grp: 2, label: '7cm', mode: 'stack' },
+        { storyHtml: '長さが <strong>4cm</strong>の テープを <strong>5本</strong> つなぎます。ぜんぶで <span class="nw">何cm</span>に なりますか。', per: 4, grp: 5, label: '4cm', mode: 'row' }
+      ],
+      q5: [
+        { per: 4, grp: 5 },
+        { per: 7, grp: 3 },
+        { per: 2, grp: 6 },
+        { per: 8, grp: 2 }
+      ]
+    };
+
+    const state = {
+      qIdx: 0,
+      step: 1,
+      variantIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakes: 0,
+      startTime: 0,
+      bestStats: null,
+      activeSlotId: null,
+      slotValues: {},
+      lockedSlots: {},
+      overwriteSlots: {},
+      selectedChoice: {},
+      lockedChoice: {}
+    };
+
+    function pickRandomVariants() {
+      state.variantIdx = [
+        Math.floor(Math.random() * Q_VARIANTS.q1.length),
+        Math.floor(Math.random() * Q_VARIANTS.q2.length),
+        Math.floor(Math.random() * Q_VARIANTS.q3.length),
+        Math.floor(Math.random() * Q_VARIANTS.q4.length),
+        Math.floor(Math.random() * Q_VARIANTS.q5.length)
+      ];
+    }
+
+    function currentData() {
+      const idx = state.qIdx;
+      return Q_VARIANTS['q' + (idx + 1)][state.variantIdx[idx]];
+    }
+
+    function clearStepInputs() {
+      state.activeSlotId = null;
+      state.slotValues = {};
+      state.lockedSlots = {};
+      state.overwriteSlots = {};
+      state.selectedChoice = {};
+      state.lockedChoice = {};
+    }
+
+    function getStepExpected() {
+      const d = currentData();
+      const q = state.qIdx;
+      const st = state.step;
+      if (q === 0) {
+        if (st === 1) return { slots: {}, choice: { key: 'q1group', expected: String(d.correctIdx) } };
+        return { slots: { sPer: d.per, sGrp: d.grp }, choice: null };
+      }
+      if (st === 1) return { slots: { sPer: d.per, sGrp: d.grp }, choice: null };
+      return { slots: { ans: d.per * d.grp }, choice: null };
+    }
+
+    function getDiceGroupDots(cnt, availW, availH) {
+      let pts = [], r = 6;
+      if (cnt <= 1) {
+        r = Math.min(7.5, availW * 0.24);
+        pts = [[0, 0]];
+      } else if (cnt === 2) {
+        const dx = Math.min(10, availW * 0.26), dy = Math.min(10, availH * 0.20);
+        r = Math.min(6.6, availW * 0.21);
+        pts = [[-dx, -dy], [dx, dy]];
+      } else if (cnt === 3) {
+        const dx = Math.min(12, availW * 0.28), dy = Math.min(13, availH * 0.22);
+        r = Math.min(6.0, Math.hypot(dx, dy) * 0.34);
+        pts = [[-dx, -dy], [0, 0], [dx, dy]];
+      } else if (cnt === 4) {
+        const dx = Math.min(13, availW * 0.28), dy = Math.min(13, availH * 0.22);
+        r = Math.min(6.4, Math.min(dx, dy) * 0.48);
+        pts = [[-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy]];
+      } else if (cnt === 5) {
+        const dx = Math.min(15, availW * 0.31), dy = Math.min(15, availH * 0.25);
+        r = Math.min(6.2, Math.hypot(dx, dy) * 0.30);
+        pts = [[-dx, -dy], [dx, -dy], [0, 0], [-dx, dy], [dx, dy]];
+      } else if (cnt === 6) {
+        const dx = Math.min(13, availW * 0.29), dy = Math.min(18, availH * 0.29);
+        r = Math.min(5.9, Math.min(dx * 0.46, dy * 0.33));
+        pts = [[-dx, -dy], [dx, -dy], [-dx, 0], [dx, 0], [-dx, dy], [dx, dy]];
+      } else if (cnt === 7) {
+        const dx = Math.min(18, availW * 0.34), dy = Math.min(18, availH * 0.29);
+        r = Math.min(5.5, Math.min(dx, dy) * 0.31);
+        pts = [[-dx, -dy], [dx, -dy], [-dx, 0], [0, 0], [dx, 0], [-dx, dy], [dx, dy]];
+      } else if (cnt === 8) {
+        const dx = Math.min(12, availW * 0.28);
+        const yIn = Math.min(10.5, availH * 0.145), yOut = Math.min(24.5, availH * 0.34);
+        r = Math.min(4.9, (yOut - yIn) * 0.35);
+        pts = [[-dx, -yOut], [dx, -yOut], [-dx, -yIn], [dx, -yIn], [-dx, yIn], [dx, yIn], [-dx, yOut], [dx, yOut]];
+      } else {
+        const dx = Math.min(17, availW * 0.33), dy = Math.min(17, availH * 0.28);
+        r = Math.min(5.3, Math.min(dx, dy) * 0.31);
+        pts = [-dy, 0, dy].flatMap(oy => [-dx, 0, dx].map(ox => [ox, oy]));
+      }
+      return { pts, r };
+    }
+
+    function renderMiniPlateSvg(counts) {
+      const n = counts.length;
+      const W = 244, H = 94;
+      const gap = 7;
+      const boxW = Math.floor((W - gap * (n + 1)) / n);
+      const boxH = 80;
+      let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+      counts.forEach((cnt, idx) => {
+        const bx = gap + idx * (boxW + gap);
+        const cx = bx + boxW / 2, cy = 6 + boxH / 2;
+        svg += `<rect x="${bx}" y="6" width="${boxW}" height="${boxH}" rx="16" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8"/>`;
+        const { pts, r } = getDiceGroupDots(cnt, boxW - 10, boxH - 12);
+        pts.forEach(([ox, oy]) => {
+          svg += `<circle cx="${(cx + ox).toFixed(1)}" cy="${(cy + oy).toFixed(1)}" r="${r.toFixed(1)}" fill="#F97316" stroke="#C2410C" stroke-width="1.2"/>`;
+        });
+      });
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function buildVisualBox() {
+      const d = currentData();
+      const q = state.qIdx;
+
+      if (q === 0) {
+        const lockedVal = state.lockedChoice.q1group;
+        const selVal = state.selectedChoice.q1group;
+        return `
+          <div class="group-cards-3">
+            ${d.cards.map(c => {
+              const isCorr = lockedVal && lockedVal === c.k;
+              const isSel = !lockedVal && selVal === c.k;
+              const cls = ['g-panel', isCorr ? 'correct' : (isSel ? 'selected' : '')].filter(Boolean).join(' ');
+              return `
+                <div class="${cls}" data-choice-group="q1group" data-choice-val="${c.k}">
+                  <div class="g-panel-head">${c.label}</div>
+                  ${renderMiniPlateSvg(c.counts)}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      if (q === 1) {
+        // 教科書 p.6 と同じシンプルな「楕円トレイ＋算数ブロック」図（答えの式ネタバレなし）
+        const W = 790, H = 132;
+        const n = d.grp;
+        const bSize = 24;
+        const bGap = 2;
+        const innerW = d.per * bSize + (d.per - 1) * bGap;
+        const trayW = Math.max(88, innerW + 28);
+        const gap = n >= 5 ? 16 : 26;
+        const totalW = n * trayW + (n - 1) * gap;
+        const startX = (W - totalW) / 2;
+        let svg = '';
+        for (let i = 0; i < n; i++) {
+          const tx = startX + i * (trayW + gap);
+          svg += `<rect x="${tx.toFixed(1)}" y="34" width="${trayW}" height="56" rx="28" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>`;
+          const bx0 = tx + (trayW - innerW) / 2 + bSize / 2;
+          for (let p = 0; p < d.per; p++) {
+            svg += drawMathBlock(bx0 + p * (bSize + bGap), 62, bSize);
+          }
+        }
+        return `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+      }
+
+      if (q === 2) {
+        const W = 790, H = 132;
+        const n = d.grp;
+        const boxW = Math.min(148, Math.floor(720 / n) - 16);
+        const totalW = n * boxW + (n - 1) * 16;
+        const startX = (W - totalW) / 2;
+        const itemColors = { apple: '#EF4444', pencil: '#EAB308', orange: '#F97316', cookie: '#D97706' };
+        const fillCol = itemColors[d.kind] || '#0284C7';
+        let gSvg = '';
+        for (let i = 0; i < n; i++) {
+          const x = startX + i * (boxW + 16);
+          gSvg += `<rect x="${x.toFixed(1)}" y="22" width="${boxW}" height="88" rx="18" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/>`;
+          if (d.kind === 'pencil') {
+            const pGap = Math.min(20, (boxW - 24) / Math.max(1, d.per));
+            const px0 = x + boxW / 2 - ((d.per - 1) * pGap) / 2;
+            for (let p = 0; p < d.per; p++) {
+              const cx = px0 + p * pGap;
+              const cy = 68;
+              gSvg += `<rect x="${(cx - 4).toFixed(1)}" y="${(cy - 14).toFixed(1)}" width="8" height="28" rx="2" fill="#FDE047" stroke="#A16207" stroke-width="1.5"/>`;
+              gSvg += `<polygon points="${(cx - 4).toFixed(1)},${(cy - 14).toFixed(1)} ${cx.toFixed(1)},${(cy - 22).toFixed(1)} ${(cx + 4).toFixed(1)},${(cy - 14).toFixed(1)}" fill="#FDBA74"/>`;
+            }
+          } else {
+            const { pts, r } = getDiceGroupDots(d.per, Math.min(92, boxW - 18), 72);
+            const rItem = Math.min(9.2, r * 1.32);
+            pts.forEach(([ox, oy]) => {
+              gSvg += `<circle cx="${(x + boxW / 2 + ox * 1.25).toFixed(1)}" cy="${(66 + oy * 1.15).toFixed(1)}" r="${rItem.toFixed(1)}" fill="${fillCol}" stroke="#7C2D12" stroke-width="1.5"/>`;
+            });
+          }
+        }
+        return `<svg viewBox="0 0 ${W} ${H}">${gSvg}</svg>`;
+      }
+
+      if (q === 3) {
+        const W = 790, H = 132;
+        const totalLbl = state.completed[3] ? `${d.per * d.grp}cm` : '？cm';
+        if (d.mode === 'stack') {
+          // 教科書 p.8 スタイルの縦積み図
+          const boxW = 136;
+          const totalH = 112;
+          const boxH = totalH / d.grp;
+          const bx = W / 2 - boxW / 2 - 28;
+          const topY = (H - totalH) / 2;
+          let s = '';
+          for (let i = 0; i < d.grp; i++) {
+            const by = topY + i * boxH;
+            const tint = i % 2 === 0 ? '#E0F2FE' : '#CCFBF1';
+            s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${boxW}" height="${boxH.toFixed(1)}" fill="${tint}" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="miter"/>`;
+            s += `<text x="${(bx + boxW / 2).toFixed(1)}" y="${(by + boxH / 2 + 5).toFixed(1)}" text-anchor="middle" font-size="14.5" font-weight="900" fill="#0C4A6E">${d.label}</text>`;
+          }
+          // 右側に全体の高さの弧
+          const rx = bx + boxW + 4;
+          const midY = topY + totalH / 2;
+          s += `
+            <path d="M ${rx},${topY.toFixed(1)} Q ${rx + 28},${(topY + totalH * 0.25).toFixed(1)} ${rx + 28},${(midY - 14).toFixed(1)}" fill="none" stroke="#0369A1" stroke-width="1.8" stroke-dasharray="4,3"/>
+            <path d="M ${rx + 28},${(midY + 14).toFixed(1)} Q ${rx + 28},${(topY + totalH * 0.75).toFixed(1)} ${rx},${(topY + totalH).toFixed(1)}" fill="none" stroke="#0369A1" stroke-width="1.8" stroke-dasharray="4,3"/>
+            <text x="${rx + 34}" y="${(midY + 5).toFixed(1)}" text-anchor="start" font-size="15" font-weight="900" fill="#0369A1">${totalLbl}</text>
+          `;
+          return `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+        }
+        // 横つなぎテープ図（直角 miter）
+        const barX = 95, barW = 600, barY = 56, barH = 38;
+        const segW = barW / d.grp;
+        let segs = drawDimArc(barX, barY - 2, barX + barW, barY - 2, -13, totalLbl, '#0369A1');
+        for (let i = 0; i < d.grp; i++) {
+          const sx = barX + i * segW;
+          const tint = i % 2 === 0 ? '#BAE6FD' : '#CCFBF1';
+          segs += `<rect x="${sx.toFixed(1)}" y="${barY}" width="${segW.toFixed(1)}" height="${barH}" fill="${tint}" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="miter"/>`;
+          segs += `<text x="${(sx + segW / 2).toFixed(1)}" y="${barY + 25}" text-anchor="middle" font-size="15.5" font-weight="900" fill="#0C4A6E">${d.label}</text>`;
+        }
+        return `<svg viewBox="0 0 ${W} ${H}">${segs}</svg>`;
+      }
+
+      // Q5: 同じ数のたし算のカード
+      const W = 790, H = 132;
+      const sumTerms = Array(d.grp).fill(d.per).join(' ＋ ');
+      return `
+        <svg viewBox="0 0 ${W} ${H}">
+          <rect x="60" y="26" width="670" height="80" rx="14" fill="#F0F9FF" stroke="#38BDF8" stroke-width="2.4"/>
+          <text x="${W / 2}" y="75" text-anchor="middle" font-size="28" font-weight="900" fill="#0369A1">${sumTerms}</text>
+        </svg>
+      `;
+    }
+
+    function slotHtml(id, placeholder = '？') {
+      const val = state.slotValues[id] || '';
+      const locked = !!state.lockedSlots[id];
+      const focused = state.activeSlotId === id && !locked;
+      const cls = ['num-slot', locked ? 'locked' : '', focused ? 'focused' : ''].filter(Boolean).join(' ');
+      return `<input type="text" readonly inputmode="none" class="${cls}" data-slot="${id}" value="${val}" placeholder="${placeholder}" aria-label="数の入力">`;
+    }
+
+    function choicePillHtml(groupKey, value, label) {
+      const lockedVal = state.lockedChoice[groupKey];
+      const isCorrect = lockedVal && lockedVal === value;
+      const isSelected = !lockedVal && state.selectedChoice[groupKey] === value;
+      const cls = ['choice-pill', isCorrect ? 'correct' : (isSelected ? 'selected' : '')].filter(Boolean).join(' ');
+      const disabledAttr = lockedVal ? 'disabled' : '';
+      return `<button type="button" class="${cls}" data-choice-group="${groupKey}" data-choice-val="${value}" ${disabledAttr}><span class="choice-check">✔</span>${label}</button>`;
+    }
+
+    function renderQuestion() {
+      const d = currentData();
+      const q = state.qIdx;
+      const st = state.step;
+
+      const stories = [
+        'ア・イ・ウの うち、どれも <strong>同じ 数ずつ</strong>に なって いるのは どれですか。また、それは <span class="nw">何この</span> <span class="nw">いくつ分</span> ですか。',
+        `${d.ride}に、<strong>1台に ${d.per}人ずつ</strong> のります。<strong>${d.grp}台</strong>では <span class="nw">何人</span> のれますか。`,
+        d.storyHtml || '',
+        d.storyHtml || '',
+        '下の たし算の しきを <strong>かけ算の しき</strong>に なおして、答えを もとめましょう。'
+      ];
+
+      document.getElementById('q-pill').textContent = `もんだい ${q + 1} / 5`;
+      document.getElementById('q-story').innerHTML = `<span class="q-inline-num">${q + 1}</span>${stories[q]}`;
+      document.getElementById('visual-box').innerHTML = buildVisualBox();
+      updateDevButtons();
+
+      const area = document.getElementById('steps-container');
+      const s1Locked = st > 1 || state.completed[q];
+      const s2Hidden = st === 1 && !state.completed[q];
+      const s2Locked = state.completed[q];
+
+      if (q === 0) {
+        area.innerHTML = `
+          <div class="step-card ${s1Locked ? 'locked' : 'active'}">
+            <div class="step-head">
+              <span class="step-label"><span class="step-num">①</span>どれも 同じ 数ずつに なって いる 絵を えらぼう</span>
+            </div>
+            <div class="choice-group">
+              ${d.cards.map(c => choicePillHtml('q1group', c.k, c.label)).join('')}
+            </div>
+          </div>
+          <div class="step-card ${s2Locked ? 'locked' : (s2Hidden ? 'step-hidden' : 'active')}">
+            <div class="step-head">
+              <span class="step-label"><span class="step-num">②</span>えらんだ 絵の 数は「何この いくつ分」ですか</span>
+            </div>
+            <div class="eq-row has-caps">
+              <span class="slot-labeled">${slotHtml('sPer', '？')}<span class="slot-cap">1つ分の 数</span></span>
+              <span class="eq-item">この</span>
+              <span class="slot-labeled">${slotHtml('sGrp', '？')}<span class="slot-cap">いくつ分</span></span>
+              <span class="eq-item">つ分</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const unitStr = q === 1 ? '人' : (q === 2 ? d.ansUnit : (q === 3 ? 'cm' : ''));
+        const row2Html = q === 1
+          ? `<span class="eq-item">${Array(d.grp).fill(d.per).join(' ＋ ')} ＝</span>${slotHtml('ans', '？')}<span class="eq-item">${unitStr}</span>`
+          : `<span class="eq-item">${d.per} × ${d.grp} ＝</span>${slotHtml('ans', '？')}${unitStr ? `<span class="eq-item">${unitStr}</span>` : ''}`;
+        const step2Title = q === 1 ? 'たし算で 答えを もとめよう' : 'ぜんぶの 数を もとめよう';
+        area.innerHTML = `
+          <div class="step-card ${s1Locked ? 'locked' : 'active'}">
+            <div class="step-head">
+              <span class="step-label"><span class="step-num">①</span>1つ分の 数 × いくつ分 の かけ算の しきに かこう</span>
+            </div>
+            <div class="eq-row has-caps">
+              <span class="slot-labeled">${slotHtml('sPer', '？')}<span class="slot-cap">1つ分の 数</span></span>
+              <span class="eq-item">×</span>
+              <span class="slot-labeled">${slotHtml('sGrp', '？')}<span class="slot-cap">いくつ分</span></span>
+            </div>
+          </div>
+          <div class="step-card ${s2Locked ? 'locked' : (s2Hidden ? 'step-hidden' : 'active')}">
+            <div class="step-head">
+              <span class="step-label"><span class="step-num">②</span>${step2Title}</span>
+            </div>
+            <div class="eq-row">${row2Html}</div>
+          </div>
+        `;
+      }
+
+      ensureActiveSlot();
+      bindInteractiveNodes();
+      renderProgressDots();
+      updateStepUi();
+    }
+
+    function getActiveSlotIds() {
+      return Object.keys(getStepExpected().slots);
+    }
+
+    function hasNextOpenSlot() {
+      const ids = getActiveSlotIds().filter(id => !state.lockedSlots[id]);
+      if (ids.length <= 1) return false;
+      const emptyIds = ids.filter(id => !(state.slotValues[id] || '').trim());
+      if (emptyIds.length === 0) return false;
+      const curIdx = ids.indexOf(state.activeSlotId);
+      const nextEmpty = ids.find((id, i) => i > curIdx && emptyIds.includes(id)) || emptyIds[0];
+      return !!(nextEmpty && nextEmpty !== state.activeSlotId);
+    }
+
+    function ensureActiveSlot() {
+      const ids = getActiveSlotIds();
+      if (ids.length === 0) {
+        state.activeSlotId = null;
+        return;
+      }
+      if (!state.activeSlotId || !ids.includes(state.activeSlotId) || state.lockedSlots[state.activeSlotId]) {
+        state.activeSlotId = ids.find(id => !state.lockedSlots[id]) || null;
+      }
+      document.querySelectorAll('.num-slot').forEach(el => {
+        el.classList.toggle('focused', el.dataset.slot === state.activeSlotId && !state.lockedSlots[el.dataset.slot]);
+      });
+    }
+
+    function bindInteractiveNodes() {
+      document.querySelectorAll('.num-slot').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.slot;
+          if (!getActiveSlotIds().includes(id) || state.lockedSlots[id]) return;
+          state.activeSlotId = id;
+          ensureActiveSlot();
+          updateStepUi();
+        });
+      });
+
+      document.querySelectorAll('[data-choice-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const grp = btn.dataset.choiceGroup;
+          const val = btn.dataset.choiceVal;
+          if (state.lockedChoice[grp]) return;
+          state.selectedChoice[grp] = val;
+          renderQuestion();
+        });
+      });
+    }
+
+    function updateStepUi() {
+      const isDone = state.completed[state.qIdx];
+      const checkBtn = document.getElementById('btn-check');
+      const nextBtn = document.getElementById('btn-next');
+      if (isDone) {
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'flex';
+        document.getElementById('btn-next-main').textContent = state.qIdx === 4 ? 'けっかを 見る！' : 'つぎの もんだいへ ▶';
+      } else {
+        checkBtn.style.display = 'flex';
+        nextBtn.style.display = 'none';
+        document.getElementById('btn-check-main').textContent = hasNextOpenSlot() ? 'つぎへ ▶' : '💮 まるつけ';
+      }
+      document.getElementById('step-indicator').textContent = isDone ? 'クリア！' : `ステップ ${state.step} / 2`;
+    }
+
+    function setFeedback(kind, msg) {
+      const bar = document.getElementById('feedback-bar');
+      bar.className = kind;
+      document.getElementById('feedback-text').textContent = msg;
+    }
+
+    function pressDigit(digit) {
+      if (state.completed[state.qIdx]) return;
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (!id || state.lockedSlots[id]) return;
+      let cur = state.slotValues[id] || '';
+      if (state.overwriteSlots[id]) {
+        cur = '';
+        state.overwriteSlots[id] = false;
+      }
+      if (cur.length >= 3) return;
+      state.slotValues[id] = cur === '0' ? digit : cur + digit;
+      const el = document.querySelector(`.num-slot[data-slot="${id}"]`);
+      if (el) {
+        el.value = state.slotValues[id];
+        el.classList.remove('wrong');
+      }
+      updateStepUi();
+    }
+
+    function pressBackspace() {
+      if (state.completed[state.qIdx]) return;
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (!id || state.lockedSlots[id]) return;
+      if (state.overwriteSlots[id]) {
+        state.slotValues[id] = '';
+        state.overwriteSlots[id] = false;
+      } else {
+        state.slotValues[id] = (state.slotValues[id] || '').slice(0, -1);
+      }
+      const el = document.querySelector(`.num-slot[data-slot="${id}"]`);
+      if (el) {
+        el.value = state.slotValues[id];
+        el.classList.remove('wrong');
+      }
+      updateStepUi();
+    }
+
+    function pressClearSlot() {
+      if (state.completed[state.qIdx]) return;
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (!id || state.lockedSlots[id]) return;
+      state.slotValues[id] = '';
+      state.overwriteSlots[id] = false;
+      const el = document.querySelector(`.num-slot[data-slot="${id}"]`);
+      if (el) {
+        el.value = '';
+        el.classList.remove('wrong');
+      }
+      updateStepUi();
+    }
+
+    function checkAnswer() {
+      if (state.completed[state.qIdx]) {
+        goNext();
+        return;
+      }
+      const exp = getStepExpected();
+      const slotIds = Object.keys(exp.slots);
+      let allOk = true;
+
+      if (exp.choice) {
+        const chosen = state.selectedChoice[exp.choice.key];
+        if (!chosen) {
+          state.mistakes += 1;
+          setFeedback('ng', 'ア・イ・ウの どれかを えらんでから「まるつけ」を おしてね。');
+          document.querySelectorAll(`.choice-pill[data-choice-group="${exp.choice.key}"]`).forEach(el => {
+            el.classList.add('wrong');
+            setTimeout(() => el.classList.remove('wrong'), 350);
+          });
+          return;
+        }
+        if (chosen !== exp.choice.expected) {
+          allOk = false;
+          state.mistakes += 1;
+          document.querySelectorAll(`.choice-pill[data-choice-group="${exp.choice.key}"].selected`).forEach(el => {
+            el.classList.add('wrong');
+            setTimeout(() => el.classList.remove('wrong'), 350);
+          });
+        } else {
+          state.lockedChoice[exp.choice.key] = chosen;
+        }
+      }
+
+      slotIds.forEach(id => {
+        const raw = (state.slotValues[id] || '').trim();
+        const v = raw === '' ? NaN : parseInt(raw, 10);
+        const target = exp.slots[id];
+        const el = document.querySelector(`.num-slot[data-slot="${id}"]`);
+        if (!isNaN(v) && v === target) {
+          state.lockedSlots[id] = true;
+          state.overwriteSlots[id] = false;
+          if (el) {
+            el.classList.remove('wrong', 'focused');
+            el.classList.add('locked');
+          }
+        } else {
+          allOk = false;
+          state.overwriteSlots[id] = raw !== '';
+          if (el) {
+            el.classList.remove('wrong');
+            void el.offsetWidth;
+            el.classList.add('wrong');
+          }
+        }
+      });
+
+      if (!allOk) {
+        if (!exp.choice) state.mistakes += 1;
+        const firstWrong = slotIds.find(id => !state.lockedSlots[id]);
+        if (firstWrong) state.activeSlotId = firstWrong;
+        ensureActiveSlot();
+        updateStepUi();
+        setFeedback('ng', getStepHint());
+        return;
+      }
+
+      if (state.step === 1) {
+        state.step = 2;
+        state.activeSlotId = null;
+        renderQuestion();
+        setFeedback('ok', getStepPassMsg());
+      } else {
+        state.completed[state.qIdx] = true;
+        renderQuestion();
+        setFeedback('ok', getQuestionClearMsg());
+        confetti({ particleCount: 45, spread: 60, origin: { y: 0.72 } });
+        reportScoreSafe();
+      }
+    }
+
+    function getStepHint() {
+      const q = state.qIdx;
+      const d = currentData();
+      if (q === 0) return state.step === 1 ? 'どの まとまりも 同じ 数だけに なっている 絵を さがそう！' : '1つの まとまりに 何こずつ、いくつ分 あるか かぞえよう！';
+      if (q === 1) return state.step === 1 ? `「1つ分の 数(${d.per}) × いくつ分(${d.grp})」の じゅんばんに 入れよう！` : `${d.per}を ${d.grp}回 たして みよう！`;
+      if (q === 2) return state.step === 1 ? '「1つ分の 数 × いくつ分」の じゅんばんに 気をつけよう！' : `${d.per}を ${d.grp}つ分 たすと いくつに なるかな？`;
+      if (q === 3) return state.step === 1 ? `1つの 長さ(${d.per}cm) × いくつ分(${d.grp}) だね！` : `${d.per}cmを ${d.grp}つ あわせると 何cmに なるかな？`;
+      return state.step === 1 ? `たしている 同じ 数は ${d.per}、ぜんぶで ${d.grp}回 たして いるよ！` : `${d.per}を ${d.grp}回 たすと いくつかな？`;
+    }
+
+    function getStepPassMsg() {
+      const q = state.qIdx;
+      if (q === 0) return '大せいかい！ ②で「何この いくつ分」かを 入れよう！';
+      if (q === 1) return 'かけ算の しきが できたね！ ②で たし算を つかって 答えを 出そう！';
+      return 'かけ算の しきが できたね！ ②で ぜんぶの 数を 出そう！';
+    }
+
+    function getQuestionClearMsg() {
+      const q = state.qIdx;
+      if (q === 0) return 'すごい！ 同じ 数の いくつ分かを しっかり 見つけたね！';
+      if (q === 1) return 'やったね！ 「1つ分の 数 × いくつ分」で かけ算の しきが かけたね！';
+      return '大せいかい！ かけ算を つかうと みじかい しきで あらわせるね！';
+    }
+
+    function goNext() {
+      if (state.qIdx < 4) {
+        state.qIdx += 1;
+        state.step = 1;
+        clearStepInputs();
+        renderQuestion();
+        setFeedback('info', '同じ 数ずつか しらべて、かけ算の しきに かこう！');
+      } else {
+        showClearScreen();
+      }
+    }
+
+    function reportScoreSafe() {
+      const doneCount = state.completed.filter(Boolean).length;
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startTime) / 1000));
+      try {
+        if (window.LearningApp && typeof LearningApp.reportScore === 'function') {
+          LearningApp.reportScore(doneCount * 20, elapsed);
+        }
+      } catch (_) {}
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (state.completed[i] ? ' done' : (i === state.qIdx ? ' active' : '')) + (isLocalhost ? ' dev-jump' : '');
+        if (isLocalhost) {
+          dot.title = `${i + 1}もん目へ`;
+          dot.addEventListener('click', () => jumpToQuestion(i));
+        }
+        wrap.appendChild(dot);
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.qIdx = idx;
+      state.step = 1;
+      clearStepInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      renderQuestion();
+      setFeedback('info', `${idx + 1}もん目に きりかえたよ。`);
+    }
+
+    function showStartScreen() {
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      const plays = state.bestStats && state.bestStats.playCount ? `${state.bestStats.playCount}回` : 'はじめて';
+      const best = state.bestStats && state.bestStats.bestScore != null ? `${state.bestStats.bestScore}点` : 'まだ';
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">小2 算数・かけ算(1)</span>
+          <h1 class="overlay-title">いくつ分と かけ算の しき</h1>
+          <p class="overlay-desc">
+            同じ 数ずつの まとまりを 見つけて、新しい 計算「かけ算（×）」の しきで あらわそう！
+          </p>
+          <div class="formula-card">1つ分の 数 × いくつ分 ＝ ぜんぶの 数</div>
+          <div class="stats-row">
+            <div class="stat-chip">もんだい：ぜんぶで 5もん</div>
+            <div class="stat-chip">きろく：${plays}（さいこう ${best}）</div>
+          </div>
+          <button class="btn-primary-lg" id="btn-start" type="button">はじめる！</button>
+        </div>
+      `;
+      document.getElementById('btn-start').addEventListener('click', startNewGame);
+    }
+
+    function startNewGame() {
+      pickRandomVariants();
+      state.qIdx = 0;
+      state.step = 1;
+      state.completed = [false, false, false, false, false];
+      state.mistakes = 0;
+      state.startTime = Date.now();
+      clearStepInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      try {
+        if (window.LearningApp && typeof LearningApp.startTimer === 'function') {
+          LearningApp.startTimer();
+        }
+      } catch (_) {}
+      renderQuestion();
+      setFeedback('info', '同じ 数ずつか しらべて、かけ算の しきに かこう！');
+    }
+
+    function showClearScreen() {
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startTime) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      const isPerfect = state.mistakes === 0;
+      try {
+        if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+          LearningApp.reportClear(score, { duration: elapsed, isPerfect, missCount: state.mistakes });
+        }
+      } catch (_) {}
+      confetti({ particleCount: 95, spread: 80, origin: { y: 0.6 } });
+
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">${isPerfect ? 'パーフェクト！' : 'ぜんぶ クリア！'}</span>
+          <h1 class="overlay-title">かけ算の しき マスター！</h1>
+          <p class="overlay-desc">
+            「1つ分の 数 × いくつ分」の いみが しっかり わかって、かけ算の しきに かける ように なったね！
+          </p>
+          <div class="stats-row">
+            <div class="stat-chip">スコア：${score}点</div>
+            <div class="stat-chip">タイム：${elapsed}びょう</div>
+            <div class="stat-chip">まちがい：${state.mistakes}回</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary-lg" id="btn-retry" type="button">もう 1回 あそぶ</button>
+            <button class="btn-primary-lg" id="btn-finish" type="button">🚪 おわる</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-retry').addEventListener('click', startNewGame);
+      document.getElementById('btn-finish').addEventListener('click', () => {
+        try {
+          if (window.LearningApp && typeof LearningApp.finishPlay === 'function') {
+            LearningApp.finishPlay();
+          }
+        } catch (_) {}
+      });
+    }
+
+    function updateDevButtons() {
+      if (!isLocalhost) return;
+      const key = 'q' + (state.qIdx + 1);
+      document.getElementById('dev-q-btn').textContent = `📂 ${state.qIdx + 1}/5 ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 ${state.variantIdx[state.qIdx] + 1}/${Q_VARIANTS[key].length} ▶`;
+    }
+
+    function initDevBar() {
+      if (!isLocalhost) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        jumpToQuestion((state.qIdx + 1) % 5);
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const key = 'q' + (state.qIdx + 1);
+        state.variantIdx[state.qIdx] = (state.variantIdx[state.qIdx] + 1) % Q_VARIANTS[key].length;
+        state.step = 1;
+        state.completed[state.qIdx] = false;
+        clearStepInputs();
+        document.getElementById('overlay-screen').classList.add('hidden');
+        renderQuestion();
+        setFeedback('info', 'ちがう 数字の パターンに かわったよ！');
+      });
+      updateDevButtons();
+    }
+
+    function handlePrimaryAction() {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) {
+        goNext();
+        return;
+      }
+      const ids = getActiveSlotIds().filter(id => !state.lockedSlots[id]);
+      if (ids.length > 1) {
+        const emptyIds = ids.filter(id => !(state.slotValues[id] || '').trim());
+        if (emptyIds.length > 0) {
+          const curIdx = ids.indexOf(state.activeSlotId);
+          const nextEmpty = ids.find((id, i) => i > curIdx && emptyIds.includes(id)) || emptyIds[0];
+          if (nextEmpty && nextEmpty !== state.activeSlotId) {
+            state.activeSlotId = nextEmpty;
+            ensureActiveSlot();
+            updateStepUi();
+            return;
+          }
+        }
+      }
+      checkAnswer();
+    }
+
+    function bindGlobalControls() {
+      document.querySelectorAll('.key-btn[data-key]').forEach(btn => {
+        btn.addEventListener('click', () => pressDigit(btn.dataset.key));
+      });
+      document.querySelector('.key-btn[data-action="bs"]').addEventListener('click', pressBackspace);
+      document.querySelector('.key-btn[data-action="clear"]').addEventListener('click', pressClearSlot);
+      document.getElementById('btn-check').addEventListener('click', handlePrimaryAction);
+      document.getElementById('btn-next').addEventListener('click', goNext);
+      document.getElementById('btn-reset').addEventListener('click', startNewGame);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
+        if (!document.getElementById('overlay-screen').classList.contains('hidden')) {
+          if (!e.repeat && (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter')) {
+            const startBtn = document.getElementById('btn-start');
+            if (startBtn) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              startBtn.click();
+            }
+          }
+          return;
+        }
+        const digitFromCode = e.code && (e.code.startsWith('Digit') ? e.code.slice(5) : (e.code.startsWith('Numpad') ? e.code.slice(6) : null));
+        if (digitFromCode && /^[0-9]$/.test(digitFromCode)) {
+          e.preventDefault();
+          pressDigit(digitFromCode);
+          return;
+        }
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          pressDigit(e.key);
+          return;
+        }
+        if (e.key === 'Backspace' || e.code === 'Backspace') {
+          e.preventDefault();
+          pressBackspace();
+          return;
+        }
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          handlePrimaryAction();
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const exp = getStepExpected();
+          if (exp.choice && !state.lockedChoice[exp.choice.key]) {
+            const btns = Array.from(document.querySelectorAll(`.choice-pill[data-choice-group="${exp.choice.key}"]`));
+            if (btns.length > 0) {
+              e.preventDefault();
+              const cur = btns.findIndex(b => b.dataset.choiceVal === state.selectedChoice[exp.choice.key]);
+              const dir = e.key === 'ArrowRight' ? 1 : -1;
+              const next = cur < 0 ? 0 : (cur + dir + btns.length) % btns.length;
+              state.selectedChoice[exp.choice.key] = btns[next].dataset.choiceVal;
+              renderQuestion();
+            }
+            return;
+          }
+          const ids = getActiveSlotIds().filter(id => !state.lockedSlots[id]);
+          if (ids.length > 1) {
+            e.preventDefault();
+            const cur = ids.indexOf(state.activeSlotId);
+            const dir = e.key === 'ArrowRight' ? 1 : -1;
+            state.activeSlotId = ids[(Math.max(0, cur) + dir + ids.length) % ids.length];
+            ensureActiveSlot();
+            updateStepUi();
+          }
+        }
+      });
+    }
+
+    (function init() {
+      pickRandomVariants();
+      initDevBar();
+      bindGlobalControls();
+      renderProgressDots();
+      const loadStats = window.LearningApp && typeof LearningApp.getStats === 'function'
+        ? Promise.resolve(LearningApp.getStats())
+        : Promise.resolve(null);
+      loadStats.then(stats => {
+        state.bestStats = stats;
+        showStartScreen();
+      }).catch(() => {
+        showStartScreen();
+      });
+    })();
+  </script>
+</body>
+</html>

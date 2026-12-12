@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>計算のくふう・3つの数のたし算</title>
+  <script src="../../sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #F0F9FF;
+      --c-card: #FFFFFF;
+      --c-primary: #0284C7;
+      --c-primary-dark: #0369A1;
+      --c-primary-light: #E0F2FE;
+      --c-accent: #F59E0B;
+      --c-accent-dark: #B45309;
+      --c-accent-light: #FEF3C7;
+      --c-ok: #16A34A;
+      --c-ok-bg: #DCFCE7;
+      --c-ng: #DC2626;
+      --c-ng-bg: #FEE2E2;
+      --c-text: #1E293B;
+      --c-muted: #64748B;
+      --c-border: #BAE6FD;
+      --font: "M PLUS Rounded 1c", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font);
+      background-color: var(--c-bg);
+      background-image: radial-gradient(#BAE6FD 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      color: var(--c-text);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 980px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 6px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* スタート・クリア画面 */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(240, 249, 255, 0.96);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay-screen.hidden { display: none; }
+
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-border);
+      border-radius: 24px;
+      padding: 24px 28px;
+      max-width: 620px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(2, 132, 199, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .overlay-badge {
+      background: var(--c-primary);
+      color: #FFF;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+    .overlay-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--c-primary-dark);
+      line-height: 1.35;
+    }
+    .overlay-desc {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--c-text);
+      background: #F8FAFC;
+      border: 2px solid var(--c-border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      text-align: left;
+      line-height: 1.65;
+      width: 100%;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .stat-box {
+      background: #F0F9FF;
+      border: 2px solid var(--c-border);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--c-muted);
+      display: block;
+    }
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--c-primary-dark);
+    }
+    .btn-big {
+      width: 100%;
+      max-width: 340px;
+      padding: 13px 24px;
+      font-family: var(--font);
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #FFF;
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 5px 0 #92400E;
+      cursor: pointer;
+    }
+    .btn-big:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #92400E;
+    }
+    .btn-sub-action {
+      padding: 10px 22px;
+      font-family: var(--font);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--c-primary-dark);
+      background: #E0F2FE;
+      border: 2px solid #7DD3FC;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* トップバー */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--c-card);
+      border: 2px solid var(--c-border);
+      border-radius: 14px;
+      padding: 5px 12px;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
+      flex-shrink: 0;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-grade {
+      background: var(--c-primary);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-page {
+      background: var(--c-primary-light);
+      color: var(--c-primary-dark);
+      border: 1.5px solid #7DD3FC;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .app-title {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--c-primary-dark);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      border: 2px solid #CBD5E1;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .dot:hover {
+      transform: scale(1.25);
+      border-color: var(--c-primary);
+    }
+    .dot.active {
+      background: var(--c-accent);
+      border-color: var(--c-accent-dark);
+      transform: scale(1.2);
+    }
+    .dot.done {
+      background: var(--c-ok);
+      border-color: #15803D;
+    }
+
+    .btn-reset {
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      color: var(--c-text);
+      font-family: var(--font);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* メインボード */
+    .main-board {
+      flex: 1;
+      min-height: 0;
+      background: var(--c-card);
+      border: 3px solid var(--c-border);
+      border-radius: 18px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .problem-banner {
+      background: #F0F9FF;
+      border: 2px solid #BAE6FD;
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .problem-tag {
+      background: var(--c-primary);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .problem-text {
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--c-text);
+      flex: 1;
+    }
+
+    /* ワークエリア */
+    .work-area {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .work-area.story-mode {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .work-area.story-mode .visual-panel {
+      flex-direction: row;
+      justify-content: center;
+      padding: 8px 16px;
+      gap: 14px;
+    }
+    .work-area.story-mode .diagram-box {
+      max-width: 580px;
+      padding: 6px 14px;
+    }
+    .work-area.story-mode .steps-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex: 1;
+    }
+    .work-area.calc-mode {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .visual-panel {
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .visual-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--c-primary-dark);
+      background: var(--c-primary-light);
+      padding: 3px 12px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      background: #FFFFFF;
+      border: 2.5px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.06);
+    }
+
+    .notebook-box {
+      width: 100%;
+      flex: 1;
+      background: #FFFFFF;
+      border: 3px solid #93C5FD;
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.08);
+    }
+
+    .nb-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.48rem;
+      font-weight: 900;
+      color: var(--c-text);
+      padding: 4px 10px;
+      border-bottom: 2px dashed #E2E8F0;
+    }
+    .nb-line:last-child {
+      border-bottom: none;
+    }
+    .nb-paren {
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      color: #B45309;
+      padding: 2px 10px;
+      border-radius: 10px;
+    }
+    .nb-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: #F1F5F9;
+      border: 2px dashed #94A3B8;
+      color: #94A3B8;
+      font-size: 1.38rem;
+    }
+    .nb-pill.filled {
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      color: #B45309;
+    }
+    .nb-pill.ans-filled {
+      background: #DCFCE7;
+      border: 2px solid #16A34A;
+      color: #15803D;
+    }
+
+    .pair-highlight-box {
+      background: #FFFBEB;
+      border: 2px solid #F59E0B;
+      border-radius: 12px;
+      padding: 8px 12px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #92400E;
+    }
+
+    /* 右パネル */
+    .steps-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .step-card {
+      background: #F0F9FF;
+      border: 2.5px solid #7DD3FC;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+    .step-card.kufuu-card {
+      background: #FFFBEB;
+      border-color: #FCD34D;
+    }
+
+    .step-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--c-primary-dark);
+    }
+
+    .step-badge {
+      background: #BAE6FD;
+      color: #0369A1;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .step-badge.amber {
+      background: #FDE68A;
+      color: #92400E;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: var(--c-text);
+    }
+    .step-row.one-line {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+    .step-row.one-line > span {
+      white-space: nowrap;
+    }
+
+    /* スロット */
+    .slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      height: 34px;
+      padding: 0 7px;
+      background: #FFFFFF;
+      border: 2.5px solid #94A3B8;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--c-primary-dark);
+      cursor: pointer;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+      transition: all 0.12s;
+    }
+    .slot.wide { min-width: 66px; }
+    .slot.empty { color: #CBD5E1; }
+    .slot.active {
+      border-color: var(--c-primary);
+      background: #E0F2FE;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+      transform: scale(1.04);
+    }
+    .slot.correct {
+      border-color: var(--c-ok);
+      background: var(--c-ok-bg);
+      color: #15803D;
+    }
+    .slot.wrong {
+      border-color: var(--c-ng);
+      background: var(--c-ng-bg);
+      color: var(--c-ng);
+      animation: shake 0.35s;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* ボトムドック */
+    .bottom-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 4px;
+      border-top: 2px dashed #E2E8F0;
+      flex-shrink: 0;
+    }
+
+    .feedback-msg {
+      display: none;
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .feedback-msg.ok {
+      display: block;
+      background: var(--c-ok-bg);
+      color: #15803D;
+      border: 1.5px solid #86EFAC;
+    }
+    .feedback-msg.ng {
+      display: block;
+      background: var(--c-ng-bg);
+      color: var(--c-ng);
+      border: 1.5px solid #FCA5A5;
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      flex: 1;
+    }
+
+    .key-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: var(--font);
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--c-text);
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .key-btn.bs {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #B91C1C;
+      font-size: 0.82rem;
+      box-shadow: 0 2px 0 #F87171;
+    }
+    .key-btn.next-slot {
+      background: #F0F9FF;
+      border-color: #7DD3FC;
+      color: #0369A1;
+      font-size: 0.82rem;
+      box-shadow: 0 2px 0 #38BDF8;
+    }
+
+    .btn-check, .btn-next {
+      min-width: 185px;
+      padding: 0 20px;
+      font-family: var(--font);
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-check {
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      box-shadow: 0 4px 0 #92400E;
+    }
+    .btn-next {
+      background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+      box-shadow: 0 4px 0 #14532D;
+    }
+    .btn-check:active, .btn-next:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.3);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 720px) {
+      .work-area { grid-template-columns: 1fr; }
+      .dock-controls { flex-direction: column; align-items: stretch; }
+      .btn-check, .btn-next { width: 100%; height: 42px; }
+    }
+
+    /* GIGAスクール端末（小1〜4: 1080x560 / 小5〜: 1092x530）向け 大きな文字＆コンパクト余白 */
+    .app-shell {
+      max-width: 1064px !important;
+    }
+    .work-area {
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr) !important;
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .visual-panel, .viz-panel, .steps-panel, .right-panel {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .visual-center-box, .svg-wrap, .clocks-col {
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .step-badge {
+      white-space: normal !important;
+      line-height: 1.25 !important;
+    }
+    .step-row.one-line {
+      flex-wrap: wrap !important;
+    }
+    @media (max-height: 700px) {
+      .app-shell { padding: 4px 8px !important; gap: 4px !important; }
+      .top-bar { padding: 3px 10px !important; }
+      .main-board { padding: 5px 10px !important; gap: 5px !important; }
+      .problem-banner, .prob-box { padding: 5px 12px !important; gap: 8px !important; }
+      .problem-text, .prob-text { font-size: 1.1rem !important; line-height: 1.28 !important; }
+      .visual-panel, .viz-panel { padding: 6px 8px !important; gap: 4px !important; }
+      .unit-rule-badge, .viz-badge { padding: 2px 10px !important; font-size: 0.88rem !important; }
+      .visual-center-box { padding: 4px 8px !important; gap: 4px !important; }
+      .point-banner, .viz-hint { padding: 3px 8px !important; font-size: 0.84rem !important; }
+      .steps-panel, .right-panel { gap: 5px !important; }
+      .step-card { padding: 5px 10px !important; gap: 3px !important; }
+      .step-head { font-size: 0.86rem !important; }
+      .step-badge { font-size: 0.84rem !important; padding: 2px 9px !important; }
+      .step-row { font-size: 1.0rem !important; gap: 5px !important; }
+      .slot { height: 32px !important; min-width: 42px !important; font-size: 1.12rem !important; }
+      .key-btn { height: 34px !important; font-size: 1.1rem !important; }
+      .keypad-grid { gap: 4px !important; }
+      .bottom-dock, .bottom-area { gap: 4px !important; }
+      .feedback-msg, .feedback-bar { padding: 3px 10px !important; font-size: 0.86rem !important; min-height: 26px !important; }
+      .clock-card svg, .visual-panel svg, .viz-panel svg { max-height: 165px !important; width: auto !important; }
+    }
+    @media (max-height: 550px) {
+      .app-shell { padding: 3px 8px !important; gap: 3px !important; }
+      .main-board { padding: 4px 8px !important; gap: 4px !important; }
+      .problem-banner, .prob-box { padding: 4px 10px !important; }
+      .problem-text, .prob-text { font-size: 1.04rem !important; line-height: 1.24 !important; }
+      .visual-panel, .viz-panel { padding: 4px 6px !important; gap: 3px !important; }
+      .visual-center-box { padding: 3px 6px !important; gap: 3px !important; }
+      .step-card { padding: 4px 8px !important; gap: 2px !important; }
+      .step-badge { font-size: 0.8rem !important; padding: 1px 8px !important; }
+      .step-row { font-size: 0.96rem !important; }
+      .slot { height: 29px !important; min-width: 38px !important; font-size: 1.06rem !important; }
+      .key-btn { height: 30px !important; font-size: 1.04rem !important; }
+      .keypad-grid { gap: 3px !important; }
+      .clock-card svg, .visual-panel svg, .viz-panel svg { max-height: 145px !important; width: auto !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <script>
+    const APP_SETTINGS = {
+      title: "計算のくふう・3つの数のたし算",
+      description: "3つの数のたし算で、じゅんにたすしかたと、100や200になる数をさきにたすくふうを線分図と式でくらべて学ぼう！（上p.46）",
+      grade: "小3",
+      subject: "算数",
+      unit: "たし算とひき算の筆算",
+      subUnit: "計算のくふう",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林上p46"
+    };
+
+    if (typeof LearningApp === "undefined") {
+      window.LearningApp = {
+        _start: Date.now(),
+        startTimer: function() { this._start = Date.now(); },
+        getElapsedSeconds: function() { return Math.max(1, Math.round((Date.now() - this._start) / 1000)); },
+        getStudentName: function() { return Promise.resolve("テスト児童"); },
+        getStudentGrade: function() { return Promise.resolve("小3"); },
+        getStats: function() {
+          try { return Promise.resolve(JSON.parse(localStorage.getItem("shikumi_3nen_p46_stats") || "null")); }
+          catch(e) { return Promise.resolve(null); }
+        },
+        saveStats: function() {},
+        reportScore: function() {},
+        reportClear: function(score) {
+          try {
+            const today = new Date().toLocaleDateString();
+            const prev = JSON.parse(localStorage.getItem("shikumi_3nen_p46_stats") || '{"highScore":0,"clearCount":0,"todayClears":0,"lastDate":""}');
+            const next = {
+              highScore: Math.max(prev.highScore || 0, score),
+              clearCount: (prev.clearCount || 0) + 1,
+              todayClears: (prev.lastDate === today ? (prev.todayClears || 0) : 0) + 1,
+              lastDate: today
+            };
+            localStorage.setItem("shikumi_3nen_p46_stats", JSON.stringify(next));
+          } catch(e) {}
+        },
+        finishPlay: function() {},
+        log: function() {}
+      };
+    }
+  </script>
+
+  <!-- スタート画面 -->
+  <div id="startScreen" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小3 算数 ｜ 上p.46 ｜ きほん・しくみ</span>
+      <h1 class="overlay-title">計算のくふう（3つの数のたし算）</h1>
+      <div class="overlay-desc">
+        💡 <strong>このアプリで学ぶこと（全5問）</strong><br>
+        ・<strong>じゅんにたすしかた</strong>と、<strong>100になる2つをさきにたすしかた</strong>をくらべる（上p.46 1）<br>
+        ・<strong>(　) を使って 100・200・300 になるペアをさきにたすくふう</strong>（上p.46 2）<br>
+        きりのよい数になる2つの数を見つけて、かんたんに計算するしくみを学ぼう！
+      </div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">🏆 さいこう点</span>
+          <span class="stat-val"><span id="stHigh">0</span>点</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">📅 今日のクリア</span>
+          <span class="stat-val"><span id="stToday">0</span>回</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">✨ 合計クリア</span>
+          <span class="stat-val"><span id="stTotal">0</span>回</span>
+        </div>
+      </div>
+      <button id="btnStart" class="btn-big">スタート！ (Enter)</button>
+    </div>
+  </div>
+
+  <!-- クリア画面 -->
+  <div id="clearScreen" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">🎉 クリアおめでとう！</span>
+      <h2 class="overlay-title">計算のくふうマスター！</h2>
+      <div id="clearStars" style="font-size:2.3rem; color:#F59E0B;">★★★★★</div>
+      <div id="clearMsg" style="font-size:1.02rem; font-weight:800; color:#1E293B;">
+        きりのよい数になるペアをさきにたすくふうがバッチリ身についたね！
+      </div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">スコア</span>
+          <span class="stat-val"><span id="resScore">100</span>点</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">タイム</span>
+          <span class="stat-val"><span id="resTime">0</span>秒</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">合計クリア</span>
+          <span class="stat-val"><span id="resTotal">1</span>回</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; width:100%;">
+        <button id="btnRetry" class="btn-big" style="max-width:220px;">もういちど (Enter)</button>
+        <button id="btn-finish" class="btn-sub-action">おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-group">
+        <span class="badge-grade">小3 算数</span>
+        <span class="badge-page" id="pageBadge">上 p.46</span>
+        <span class="app-title">計算のくふう（3つの数のたし算）</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="step-dots" id="stepDots"></div>
+        <button class="btn-reset" id="btnReset">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <main class="main-board">
+      <div class="problem-banner">
+        <span class="problem-tag" id="probTag">問題 1/5（上p.46 1）</span>
+        <div class="problem-text" id="probText"></div>
+      </div>
+
+      <div class="work-area" id="workArea">
+        <div class="visual-panel" id="visualPanel"></div>
+        <div class="steps-panel" id="stepsPanel"></div>
+      </div>
+
+      <div class="bottom-dock">
+        <div class="feedback-msg" id="feedbackMsg"></div>
+        <div class="dock-controls">
+          <div class="keypad-grid" id="keypadGrid">
+            <button type="button" class="key-btn" data-digit="1">1</button>
+            <button type="button" class="key-btn" data-digit="2">2</button>
+            <button type="button" class="key-btn" data-digit="3">3</button>
+            <button type="button" class="key-btn" data-digit="4">4</button>
+            <button type="button" class="key-btn" data-digit="5">5</button>
+            <button type="button" class="key-btn bs" data-action="bs">⌫ けす</button>
+            <button type="button" class="key-btn" data-digit="6">6</button>
+            <button type="button" class="key-btn" data-digit="7">7</button>
+            <button type="button" class="key-btn" data-digit="8">8</button>
+            <button type="button" class="key-btn" data-digit="9">9</button>
+            <button type="button" class="key-btn" data-digit="0">0</button>
+            <button type="button" class="key-btn next-slot" data-action="nextSlot">次へ ▶</button>
+          </div>
+          <button type="button" class="btn-check" id="btnCheck">💮 まるつけ (Enter)</button>
+          <button type="button" class="btn-next hidden" id="btnNext">つぎの問題へ ▶ (Enter)</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      let audioCtx = null;
+      function playTone(type) {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          if (type === "tap") {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(640, now);
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            o.start(now); o.stop(now + 0.05);
+          } else if (type === "ok") {
+            [523.25, 659.25, 783.99].forEach((f, i) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.connect(g); g.connect(audioCtx.destination);
+              o.frequency.setValueAtTime(f, now + i * 0.07);
+              g.gain.setValueAtTime(0.11, now + i * 0.07);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+              o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.22);
+            });
+          } else if (type === "ng") {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sawtooth";
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(210, now);
+            o.frequency.setValueAtTime(170, now + 0.1);
+            g.gain.setValueAtTime(0.1, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            o.start(now); o.stop(now + 0.24);
+          } else if (type === "fanfare") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.connect(g); g.connect(audioCtx.destination);
+              o.frequency.setValueAtTime(f, now + i * 0.09);
+              g.gain.setValueAtTime(0.13, now + i * 0.09);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.3);
+              o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.3);
+            });
+          }
+        } catch(e) {}
+      }
+
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      const PROBLEM_POOLS = [
+        // 問題1 (上p.46 1): ゆいさんの考え（じゅんにたす）とはるさんの考え（さきにたして100をつくる）の比較（教科書とは別の数値）
+        [
+          { mode: "story", tag: "問題 1/5（上p.46 1）", n1: 245, n2: 36, n3: 64, item1: "下じき", item2: "えん筆", item3: "のり" },
+          { mode: "story", tag: "問題 1/5（上p.46 1）", n1: 345, n2: 46, n3: 54, item1: "ノート", item2: "えん筆", item3: "けしゴム" },
+          { mode: "story", tag: "問題 1/5（上p.46 1）", n1: 268, n2: 35, n3: 65, item1: "下じき", item2: "キャップ", item3: "のり" }
+        ],
+        // 問題2 (上p.46 2①): うしろの2つが100になる計算（教科書とは別の数値）
+        [
+          { mode: "calc", tag: "問題 2/5（上p.46 2①）", n1: 187, n2: 26, n3: 74 },
+          { mode: "calc", tag: "問題 2/5（上p.46 2①）", n1: 275, n2: 36, n3: 64 },
+          { mode: "calc", tag: "問題 2/5（上p.46 2①）", n1: 349, n2: 28, n3: 72 }
+        ],
+        // 問題3 (上p.46 2②): うしろの2つが100になる計算（教科書とは別の数値）
+        [
+          { mode: "calc", tag: "問題 3/5（上p.46 2②）", n1: 648, n2: 83, n3: 17 },
+          { mode: "calc", tag: "問題 3/5（上p.46 2②）", n1: 528, n2: 74, n3: 26 },
+          { mode: "calc", tag: "問題 3/5（上p.46 2②）", n1: 463, n2: 82, n3: 18 }
+        ],
+        // 問題4 (上p.46 2③): うしろの2つが200になる計算（教科書とは別の数値）
+        [
+          { mode: "calc", tag: "問題 4/5（上p.46 2③）", n1: 275, n2: 164, n3: 36 },
+          { mode: "calc", tag: "問題 4/5（上p.46 2③）", n1: 347, n2: 156, n3: 44 },
+          { mode: "calc", tag: "問題 4/5（上p.46 2③）", n1: 264, n2: 173, n3: 27 }
+        ],
+        // 問題5 (上p.46 2④): うしろの2つが300になる計算（教科書とは別の数値）
+        [
+          { mode: "calc", tag: "問題 5/5（上p.46 2④）", n1: 467, n2: 35, n3: 265 },
+          { mode: "calc", tag: "問題 5/5（上p.46 2④）", n1: 358, n2: 45, n3: 255 },
+          { mode: "calc", tag: "問題 5/5（上p.46 2④）", n1: 524, n2: 15, n3: 285 }
+        ]
+      ];
+      let patternIndices = [0, 0, 0, 0, 0];
+
+      function generateQuestions() {
+        return PROBLEM_POOLS.map((pool, i) => {
+          patternIndices[i] = Math.floor(Math.random() * pool.length);
+          return pool[patternIndices[i]];
+        });
+      }
+
+      let questions = [];
+      let currentIdx = 0;
+      let slots = [];
+      let activeSlotIdx = 0;
+      let isCurrentSolved = false;
+      let missCount = 0;
+
+      const startScreen = document.getElementById("startScreen");
+      const clearScreen = document.getElementById("clearScreen");
+      const stepDots = document.getElementById("stepDots");
+      const probTag = document.getElementById("probTag");
+      const probText = document.getElementById("probText");
+      const visualPanel = document.getElementById("visualPanel");
+      const stepsPanel = document.getElementById("stepsPanel");
+      const feedbackMsg = document.getElementById("feedbackMsg");
+      const btnCheck = document.getElementById("btnCheck");
+      const btnNext = document.getElementById("btnNext");
+
+      function updateStatsDisplay() {
+        LearningApp.getStats().then(s => {
+          if (!s) return;
+          document.getElementById("stHigh").textContent = s.highScore || 0;
+          document.getElementById("stToday").textContent = s.todayClears || 0;
+          document.getElementById("stTotal").textContent = s.clearCount || 0;
+        });
+      }
+
+      function renderDots() {
+        stepDots.innerHTML = "";
+        for (let i = 0; i < questions.length; i++) {
+          const d = document.createElement("div");
+          d.className = "dot" + (i < currentIdx ? " done" : (i === currentIdx ? " active" : ""));
+          d.title = `問題 ${i + 1}`;
+          d.addEventListener("click", () => {
+            playTone("tap");
+            loadQuestion(i);
+            if (typeof updateDevBar === "function") updateDevBar();
+          });
+          stepDots.appendChild(d);
+        }
+      }
+
+      function renderVisual(q) {
+        const workArea = document.getElementById("workArea");
+        const pairSum = q.n2 + q.n3;
+        const total = q.n1 + pairSum;
+
+        // スロットの入力状態を取得（ネタバレ防止）
+        let dispPair = "？";
+        let dispTotal = "？";
+        if (isCurrentSolved) {
+          dispPair = String(pairSum);
+          dispTotal = String(total);
+        } else if (slots.length > 0) {
+          if (q.mode === "story") {
+            if (slots[2] && slots[2].value !== "") dispPair = slots[2].value;
+            if (slots[3] && slots[3].value !== "") dispTotal = slots[3].value;
+            else if (slots[1] && slots[1].value !== "") dispTotal = slots[1].value;
+          } else {
+            if (slots[0] && slots[0].value !== "") dispPair = slots[0].value;
+            else if (slots[1] && slots[1].value !== "") dispPair = slots[1].value;
+            if (slots[2] && slots[2].value !== "") dispTotal = slots[2].value;
+          }
+        }
+
+        if (q.mode === "story") {
+          workArea.className = "work-area story-mode";
+          const label1 = `${q.item1} ${q.n1}円`;
+          const label2 = `${q.item2} ${q.n2}円`;
+          const label3 = `${q.item3} ${q.n3}円`;
+          const totalLabel = "全部 □円";
+
+          const svgHtml = `
+            <svg viewBox="0 0 460 112" width="100%" style="max-width:520px; height:auto;">
+              <!-- 上のアーク（3つの部分） -->
+              <path d="M 24,54 Q 132,26 240,54" fill="none" stroke="#0284C7" stroke-width="2.2" />
+              <path d="M 240,54 Q 292,28 344,54" fill="none" stroke="#F59E0B" stroke-width="2.2" />
+              <path d="M 344,54 Q 390,28 436,54" fill="none" stroke="#F59E0B" stroke-width="2.2" />
+
+              <!-- ラベル（上） -->
+              <rect x="74" y="6" width="116" height="24" rx="6" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.5" />
+              <text x="132" y="23" text-anchor="middle" font-size="13" font-weight="900" fill="#0369A1">${label1}</text>
+
+              <rect x="244" y="6" width="96" height="24" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5" />
+              <text x="292" y="23" text-anchor="middle" font-size="12.5" font-weight="900" fill="#92400E">${label2}</text>
+
+              <rect x="348" y="6" width="84" height="24" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5" />
+              <text x="390" y="23" text-anchor="middle" font-size="12.5" font-weight="900" fill="#92400E">${label3}</text>
+
+              <!-- 線分本体 -->
+              <line x1="24" y1="54" x2="436" y2="54" stroke="#1E293B" stroke-width="3.2" />
+              <line x1="24" y1="44" x2="24" y2="64" stroke="#1E293B" stroke-width="2.5" />
+              <line x1="240" y1="44" x2="240" y2="64" stroke="#1E293B" stroke-width="2.5" />
+              <line x1="344" y1="44" x2="344" y2="64" stroke="#F59E0B" stroke-width="2.5" />
+              <line x1="436" y1="44" x2="436" y2="64" stroke="#1E293B" stroke-width="2.5" />
+
+              <!-- 全体の下アーク（教科書p.46と同じくシンプルに「全部 □円」のみ） -->
+              <path d="M 24,62 Q 230,104 436,62" fill="none" stroke="#475569" stroke-width="2" />
+              <rect x="165" y="76" width="130" height="26" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" />
+              <text x="230" y="94" text-anchor="middle" font-size="13.5" font-weight="900" fill="#1E293B">${totalLabel}</text>
+            </svg>
+          `;
+
+          visualPanel.innerHTML = `
+            <div class="diagram-box">
+              ${svgHtml}
+            </div>
+          `;
+        } else {
+          workArea.className = "work-area calc-mode";
+          const pairClass = dispPair !== "？" ? "nb-pill filled" : "nb-pill";
+          const totalClass = dispTotal !== "？" ? "nb-pill ans-filled" : "nb-pill";
+
+          visualPanel.innerHTML = `
+            <span class="visual-title">（　）を使って きりのよい数をさきにたす式</span>
+            <div class="notebook-box">
+              <div class="nb-line">
+                <span style="width:28px;"></span>
+                <span>${q.n1} ＋ ${q.n2} ＋ ${q.n3}</span>
+              </div>
+              <div class="nb-line">
+                <span style="color:#0284C7;">＝</span>
+                <span>${q.n1} ＋ <span class="nb-paren">（ ${q.n2} ＋ ${q.n3} ）</span></span>
+              </div>
+              <div class="nb-line">
+                <span style="color:#0284C7;">＝</span>
+                <span>${q.n1} ＋ <span class="${pairClass}">${dispPair}</span></span>
+              </div>
+              <div class="nb-line">
+                <span style="color:#0284C7;">＝</span>
+                <span class="${totalClass}">${dispTotal}</span>
+              </div>
+            </div>
+            <div class="pair-highlight-box">
+              💡 さきにたす数には（　）をつけて表すよ！
+            </div>
+          `;
+        }
+      }
+
+      function renderSteps(q) {
+        slots = [];
+        function addSlot(ans, wide = false) {
+          const idx = slots.length;
+          slots.push({ answer: String(ans), value: "", locked: false });
+          return `<span class="slot empty ${wide ? "wide" : ""}" data-slot="${idx}">？</span>`;
+        }
+
+        const firstTwo = q.n1 + q.n2;
+        const pairSum = q.n2 + q.n3;
+        const total = q.n1 + pairSum;
+
+        if (q.mode === "story") {
+          stepsPanel.innerHTML = `
+            <div class="step-card">
+              <div class="step-head"><span class="step-badge">ゆいさんの考え（じゅんにたす）</span></div>
+              <div class="step-row one-line">
+                <span>① さきに2つをたす：${q.n1} ＋ ${q.n2} ＝</span>
+                ${addSlot(firstTwo)}
+              </div>
+              <div class="step-row one-line">
+                <span>② のこりをたす：${firstTwo} ＋ ${q.n3} ＝</span>
+                ${addSlot(total)}
+                <span>円</span>
+              </div>
+            </div>
+            <div class="step-card kufuu-card">
+              <div class="step-head"><span class="step-badge amber">はるさんの考え（100になる数をさきにたす）</span></div>
+              <div class="step-row one-line">
+                <span>① ${q.item2}と${q.item3}をたす：${q.n2} ＋ ${q.n3} ＝</span>
+                ${addSlot(pairSum)}
+              </div>
+              <div class="step-row one-line">
+                <span>② あわせて：${q.n1} ＋ ${pairSum} ＝</span>
+                ${addSlot(total)}
+                <span>円</span>
+              </div>
+            </div>
+          `;
+        } else {
+          stepsPanel.innerHTML = `
+            <div class="step-card kufuu-card">
+              <div class="step-head"><span class="step-badge amber">① （　）の中の2つをさきにたす</span></div>
+              <div class="step-row">きりのよい数になる2つをさきに計算しよう。</div>
+              <div class="step-row one-line">
+                <span>${q.n2} ＋ ${q.n3} ＝</span>
+                ${addSlot(pairSum)}
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-head"><span class="step-badge">② のこりの数とたして答えをもとめる</span></div>
+              <div class="step-row">さきにたした数と、のこりの数をたそう。</div>
+              <div class="step-row one-line">
+                <span>${q.n1} ＋</span>
+                ${addSlot(pairSum)}
+                <span>＝</span>
+                ${addSlot(total, true)}
+              </div>
+            </div>
+          `;
+        }
+
+        stepsPanel.querySelectorAll(".slot").forEach(el => {
+          el.addEventListener("click", () => {
+            if (isCurrentSolved) return;
+            const idx = parseInt(el.dataset.slot, 10);
+            if (slots[idx] && !slots[idx].locked) {
+              playTone("tap");
+              setActiveSlot(idx);
+            }
+          });
+        });
+      }
+
+      function setActiveSlot(idx) {
+        activeSlotIdx = idx;
+        stepsPanel.querySelectorAll(".slot").forEach(el => {
+          const i = parseInt(el.dataset.slot, 10);
+          el.classList.toggle("active", i === activeSlotIdx && !isCurrentSolved);
+        });
+      }
+
+      function updateSlotDOM(idx) {
+        const el = stepsPanel.querySelector(`.slot[data-slot="${idx}"]`);
+        if (!el) return;
+        const s = slots[idx];
+        el.textContent = s.value === "" ? "？" : s.value;
+        el.classList.toggle("empty", s.value === "");
+        el.classList.remove("wrong");
+        renderVisual(questions[currentIdx]);
+      }
+
+      function loadQuestion(idx) {
+        currentIdx = idx;
+        isCurrentSolved = false;
+        const q = questions[currentIdx];
+
+        renderDots();
+        probTag.textContent = q.tag;
+        if (q.mode === "story") {
+          probText.textContent = `${q.n1}円の${q.item1}と、${q.n2}円の${q.item2}と、${q.n3}円の${q.item3}を買いました。全部で何円ですか。`;
+        } else {
+          probText.textContent = `たすじゅんじょをくふうして、${q.n1} ＋ ${q.n2} ＋ ${q.n3} の計算をしましょう。`;
+        }
+
+        feedbackMsg.className = "feedback-msg";
+        feedbackMsg.textContent = "";
+        btnCheck.classList.remove("hidden");
+        btnNext.classList.add("hidden");
+
+        renderSteps(q);
+        renderVisual(q);
+        setActiveSlot(0);
+        updateDevBar();
+      }
+
+      function handleDigit(d) {
+        if (isCurrentSolved) return;
+        const s = slots[activeSlotIdx];
+        if (!s || s.locked) return;
+        const maxLen = s.answer.length;
+        if (s.value.length >= maxLen) {
+          s.value = String(d);
+        } else {
+          s.value += String(d);
+        }
+        playTone("tap");
+        updateSlotDOM(activeSlotIdx);
+      }
+
+      function handleBackspace() {
+        if (isCurrentSolved) return;
+        const s = slots[activeSlotIdx];
+        if (!s || s.locked) return;
+        if (s.value.length > 0) {
+          s.value = s.value.slice(0, -1);
+          playTone("tap");
+          updateSlotDOM(activeSlotIdx);
+        }
+      }
+
+      function moveToNextUnlockedSlot(preferEmpty = false) {
+        if (isCurrentSolved) return false;
+        if (preferEmpty) {
+          for (let offset = 1; offset <= slots.length; offset++) {
+            const idx = (activeSlotIdx + offset) % slots.length;
+            if (!slots[idx].locked && slots[idx].value === "") {
+              setActiveSlot(idx);
+              return true;
+            }
+          }
+        }
+        for (let offset = 1; offset <= slots.length; offset++) {
+          const idx = (activeSlotIdx + offset) % slots.length;
+          if (!slots[idx].locked) {
+            setActiveSlot(idx);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function checkAnswer() {
+        if (isCurrentSolved) return;
+
+        let allOk = true;
+        let firstWrong = -1;
+
+        slots.forEach((s, idx) => {
+          const el = stepsPanel.querySelector(`.slot[data-slot="${idx}"]`);
+          if (s.value === s.answer) {
+            s.locked = true;
+            el.classList.add("correct");
+            el.classList.remove("wrong", "active");
+          } else {
+            allOk = false;
+            s.value = "";
+            el.textContent = "？";
+            el.classList.add("empty", "wrong");
+            el.classList.remove("correct");
+            if (firstWrong === -1) firstWrong = idx;
+          }
+        });
+
+        if (allOk) {
+          isCurrentSolved = true;
+          playTone("ok");
+          const q = questions[currentIdx];
+          renderVisual(q);
+          feedbackMsg.className = "feedback-msg ok";
+          feedbackMsg.textContent = `💮 大せいかい！ ${q.n2} ＋ ${q.n3} ＝ ${q.n2 + q.n3} をさきにたすと かんたんに計算できるね！`;
+          btnCheck.classList.add("hidden");
+          btnNext.classList.remove("hidden");
+          btnNext.textContent = currentIdx === questions.length - 1 ? "けっかを見る 🎉 (Enter)" : "つぎの問題へ ▶ (Enter)";
+        } else {
+          missCount++;
+          playTone("ng");
+          feedbackMsg.className = "feedback-msg ng";
+          feedbackMsg.textContent = "赤くなった □ をもういちどたしかめてみよう！";
+          if (firstWrong !== -1) setActiveSlot(firstWrong);
+        }
+      }
+
+      function advanceQuestion() {
+        if (currentIdx < questions.length - 1) {
+          loadQuestion(currentIdx + 1);
+        } else {
+          showClearScreen();
+        }
+      }
+
+      function showClearScreen() {
+        playTone("fanfare");
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        }
+        const elapsed = LearningApp.getElapsedSeconds();
+        const score = Math.max(80, 100 - missCount * 4);
+        LearningApp.reportClear(score);
+
+        document.getElementById("resScore").textContent = score;
+        document.getElementById("resTime").textContent = elapsed;
+        document.getElementById("clearStars").textContent = score === 100 ? "★★★★★" : "★★★★☆";
+
+        LearningApp.getStats().then(s => {
+          if (s) document.getElementById("resTotal").textContent = s.clearCount || 1;
+        });
+
+        clearScreen.classList.remove("hidden");
+      }
+
+      function startNewGame() {
+        startScreen.classList.add("hidden");
+        clearScreen.classList.add("hidden");
+        missCount = 0;
+        questions = generateQuestions();
+        LearningApp.startTimer();
+        loadQuestion(0);
+      }
+
+      document.getElementById("btnStart").addEventListener("click", () => {
+        playTone("tap");
+        startNewGame();
+      });
+
+      document.getElementById("btnRetry").addEventListener("click", () => {
+        playTone("tap");
+        startNewGame();
+      });
+
+      document.getElementById("btn-finish").addEventListener("click", () => {
+        LearningApp.finishPlay();
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        playTone("tap");
+        startNewGame();
+      });
+
+      btnCheck.addEventListener("click", checkAnswer);
+      btnNext.addEventListener("click", () => {
+        playTone("tap");
+        advanceQuestion();
+      });
+
+      document.getElementById("keypadGrid").addEventListener("click", e => {
+        const btn = e.target.closest(".key-btn");
+        if (!btn) return;
+        if (btn.dataset.digit !== undefined) {
+          handleDigit(btn.dataset.digit);
+        } else if (btn.dataset.action === "bs") {
+          handleBackspace();
+        } else if (btn.dataset.action === "nextSlot") {
+          playTone("tap");
+          moveToNextUnlockedSlot(false);
+        }
+      });
+
+      window.addEventListener("keydown", e => {
+        if (!startScreen.classList.contains("hidden")) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            playTone("tap");
+            startNewGame();
+          }
+          return;
+        }
+        if (!clearScreen.classList.contains("hidden")) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            playTone("tap");
+            startNewGame();
+          }
+          return;
+        }
+
+        if (e.key >= "0" && e.key <= "9") {
+          e.preventDefault();
+          handleDigit(e.key);
+        } else if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === "Tab" || e.key === "ArrowRight" || e.key === "ArrowDown") {
+          e.preventDefault();
+          playTone("tap");
+          moveToNextUnlockedSlot(false);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (!isCurrentSolved) {
+            for (let offset = 1; offset <= slots.length; offset++) {
+              const idx = (activeSlotIdx - offset + slots.length) % slots.length;
+              if (!slots[idx].locked) {
+                playTone("tap");
+                setActiveSlot(idx);
+                break;
+              }
+            }
+          }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (isCurrentSolved) {
+            playTone("tap");
+            advanceQuestion();
+          } else {
+            const hasEmpty = slots.some(s => !s.locked && s.value === "");
+            if (hasEmpty) {
+              playTone("tap");
+              moveToNextUnlockedSlot(true);
+            } else {
+              checkAnswer();
+            }
+          }
+        }
+      });
+
+      const devBar = document.createElement("div");
+      devBar.style.cssText = "position:fixed;bottom:10px;right:10px;z-index:999;display:flex;gap:6px;background:rgba(15,23,42,0.88);padding:5px 8px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.25);";
+      devBar.innerHTML = `
+        <button type="button" id="devProbBtn" style="background:#0284C7;color:#fff;border:none;border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:0.75rem;font-weight:900;cursor:pointer;">📁 問題 1/5 ▶</button>
+        <button type="button" id="devPatBtn" style="background:#D97706;color:#fff;border:none;border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:0.75rem;font-weight:900;cursor:pointer;">🎲 数字 1/3 ▶</button>
+      `;
+      document.body.appendChild(devBar);
+
+      function updateDevBar() {
+        const probBtn = document.getElementById("devProbBtn");
+        const patBtn = document.getElementById("devPatBtn");
+        if (probBtn) probBtn.textContent = `📁 問題 ${currentIdx + 1}/${PROBLEM_POOLS.length} ▶`;
+        if (patBtn && PROBLEM_POOLS[currentIdx]) {
+          patBtn.textContent = `🎲 数字 ${(patternIndices[currentIdx] || 0) + 1}/${PROBLEM_POOLS[currentIdx].length} ▶`;
+        }
+      }
+
+      document.getElementById("devProbBtn").addEventListener("click", () => {
+        if (!startScreen.classList.contains("hidden")) {
+          startNewGame();
+          return;
+        }
+        clearScreen.classList.add("hidden");
+        loadQuestion((currentIdx + 1) % PROBLEM_POOLS.length);
+      });
+
+      document.getElementById("devPatBtn").addEventListener("click", () => {
+        if (!startScreen.classList.contains("hidden")) {
+          startNewGame();
+        }
+        clearScreen.classList.add("hidden");
+        const pool = PROBLEM_POOLS[currentIdx];
+        patternIndices[currentIdx] = ((patternIndices[currentIdx] || 0) + 1) % pool.length;
+        questions[currentIdx] = pool[patternIndices[currentIdx]];
+        loadQuestion(currentIdx);
+      });
+
+      updateStatsDisplay();
+      updateDevBar();
+    })();
+  </script>
+</body>
+</html>

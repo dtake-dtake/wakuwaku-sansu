@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ひょうと グラフの あらわし方と よみとり</title>
+  <meta name="description" content="カードを 数えて ひょうを つくったり、●を ならべて グラフに あらわしたり しよう！ひょうと グラフを 見て 多い ものや 数の ちがいも しらべよう！（上p.10〜13）" />
+  <script src="../../sdk.js"></script>
+  <script>
+  const APP_SETTINGS = {
+    title: "ひょうと グラフの あらわし方と よみとり",
+    description: "カードを 数えて ひょうを つくったり、●を ならべて グラフに あらわしたり しよう！ひょうと グラフを 見て 多い ものや 数の ちがいも しらべよう！（上p.10〜13）",
+    grade: "小2",
+    subject: "算数",
+    unit: "ひょうと グラフ",
+    subUnit: "ひょうと グラフ（p.10〜13）",
+    tags: "しくみ理解,ランダム問題",
+    textbookRefs: "啓林上p10-13,124"
+  };
+
+  if (typeof LearningApp === 'undefined') {
+    window.LearningApp = {
+      _t0: Date.now(),
+      startTimer() { this._t0 = Date.now(); },
+      getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+      getStudentName() { return Promise.resolve('テスト児童'); },
+      getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+      getStats() { return Promise.resolve(null); },
+      saveStats() {},
+      reportScore() {},
+      reportClear() {},
+      finishPlay() {},
+      log() {}
+    };
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #F0F9FF;
+      --c-panel: #FFFFFF;
+      --c-primary: #0284C7;
+      --c-primary-dark: #0369A1;
+      --c-primary-light: #E0F2FE;
+      --c-primary-border: #7DD3FC;
+      --c-accent: #F97316;
+      --c-accent-dark: #C2410C;
+      --c-accent-light: #FFEDD5;
+      --c-correct: #16A34A;
+      --c-correct-bg: #DCFCE7;
+      --c-wrong: #DC2626;
+      --c-wrong-bg: #FEE2E2;
+      --c-text: #0F172A;
+      --c-muted: #475569;
+      --font-main: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: var(--c-bg);
+      background-image: radial-gradient(#BAE6FD 1.4px, transparent 1.4px);
+      background-size: 22px 22px;
+      color: var(--c-text);
+    }
+
+    .app-shell {
+      width: 100vw; height: 100vh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 6px 12px;
+      display: grid;
+      grid-template-rows: 44px 1fr;
+      gap: 6px;
+      position: relative;
+    }
+
+    /* オーバーレイ（スタート・けっか） */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(240, 249, 255, 0.96);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px;
+    }
+    .overlay-screen.hidden { display: none !important; }
+    .overlay-card {
+      background: #FFFFFF;
+      border: 4px solid var(--c-primary-border);
+      border-radius: 24px;
+      padding: 18px 28px;
+      max-width: 680px; width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    .overlay-badge {
+      display: inline-block;
+      background: var(--c-primary-light);
+      color: var(--c-primary-dark);
+      font-weight: 900; font-size: 0.85rem;
+      padding: 4px 14px; border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .overlay-title {
+      font-size: 1.5rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      margin: 4px 0 8px;
+    }
+    .overlay-desc {
+      font-size: 0.95rem; font-weight: 700;
+      color: #334155; line-height: 1.55;
+      margin: 0 0 10px;
+    }
+    .point-box {
+      background: #F8FAFC;
+      border: 2px dashed var(--c-primary-border);
+      border-radius: 14px;
+      padding: 9px 15px;
+      text-align: left;
+      margin-bottom: 12px;
+      font-size: 0.9rem; font-weight: 700;
+      color: #1E293B; line-height: 1.6;
+    }
+    .stats-row {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      background: #FFFBEB; border: 2px solid #FDE68A;
+      border-radius: 12px; padding: 5px 14px;
+      font-size: 0.85rem; font-weight: 800; color: #92400E;
+    }
+    .stat-pill b { font-size: 1.15rem; color: #D97706; margin-left: 4px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0EA5E9, #0284C7);
+      color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 36px;
+      font-family: var(--font-main);
+      font-size: 1.15rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #075985;
+      transition: transform 0.08s;
+    }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #075985; }
+    .btn-secondary {
+      background: #64748B; color: #FFFFFF; border: none;
+      border-radius: 999px;
+      padding: 11px 26px;
+      font-family: var(--font-main);
+      font-size: 1.05rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #334155;
+    }
+    .btn-secondary:active { transform: translateY(3px); box-shadow: 0 1px 0 #334155; }
+
+    /* トップバー */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 13px;
+      padding: 0 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      gap: 8px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .top-title {
+      font-size: 1.05rem; font-weight: 900;
+      color: var(--c-primary-dark);
+      white-space: nowrap;
+    }
+    .badge-page {
+      background: var(--c-primary-light); color: var(--c-primary-dark);
+      font-size: 0.8rem; font-weight: 800;
+      padding: 2px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .progress-dots { display: flex; gap: 6px; align-items: center; }
+    .p-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #E2E8F0; border: 2px solid #CBD5E1;
+      transition: all 0.2s; cursor: default;
+    }
+    .p-dot.dev-warp { cursor: pointer; }
+    .p-dot.active { background: var(--c-primary); border-color: var(--c-primary-dark); transform: scale(1.18); }
+    .p-dot.done { background: var(--c-correct); border-color: #15803D; }
+
+    .btn-mini-reset {
+      background: #F1F5F9; color: #334155;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 10px; font-family: var(--font-main);
+      font-size: 0.74rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini-reset:hover { background: #E2E8F0; }
+
+    /* localhost開発用スイッチャー（トップバー内） */
+    .dev-bar { display: none; gap: 4px; align-items: center; }
+    .dev-bar.show { display: flex; }
+    .dev-btn {
+      background: #1E293B; color: #F8FAFC;
+      border: 1px solid #475569; border-radius: 999px;
+      padding: 2px 8px; font-family: var(--font-main);
+      font-size: 0.7rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: #334155; }
+
+    /* メイン2カラム */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.98fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* 左カラム：ビジュアルパネル */
+    .visual-card {
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 18px;
+      padding: 9px 13px;
+      display: flex; flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .q-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .q-head-left { display: flex; align-items: center; gap: 7px; }
+    .q-num-badge {
+      background: var(--c-primary); color: #FFFFFF;
+      font-size: 0.88rem; font-weight: 900;
+      padding: 3px 12px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .q-type-tag {
+      background: #FFFBEB; color: #B45309;
+      border: 1.5px solid #FCD34D;
+      font-size: 0.84rem; font-weight: 800;
+      padding: 2px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .btn-clear-marks {
+      background: #F8FAFC; color: #475569;
+      border: 1.5px solid #CBD5E1; border-radius: 999px;
+      padding: 3px 11px; font-family: var(--font-main);
+      font-size: 0.82rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-clear-marks:hover { background: #E2E8F0; }
+
+    .visual-stage {
+      flex: 1 1 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* こくばんカード表示（Q1） */
+    .blackboard {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #1E4D36, #183E2B);
+      border: 6px solid #B47B44;
+      border-bottom-width: 10px;
+      border-radius: 14px;
+      padding: 10px 10px 8px;
+      display: flex; flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.28);
+      touch-action: none;
+    }
+    .bb-title {
+      color: #FEF9C3;
+      font-size: 1.02rem; font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .bb-cards-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-auto-rows: 1fr;
+      gap: 7px;
+      align-items: center;
+    }
+    .bb-card {
+      background: #FFFFFF;
+      border: 2.5px solid #E2E8F0;
+      border-radius: 9px;
+      height: 100%; max-height: 54px; min-height: 38px;
+      padding: 2px 3px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.98rem; font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.22);
+      transition: transform 0.1s, background 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+    .bb-card.marked {
+      background: #64748B;
+      border-color: #475569;
+      color: rgba(248, 250, 252, 0.42);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28);
+    }
+    .bb-card.marked::after {
+      content: "✔";
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(22, 163, 74, 0.94); color: #FFFFFF;
+      font-size: 1.05rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
+      border: 2px solid #FFFFFF;
+      pointer-events: none;
+    }
+
+    .visual-tip {
+      font-size: 0.9rem; font-weight: 800;
+      color: #0369A1;
+      background: #F0F9FF;
+      border: 1.5px solid #BAE6FD;
+      border-radius: 10px;
+      padding: 5px 10px;
+      text-align: center;
+      width: 100%;
+    }
+
+    /* SVG ●グラフ表示（Q2・Q3・Q4） */
+    .graph-svg-wrap {
+      width: 100%; flex: 1 1 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .graph-svg-wrap svg {
+      width: 100%; height: 100%;
+      max-height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Q2用 カラム増減ボタン列 */
+    .graph-ctrl-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      width: 100%;
+      padding: 0 6px;
+    }
+    .col-stepper {
+      display: flex; align-items: center; justify-content: center;
+      gap: 3px;
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9px;
+      padding: 2px 3px;
+    }
+    .col-stepper.focused-col {
+      border-color: var(--c-primary);
+      background: var(--c-primary-light);
+    }
+    .col-stepper.locked-col {
+      border-color: var(--c-correct);
+      background: var(--c-correct-bg);
+    }
+    .step-pm-btn {
+      width: 26px; height: 24px;
+      border-radius: 6px; border: 1.5px solid #94A3B8;
+      background: #FFFFFF; color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 0.92rem; font-weight: 900;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .step-pm-btn.plus {
+      background: #FFF7ED; border-color: #FB923C; color: #C2410C;
+    }
+    .step-pm-btn:disabled { opacity: 0.45; cursor: default; }
+    .col-cnt-num {
+      min-width: 18px; text-align: center;
+      font-size: 0.86rem; font-weight: 900; color: #0F172A;
+    }
+
+    /* 教科書スタイル「ひょう」（HTMLテーブル） */
+    .hyo-wrap {
+      width: 100%;
+    }
+    .hyo-caption {
+      font-size: 1.02rem; font-weight: 900;
+      color: #1E293B; text-align: center;
+      margin-bottom: 4px;
+    }
+    .hyo-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #FFFFFF;
+      border: 2.5px solid #475569;
+    }
+    .hyo-table th, .hyo-table td {
+      border: 1.8px solid #64748B;
+      text-align: center;
+      padding: 5px 2px;
+      font-weight: 800;
+    }
+    .hyo-table .row-head {
+      width: 86px;
+      background: #FEF3C7;
+      color: #78350F;
+      font-size: 0.88rem;
+      line-height: 1.25;
+    }
+    .hyo-table .cat-head {
+      background: #FFFBEB;
+      color: #1E293B;
+      font-size: 0.9rem;
+      letter-spacing: -0.02em;
+      height: 36px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .hyo-table .cat-head.hl-col,
+    .hyo-table .val-cell.hl-col {
+      background: #E0F2FE;
+    }
+    .hyo-table .val-cell {
+      height: 40px;
+      font-size: 1.28rem;
+      font-weight: 900;
+      color: #0F172A;
+    }
+    .hyo-table .val-cell.done-col {
+      background: #DCFCE7;
+      color: #166534;
+    }
+
+    /* 右カラム：回答ステップ */
+    .steps-col {
+      display: flex; flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .step-card {
+      background: #FFFFFF;
+      border: 2.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 7px 11px;
+      display: flex; flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .step-card.active-step {
+      border-color: var(--c-primary);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+    .step-card.correct-step {
+      border-color: var(--c-correct);
+      background: #F0FDF4;
+    }
+    .step-card.wrong-step {
+      border-color: var(--c-wrong);
+      background: #FEF2F2;
+    }
+    .step-head {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 0.98rem; font-weight: 800; color: #1E293B;
+      line-height: 1.4;
+    }
+    .step-badge {
+      background: var(--c-primary-dark); color: #FFFFFF;
+      width: 24px; height: 24px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.86rem; font-weight: 900; flex-shrink: 0;
+    }
+    .step-card.correct-step .step-badge { background: var(--c-correct); }
+
+    .step-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 7px; flex-wrap: nowrap;
+    }
+
+    /* 数値スロット */
+    .num-slot {
+      width: 66px; height: 38px;
+      border: 2.5px solid #94A3B8;
+      border-radius: 9px;
+      background: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.32rem; font-weight: 900;
+      color: #0F172A;
+      text-align: center;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.12s;
+      padding: 0;
+    }
+    .hyo-slot {
+      width: 100%; max-width: 68px; height: 38px;
+      font-size: 1.32rem;
+    }
+    .num-slot.active-slot {
+      border-color: var(--c-primary);
+      background: #E0F2FE;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.24);
+    }
+    .num-slot.active-slot.overwrite-ready {
+      background: #0284C7;
+      color: #FFFFFF;
+      border-color: #0369A1;
+    }
+    .num-slot.correct {
+      border-color: var(--c-correct);
+      background: #DCFCE7; color: #166534;
+      cursor: default;
+    }
+    .num-slot.wrong {
+      border-color: var(--c-wrong);
+      background: #FEE2E2; color: #991B1B;
+    }
+
+    .eq-label { font-size: 1.16rem; font-weight: 900; color: #1E293B; white-space: nowrap; }
+    .unit-label { font-size: 1.02rem; font-weight: 800; color: #334155; white-space: nowrap; }
+
+    /* せんたくボタン（.choice-pill） */
+    .choice-group {
+      display: flex; gap: 6px; width: 100%;
+      justify-content: center; flex-wrap: nowrap;
+    }
+    .choice-pill {
+      flex: 1;
+      min-width: 0;
+      background: #F8FAFC;
+      border: 2px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-family: var(--font-main);
+      font-size: 0.94rem; font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .choice-pill:hover:not(.selected):not(:disabled) {
+      background: #E0F2FE; border-color: var(--c-primary);
+    }
+    .choice-pill.selected {
+      background: var(--c-primary); color: #FFFFFF;
+      border-color: var(--c-primary-dark);
+      box-shadow: 0 0 0 2.5px rgba(2, 132, 199, 0.25);
+    }
+    .choice-pill.selected::before { content: "✔ "; }
+    .choice-pill.selected.correct {
+      background: var(--c-correct); border-color: #15803D;
+      box-shadow: 0 0 0 2.5px rgba(22, 163, 74, 0.25);
+    }
+    .choice-pill.selected.wrong {
+      background: var(--c-wrong); border-color: #991B1B;
+    }
+    .choice-pill:disabled { cursor: default; opacity: 0.96; }
+
+    /* フィードバック */
+    .feedback-box {
+      min-height: 40px;
+      border-radius: 11px;
+      padding: 6px 12px;
+      font-size: 0.95rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; line-height: 1.4;
+      background: #F8FAFC; border: 2px solid #E2E8F0; color: #334155;
+    }
+    .feedback-box.ok {
+      background: #DCFCE7; border-color: #4ADE80; color: #166534;
+    }
+    .feedback-box.ng {
+      background: #FEF2F2; border-color: #FCA5A5; color: #991B1B;
+    }
+
+    /* 下部ナンバーバー＋まるつけ */
+    .keypad-panel {
+      margin-top: auto;
+      background: #FFFFFF;
+      border: 2.5px solid var(--c-primary-border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex; flex-direction: column;
+      gap: 5px;
+    }
+    .num-bar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr) 1.15fr;
+      gap: 5px;
+    }
+    .num-bar-grid.hidden { display: none !important; }
+    .k-btn {
+      height: 36px;
+      border-radius: 8px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: var(--font-main);
+      font-size: 1.2rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94A3B8;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: manipulation;
+    }
+    .k-btn:active { transform: translateY(2px); box-shadow: none; }
+    .k-btn.fn {
+      background: #F1F5F9; font-size: 0.88rem; color: #334155;
+    }
+    .btn-check-main {
+      width: 100%; height: 42px;
+      border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #0EA5E9, #0284C7);
+      color: #FFFFFF;
+      font-family: var(--font-main);
+      font-size: 1.1rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #075985;
+    }
+    .btn-check-main:active { transform: translateY(2px); box-shadow: 0 1px 0 #075985; }
+    .btn-check-main.next-mode {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      box-shadow: 0 3px 0 #15803D;
+    }
+  </style>
+</head>
+<body>
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <span class="overlay-badge">小2 算数・上 p.10〜13・124</span>
+      <h1 class="overlay-title">ひょうと グラフの あらわし方と よみとり</h1>
+      <p class="overlay-desc">
+        たくさんの 数を わかりやすく あらわす「ひょう」と「●の グラフ」に ちょうせんしよう！
+      </p>
+      <div class="point-box">
+        📊 <strong>ひょう</strong>：それぞれの <strong>数</strong> が すぐに わかります。<br />
+        🟠 <strong>●の グラフ</strong>：下の ますから じゅんに ●を ならべると、<strong>高さ</strong> で <strong>多い もの・少ない もの</strong> が すぐに わかります。
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">クリア回数<b id="st-clears">0</b>回</div>
+        <div class="stat-pill">ベストスコア<b id="st-best">-</b>点</div>
+      </div>
+      <button id="btn-start" class="btn-primary">▶ スタート！（4もん）</button>
+    </div>
+  </div>
+
+  <!-- けっか画面 -->
+  <div id="result-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <span class="overlay-badge">クリア！</span>
+      <h2 class="overlay-title">🎉 よく がんばったね！</h2>
+      <div id="res-stars" style="font-size:2.1rem; color:#F59E0B; margin:2px 0;">★★★★★</div>
+      <div style="font-size:2.3rem; font-weight:900; color:#0369A1; margin:2px 0;">
+        <span id="res-score">100</span><span style="font-size:1.1rem;"> 点</span>
+      </div>
+      <p id="res-detail" class="overlay-desc" style="margin-bottom:14px;">タイム: 0びょう / まちがい: 0回</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-retry" class="btn-primary">🔄 もう一ど ちょうせん</button>
+        <button id="btn-finish" class="btn-secondary">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-title">📊 ひょうと グラフの あらわし方</span>
+        <span class="badge-page">上 p.10〜13</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button id="dev-q-btn" class="dev-btn" type="button">📂 もんだい 1/4 ▶</button>
+          <button id="dev-v-btn" class="dev-btn" type="button">🎲 数字 1/4 ▶</button>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" class="btn-mini-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左カラム：こくばん／グラフ -->
+      <section class="visual-card">
+        <div class="q-head">
+          <div class="q-head-left">
+            <span id="q-num-badge" class="q-num-badge">もんだい 1 / 4</span>
+            <span id="q-type-tag" class="q-type-tag">ひょうを つくる</span>
+          </div>
+          <button id="btn-clear-marks" class="btn-clear-marks" type="button" style="display:none;">🧹 しるしを けす</button>
+        </div>
+        <div id="visual-stage" class="visual-stage"></div>
+        <div id="visual-tip" class="visual-tip"></div>
+      </section>
+
+      <!-- 右カラム：ステップカード＋ナンバーバー＋まるつけ -->
+      <section class="steps-col">
+        <div id="steps-area" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div id="feedback-box" class="feedback-box">あいている ところに こたえを 入れよう！</div>
+        <div class="keypad-panel">
+          <div id="num-bar-r1" class="num-bar-grid">
+            <button class="k-btn" data-k="1" type="button">1</button>
+            <button class="k-btn" data-k="2" type="button">2</button>
+            <button class="k-btn" data-k="3" type="button">3</button>
+            <button class="k-btn" data-k="4" type="button">4</button>
+            <button class="k-btn" data-k="5" type="button">5</button>
+            <button class="k-btn fn" data-k="BS" type="button">⌫ けす</button>
+          </div>
+          <div id="num-bar-r2" class="num-bar-grid">
+            <button class="k-btn" data-k="6" type="button">6</button>
+            <button class="k-btn" data-k="7" type="button">7</button>
+            <button class="k-btn" data-k="8" type="button">8</button>
+            <button class="k-btn" data-k="9" type="button">9</button>
+            <button class="k-btn" data-k="0" type="button">0</button>
+            <button class="k-btn fn" data-k="NEXT" type="button">つぎへ▼</button>
+          </div>
+          <button id="btn-check" class="btn-check-main" type="button">💮 まるつけ（Enter）</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    const IS_DEV = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const STORAGE_KEY = 'sansu_2nen_010_hyo_graph_v1';
+
+    // マルチタッチ・右クリック誤動作防止 ＋ iframe内クリック時のキーボードフォーカス確保
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerdown', () => { try { window.focus(); } catch (_) {} }, { capture: true });
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function seededCards(items, counts, seed) {
+      const list = [];
+      items.forEach((name, idx) => {
+        for (let k = 0; k < counts[idx]; k++) list.push({ name, catIdx: idx });
+      });
+      // 決定論的シャッフル（パターン切替でも安定しつつバラバラに配置）
+      let s = seed * 9301 + 49297;
+      for (let i = list.length - 1; i > 0; i--) {
+        s = (s * 233280 + 12345) % 2147483647;
+        const j = s % (i + 1);
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    // 全4問 × 各4パターン（最大・最小が一意になるように設計）
+    const QUESTION_BANK = [
+      // Q1: カードを数えて「ひょう」をつくる（p.12〜13ア）
+      {
+        mode: 'count_to_hyo',
+        tag: 'ひょうを つくる',
+        variants: [
+          {
+            surveyTitle: 'すきな あそびしらべ',
+            rowHead: 'すきな<br>あそび',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['うんてい', 'おにごっこ', '竹馬', 'てつぼう', 'なわとび'],
+            counts: [4, 6, 3, 2, 5],
+            seed: 11
+          },
+          {
+            surveyTitle: 'そだてたい 野さいしらべ',
+            rowHead: 'そだてたい<br>野さい',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['トマト', 'なす', 'きゅうり', 'ピーマン', 'えだまめ'],
+            counts: [6, 4, 3, 2, 5],
+            seed: 23
+          },
+          {
+            surveyTitle: 'すきな どうぶつしらべ',
+            rowHead: 'すきな<br>どうぶつ',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['犬', 'ねこ', 'うさぎ', 'パンダ', 'コアラ'],
+            counts: [5, 6, 4, 3, 2],
+            seed: 37
+          },
+          {
+            surveyTitle: 'すきな おかししらべ',
+            rowHead: 'すきな<br>おかし',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['クッキー', 'プリン', 'グミ', 'ゼリー', 'あめ'],
+            counts: [3, 5, 6, 4, 2],
+            seed: 51
+          }
+        ]
+      },
+      // Q2: ひょうを見て「●のグラフ」をかく（p.13イ・p.124①）
+      {
+        mode: 'hyo_to_graph',
+        tag: '●の グラフを かく',
+        variants: [
+          {
+            surveyTitle: 'すきな きゅう食しらべ',
+            rowHead: 'すきな<br>きゅう食',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['カレー', 'ラーメン', 'ハンバーグ', 'とんかつ', 'うどん'],
+            counts: [6, 4, 7, 5, 3],
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな あそびしらべ',
+            rowHead: 'すきな<br>あそび',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['うんてい', 'おにごっこ', '竹馬', 'てつぼう', 'なわとび'],
+            counts: [4, 7, 5, 2, 6],
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな 花しらべ',
+            rowHead: 'すきな<br>花',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス', 'ばら'],
+            counts: [7, 5, 3, 6, 4],
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな 色しらべ',
+            rowHead: 'すきな<br>色',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['赤', '青', 'きいろ', 'みどり', 'むらさき'],
+            counts: [5, 8, 4, 6, 3],
+            maxRows: 8
+          }
+        ]
+      },
+      // Q3: ひょうとグラフのよさ・きほんのよみとり（p.13ウ）
+      {
+        mode: 'compare_hyo_graph',
+        tag: 'ひょうと グラフの よさ',
+        variants: [
+          {
+            surveyTitle: 'すきな くだものしらべ',
+            rowHead: 'すきな<br>くだもの',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['りんご', 'みかん', 'バナナ', 'ぶどう', 'いちご'],
+            counts: [5, 7, 2, 4, 6],
+            maxRows: 7,
+            meritQuestion: '「高さで 多い ものや 少ない ものが すぐに わかる」のは どちらですか。',
+            meritAns: 'グラフ'
+          },
+          {
+            surveyTitle: 'すきな どうぶつしらべ',
+            rowHead: 'すきな<br>どうぶつ',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['犬', 'ねこ', 'うさぎ', 'りす', 'パンダ'],
+            counts: [6, 4, 7, 2, 5],
+            maxRows: 7,
+            meritQuestion: '「それぞれの 数が すぐに わかる」のは どちらですか。',
+            meritAns: 'ひょう'
+          },
+          {
+            surveyTitle: 'そだてたい 野さいしらべ',
+            rowHead: 'そだてたい<br>野さい',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['トマト', 'なす', 'きゅうり', 'ピーマン', 'コーン'],
+            counts: [7, 4, 5, 2, 6],
+            maxRows: 7,
+            meritQuestion: '「高さで 多い ものや 少ない ものが すぐに わかる」のは どちらですか。',
+            meritAns: 'グラフ'
+          },
+          {
+            surveyTitle: 'すきな きゅう食しらべ',
+            rowHead: 'すきな<br>きゅう食',
+            valHead: '人数(人)',
+            unit: '人',
+            items: ['カレー', 'うどん', 'パン', 'シチュー', 'やきそば'],
+            counts: [6, 3, 2, 5, 7],
+            maxRows: 7,
+            meritQuestion: '「それぞれの 数が すぐに わかる」のは どちらですか。',
+            meritAns: 'ひょう'
+          }
+        ]
+      },
+      // Q4: ●のグラフをよみとって「ちがい」をもとめる（p.63④・p.124②）
+      {
+        mode: 'read_graph_diff',
+        tag: 'グラフから ちがいを しらべる',
+        variants: [
+          {
+            surveyTitle: 'すきな くだものしらべ',
+            unit: '人',
+            items: ['りんご', 'みかん', 'バナナ', 'ぶどう', 'いちご'],
+            counts: [4, 8, 3, 5, 6],
+            askIdx: 4, // いちご: 6人、多い: みかん8、少ない: バナナ3、8-3=5
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな きゅう食しらべ',
+            unit: '人',
+            items: ['カレー', 'ラーメン', 'ハンバーグ', 'とんかつ', 'うどん'],
+            counts: [6, 4, 7, 5, 2],
+            askIdx: 0, // カレー: 6人、多い: 7、少ない: 2、7-2=5
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな あそびしらべ',
+            unit: '人',
+            items: ['うんてい', 'おにごっこ', '竹馬', 'てつぼう', 'なわとび'],
+            counts: [5, 8, 4, 2, 6],
+            askIdx: 4, // なわとび: 6人、多い: 8、少ない: 2、8-2=6
+            maxRows: 8
+          },
+          {
+            surveyTitle: 'すきな 花しらべ',
+            unit: '人',
+            items: ['ひまわり', 'あさがお', 'たんぽぽ', 'コスモス', 'ばら'],
+            counts: [7, 5, 3, 8, 4],
+            askIdx: 0, // ひまわり: 7人、多い: 8、少ない: 3、8-3=5
+            maxRows: 8
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      qIdx: 0,
+      variantIdxs: [0, 0, 0, 0],
+      solvedQuestions: [false, false, false, false],
+      mistakes: 0,
+      startAt: 0,
+      clearedAt: 0,
+      questionSolved: false,
+
+      // Q1カードしるし
+      markedCards: new Set(),
+
+      // 汎用スロット管理
+      slots: {},          // id -> string
+      slotCorrect: {},    // id -> bool
+      slotWrong: {},      // id -> bool
+      slotOverwrite: {},  // id -> bool
+
+      // Q2グラフ列データ
+      graphCounts: [0, 0, 0, 0, 0],
+      colLocked: [false, false, false, false, false],
+      colWrong: [false, false, false, false, false],
+
+      // Q3せんたくデータ
+      choices: {},        // groupId -> { options, selected, correctVal, locked, wrong }
+
+      focusTarget: null   // 例: 'slot:c0', 'col:0', 'choice:max'
+    };
+
+    const elStart = document.getElementById('start-overlay');
+    const elResult = document.getElementById('result-overlay');
+    const elStage = document.getElementById('visual-stage');
+    const elTip = document.getElementById('visual-tip');
+    const elSteps = document.getElementById('steps-area');
+    const elFeedback = document.getElementById('feedback-box');
+    const elBtnCheck = document.getElementById('btn-check');
+    const elBtnClearMarks = document.getElementById('btn-clear-marks');
+    const elNumR1 = document.getElementById('num-bar-r1');
+    const elNumR2 = document.getElementById('num-bar-r2');
+
+    function currentQ() { return QUESTION_BANK[state.qIdx]; }
+    function currentV() { return currentQ().variants[state.variantIdxs[state.qIdx]]; }
+
+    function loadStats() {
+      let local = { clears: 0, best: null };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+      } catch (_) {}
+      document.getElementById('st-clears').textContent = local.clears || 0;
+      document.getElementById('st-best').textContent = (local.best != null) ? local.best : '-';
+      if (typeof LearningApp !== 'undefined' && LearningApp.getStats) {
+        Promise.resolve(LearningApp.getStats()).then(st => {
+          if (st && typeof st.clearCount === 'number') {
+            document.getElementById('st-clears').textContent = Math.max(local.clears || 0, st.clearCount);
+          }
+          if (st && typeof st.bestScore === 'number') {
+            document.getElementById('st-best').textContent = Math.max(local.best || 0, st.bestScore);
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function saveStats(score) {
+      try {
+        let local = { clears: 0, best: null };
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) local = JSON.parse(raw);
+        local.clears = (local.clears || 0) + 1;
+        local.best = (local.best == null) ? score : Math.max(local.best, score);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+      } catch (_) {}
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      QUESTION_BANK.forEach((_, idx) => {
+        const d = document.createElement('span');
+        d.className = 'p-dot' +
+          (idx === state.qIdx ? ' active' : '') +
+          (state.solvedQuestions[idx] ? ' done' : '') +
+          (IS_DEV ? ' dev-warp' : '');
+        if (IS_DEV) {
+          d.addEventListener('click', () => {
+            state.qIdx = idx;
+            loadQuestion();
+          });
+        }
+        wrap.appendChild(d);
+      });
+    }
+
+    function updateDevBar() {
+      if (!IS_DEV) return;
+      document.getElementById('dev-bar').classList.add('show');
+      const q = currentQ();
+      document.getElementById('dev-q-btn').textContent = `📂 もんだい ${state.qIdx + 1}/${QUESTION_BANK.length} ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 数字 ${state.variantIdxs[state.qIdx] + 1}/${q.variants.length} ▶`;
+    }
+
+    // ●のグラフSVG生成（interactive=true のときはセルタップで個数変更可能）
+    function buildDotGraphSvg(v, countsArr, opts = {}) {
+      const {
+        maxRows = 8,
+        interactive = false,
+        focusCol = -1,
+        lockedCols = [],
+        wrongCols = [],
+        compact = false
+      } = opts;
+
+      const cols = v.items.length;
+      const W = 500;
+      const topPad = compact ? 24 : 28;
+      const botH = compact ? 30 : 34;
+      const rowH = compact ? 29 : 34;
+      const H = topPad + maxRows * rowH + botH + 6;
+      const gridLeft = 20;
+      const gridRight = W - 20;
+      const gridW = gridRight - gridLeft;
+      const colW = gridW / cols;
+      const gridTop = topPad;
+      const gridBot = topPad + maxRows * rowH;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+      // タイトル
+      svg += `<text x="${W / 2}" y="${topPad - 8}" text-anchor="middle" font-size="${compact ? 14 : 15.5}" font-weight="900" fill="#0F172A">${v.surveyTitle}</text>`;
+
+      // 列ごとの背景ハイライト
+      for (let c = 0; c < cols; c++) {
+        const cx = gridLeft + c * colW;
+        let bg = '#FFFFFF';
+        if (lockedCols[c]) bg = '#F0FDF4';
+        else if (wrongCols[c]) bg = '#FEF2F2';
+        else if (c === focusCol) bg = '#F0F9FF';
+        svg += `<rect x="${cx}" y="${gridTop}" width="${colW}" height="${maxRows * rowH}" fill="${bg}" />`;
+      }
+
+      // 下部の項目ラベル行背景
+      svg += `<rect x="${gridLeft}" y="${gridBot}" width="${gridW}" height="${botH}" fill="#FEF3C7" />`;
+      for (let c = 0; c < cols; c++) {
+        const cx = gridLeft + c * colW;
+        let headBg = 'none';
+        if (lockedCols[c]) headBg = '#DCFCE7';
+        else if (wrongCols[c]) headBg = '#FEE2E2';
+        else if (c === focusCol) headBg = '#BAE6FD';
+        if (headBg !== 'none') {
+          svg += `<rect x="${cx}" y="${gridBot}" width="${colW}" height="${botH}" fill="${headBg}" />`;
+        }
+      }
+
+      // セル内の●描画＋タップ領域
+      const rDot = Math.min(rowH * 0.37, colW * 0.28);
+      for (let c = 0; c < cols; c++) {
+        const cnt = countsArr[c] || 0;
+        const cxCenter = gridLeft + (c + 0.5) * colW;
+        for (let rFromBot = 1; rFromBot <= maxRows; rFromBot++) {
+          const rowIdxFromTop = maxRows - rFromBot;
+          const cy = gridTop + (rowIdxFromTop + 0.5) * rowH;
+          const filled = rFromBot <= cnt;
+          if (filled) {
+            const dotColor = lockedCols[c] ? '#16A34A' : (wrongCols[c] ? '#DC2626' : '#F97316');
+            const dotStroke = lockedCols[c] ? '#15803D' : (wrongCols[c] ? '#991B1B' : '#EA580C');
+            svg += `<circle cx="${cxCenter}" cy="${cy}" r="${rDot}" fill="${dotColor}" stroke="${dotStroke}" stroke-width="1.5" />`;
+            svg += `<circle cx="${cxCenter - rDot * 0.28}" cy="${cy - rDot * 0.28}" r="${rDot * 0.24}" fill="rgba(255,255,255,0.45)" />`;
+          } else if (interactive && !lockedCols[c]) {
+            svg += `<circle cx="${cxCenter}" cy="${cy}" r="${rDot * 0.52}" fill="none" stroke="#E2E8F0" stroke-width="1.4" stroke-dasharray="2.5 2.5" />`;
+          }
+          if (interactive && !lockedCols[c]) {
+            svg += `<rect class="graph-hit-cell" data-col="${c}" data-row="${rFromBot}" x="${gridLeft + c * colW}" y="${gridTop + rowIdxFromTop * rowH}" width="${colW}" height="${rowH}" fill="transparent" style="cursor:pointer;" />`;
+          }
+        }
+      }
+
+      // 横罫線（5の段のすぐ上の線を少し見やすくして数えやすくする）
+      for (let r = 0; r <= maxRows; r++) {
+        const y = gridTop + r * rowH;
+        const fromBot = maxRows - r;
+        const isFiveLine = (fromBot === 5 && r > 0 && r < maxRows);
+        const sw = (r === 0 || r === maxRows) ? 2.2 : (isFiveLine ? 2.0 : 1.1);
+        const sc = (r === 0 || r === maxRows) ? '#334155' : (isFiveLine ? '#64748B' : '#94A3B8');
+        svg += `<line x1="${gridLeft}" y1="${y}" x2="${gridRight}" y2="${y}" stroke="${sc}" stroke-width="${sw}" />`;
+      }
+      // 下端線
+      svg += `<line x1="${gridLeft}" y1="${gridBot + botH}" x2="${gridRight}" y2="${gridBot + botH}" stroke="#334155" stroke-width="2.2" />`;
+
+      // 縦罫線
+      for (let c = 0; c <= cols; c++) {
+        const x = gridLeft + c * colW;
+        const sw = (c === 0 || c === cols) ? 2.2 : 1.4;
+        const sc = (c === 0 || c === cols) ? '#334155' : '#64748B';
+        svg += `<line x1="${x}" y1="${gridTop}" x2="${x}" y2="${gridBot + botH}" stroke="${sc}" stroke-width="${sw}" />`;
+      }
+
+      // フォーカス列の外枠強調
+      if (interactive && focusCol >= 0 && !lockedCols[focusCol]) {
+        const fx = gridLeft + focusCol * colW;
+        svg += `<rect x="${fx + 1.5}" y="${gridTop + 1.5}" width="${colW - 3}" height="${maxRows * rowH + botH - 3}" fill="none" stroke="#0284C7" stroke-width="3" rx="3" pointer-events="none" />`;
+      }
+
+      // 下部項目名テキスト
+      for (let c = 0; c < cols; c++) {
+        const cxCenter = gridLeft + (c + 0.5) * colW;
+        const label = v.items[c];
+        const fSize = label.length >= 5 ? 11.5 : (label.length === 4 ? 12.8 : 14);
+        svg += `<text x="${cxCenter}" y="${gridBot + botH * 0.66}" text-anchor="middle" font-size="${fSize}" font-weight="900" fill="#0F172A" pointer-events="none">${label}</text>`;
+        if (interactive && !lockedCols[c]) {
+          svg += `<rect class="graph-hit-head" data-col="${c}" x="${gridLeft + c * colW}" y="${gridBot}" width="${colW}" height="${botH}" fill="transparent" style="cursor:pointer;" />`;
+        }
+      }
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // 問題の初期化
+    function loadQuestion() {
+      const q = currentQ();
+      const v = currentV();
+      state.questionSolved = false;
+      state.markedCards = new Set();
+      state.slots = {};
+      state.slotCorrect = {};
+      state.slotWrong = {};
+      state.slotOverwrite = {};
+      state.choices = {};
+      state.graphCounts = [0, 0, 0, 0, 0];
+      state.colLocked = [false, false, false, false, false];
+      state.colWrong = [false, false, false, false, false];
+
+      document.getElementById('q-num-badge').textContent = `もんだい ${state.qIdx + 1} / ${QUESTION_BANK.length}`;
+      document.getElementById('q-type-tag').textContent = q.tag;
+      elBtnCheck.className = 'btn-check-main';
+      elBtnCheck.textContent = '💮 まるつけ（Enter）';
+
+      if (q.mode === 'count_to_hyo') {
+        elBtnClearMarks.style.display = 'inline-block';
+        elNumR1.classList.remove('hidden');
+        elNumR2.classList.remove('hidden');
+        v.items.forEach((_, idx) => { state.slots[`c${idx}`] = ''; });
+        state.focusTarget = 'slot:c0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'こくばんの カードを 数えて、ひょうの ますに 数字を 入れよう！';
+      } else if (q.mode === 'hyo_to_graph') {
+        elBtnClearMarks.style.display = 'none';
+        elNumR1.classList.add('hidden');
+        elNumR2.classList.add('hidden');
+        // 1列目をお手本として最初から入れておくか？ -> 児童が全5列自分で楽しくタップできるように全列0スタート（ただし操作はワンタップで列の高さまで一発入力可能！）
+        state.focusTarget = 'col:0';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'ひょうの 数だけ、グラフの ますを タップして ●を ならべよう！';
+      } else if (q.mode === 'compare_hyo_graph') {
+        elBtnClearMarks.style.display = 'none';
+        elNumR1.classList.add('hidden');
+        elNumR2.classList.add('hidden');
+        const maxVal = Math.max(...v.counts);
+        const minVal = Math.min(...v.counts);
+        const maxItem = v.items[v.counts.indexOf(maxVal)];
+        const minItem = v.items[v.counts.indexOf(minVal)];
+        state.choices.max = { options: v.items.slice(), selected: null, correctVal: maxItem, locked: false, wrong: false };
+        state.choices.min = { options: v.items.slice(), selected: null, correctVal: minItem, locked: false, wrong: false };
+        state.choices.merit = { options: ['ひょう', 'グラフ'], selected: null, correctVal: v.meritAns, locked: false, wrong: false };
+        state.choices.max.selected = state.choices.max.options[0];
+        state.focusTarget = 'choice:max';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = 'ひょうと グラフを 見くらべて、①〜③の ボタンを えらぼう！';
+      } else if (q.mode === 'read_graph_diff') {
+        elBtnClearMarks.style.display = 'none';
+        elNumR1.classList.remove('hidden');
+        elNumR2.classList.remove('hidden');
+        ['ask', 'maxN', 'minN', 'eqA', 'eqB', 'diff'].forEach(k => { state.slots[k] = ''; });
+        state.focusTarget = 'slot:ask';
+        elFeedback.className = 'feedback-box';
+        elFeedback.textContent = '●の グラフを よみとって、数や ちがいを もとめよう！';
+      }
+
+      renderDots();
+      updateDevBar();
+      renderAll();
+    }
+
+    function getFocusOrder() {
+      if (state.questionSolved) return [];
+      const q = currentQ();
+      const v = currentV();
+      if (q.mode === 'count_to_hyo') {
+        const list = [];
+        v.items.forEach((_, idx) => {
+          if (!state.slotCorrect[`c${idx}`]) list.push(`slot:c${idx}`);
+        });
+        return list;
+      } else if (q.mode === 'hyo_to_graph') {
+        const list = [];
+        v.items.forEach((_, idx) => {
+          if (!state.colLocked[idx]) list.push(`col:${idx}`);
+        });
+        return list;
+      } else if (q.mode === 'compare_hyo_graph') {
+        const list = [];
+        ['max', 'min', 'merit'].forEach(k => {
+          if (!state.choices[k].locked) list.push(`choice:${k}`);
+        });
+        return list;
+      } else if (q.mode === 'read_graph_diff') {
+        const list = [];
+        ['ask', 'maxN', 'minN', 'eqA', 'eqB', 'diff'].forEach(k => {
+          if (!state.slotCorrect[k]) list.push(`slot:${k}`);
+        });
+        return list;
+      }
+      return [];
+    }
+
+    function setFocus(target) {
+      state.focusTarget = target;
+      if (target && target.startsWith('slot:')) {
+        const sid = target.split(':')[1];
+        if (!state.slotCorrect[sid] && (state.slots[sid] || '').length > 0) {
+          state.slotOverwrite[sid] = true;
+        }
+      }
+      if (target && target.startsWith('choice:')) {
+        const key = target.split(':')[1];
+        const ch = state.choices[key];
+        if (ch && !ch.locked && ch.selected === null && ch.options.length > 0) {
+          ch.selected = ch.options[0];
+        }
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const q = currentQ();
+      const v = currentV();
+
+      // --- 左カラム描画 ---
+      if (q.mode === 'count_to_hyo') {
+        const cards = seededCards(v.items, v.counts, v.seed);
+        let html = `<div class="blackboard"><div class="bb-title">〈 ${v.surveyTitle}の カード 〉</div><div class="bb-cards-grid">`;
+        cards.forEach((c, idx) => {
+          const marked = state.markedCards.has(idx) ? ' marked' : '';
+          html += `<div class="bb-card${marked}" data-card-idx="${idx}">${c.name}</div>`;
+        });
+        html += `</div></div>`;
+        elStage.innerHTML = html;
+        elTip.textContent = '💡 カードを タップすると 数えた しるし（✔）が つくよ！';
+
+        elStage.querySelectorAll('.bb-card').forEach(cardEl => {
+          cardEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const idx = parseInt(cardEl.dataset.cardIdx, 10);
+            if (state.markedCards.has(idx)) state.markedCards.delete(idx);
+            else state.markedCards.add(idx);
+            cardEl.classList.toggle('marked', state.markedCards.has(idx));
+          });
+        });
+      } else if (q.mode === 'hyo_to_graph') {
+        const focusCol = (state.focusTarget && state.focusTarget.startsWith('col:'))
+          ? parseInt(state.focusTarget.split(':')[1], 10) : -1;
+        let html = `<div class="graph-svg-wrap">${buildDotGraphSvg(v, state.graphCounts, {
+          maxRows: v.maxRows,
+          interactive: !state.questionSolved,
+          focusCol,
+          lockedCols: state.colLocked,
+          wrongCols: state.colWrong
+        })}</div>`;
+        html += `<div class="graph-ctrl-strip">`;
+        v.items.forEach((_, c) => {
+          const cls = state.colLocked[c] ? 'locked-col' : (c === focusCol ? 'focused-col' : '');
+          const disMin = state.colLocked[c] || state.questionSolved || state.graphCounts[c] <= 0;
+          const disMax = state.colLocked[c] || state.questionSolved || state.graphCounts[c] >= v.maxRows;
+          html += `<div class="col-stepper ${cls}">
+            <button type="button" class="step-pm-btn minus" data-col="${c}" data-delta="-1" ${disMin ? 'disabled' : ''}>−</button>
+            <span class="col-cnt-num">${state.graphCounts[c]}</span>
+            <button type="button" class="step-pm-btn plus" data-col="${c}" data-delta="1" ${disMax ? 'disabled' : ''}>＋</button>
+          </div>`;
+        });
+        html += `</div>`;
+        elStage.innerHTML = html;
+        elTip.textContent = '💡 グラフの ますを タップするか、「＋ / −」で 下から ●を ならべよう！';
+
+        elStage.querySelectorAll('.graph-hit-cell').forEach(rect => {
+          rect.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const c = parseInt(rect.dataset.col, 10);
+            const r = parseInt(rect.dataset.row, 10);
+            if (state.colLocked[c] || state.questionSolved) return;
+            state.colWrong[c] = false;
+            state.focusTarget = `col:${c}`;
+            state.graphCounts[c] = (state.graphCounts[c] === r) ? (r - 1) : r;
+            renderAll();
+          });
+        });
+        elStage.querySelectorAll('.graph-hit-head').forEach(rect => {
+          rect.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const c = parseInt(rect.dataset.col, 10);
+            if (!state.colLocked[c] && !state.questionSolved) {
+              state.focusTarget = `col:${c}`;
+              renderAll();
+            }
+          });
+        });
+        elStage.querySelectorAll('.step-pm-btn').forEach(btn => {
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (btn.disabled) return;
+            const c = parseInt(btn.dataset.col, 10);
+            const d = parseInt(btn.dataset.delta, 10);
+            state.colWrong[c] = false;
+            state.focusTarget = `col:${c}`;
+            state.graphCounts[c] = Math.max(0, Math.min(v.maxRows, state.graphCounts[c] + d));
+            renderAll();
+          });
+        });
+      } else if (q.mode === 'compare_hyo_graph') {
+        let hyo = `<div class="hyo-wrap"><div class="hyo-caption">${v.surveyTitle}（ひょう）</div><table class="hyo-table"><tr><th class="row-head">${v.rowHead}</th>`;
+        v.items.forEach(it => { hyo += `<th class="cat-head">${it}</th>`; });
+        hyo += `</tr><tr><th class="row-head">${v.valHead}</th>`;
+        v.counts.forEach(cnt => { hyo += `<td class="val-cell">${cnt}</td>`; });
+        hyo += `</tr></table></div>`;
+
+        const svgHtml = `<div class="graph-svg-wrap" style="margin-top:4px;">${buildDotGraphSvg(v, v.counts, {
+          maxRows: v.maxRows,
+          interactive: false,
+          compact: true
+        })}</div>`;
+        elStage.innerHTML = hyo + svgHtml;
+        elTip.textContent = '💡 ひょうは「数」、グラフは「高さ」に 目を つけて 見くらべよう！';
+      } else if (q.mode === 'read_graph_diff') {
+        elStage.innerHTML = `<div class="graph-svg-wrap">${buildDotGraphSvg(v, v.counts, {
+          maxRows: v.maxRows,
+          interactive: false
+        })}</div>`;
+        elTip.textContent = '💡 下から 5こめの 少し こい 線を つかうと、数が はやく よめるよ！';
+      }
+
+      // --- 右カラム描画 ---
+      if (q.mode === 'count_to_hyo') {
+        const allOk = v.items.every((_, i) => state.slotCorrect[`c${i}`]);
+        const anyNg = v.items.some((_, i) => state.slotWrong[`c${i}`]);
+        const cardCls = allOk ? 'correct-step' : (anyNg ? 'wrong-step' : 'active-step');
+        let html = `<div class="step-card ${cardCls}">
+          <div class="step-head"><span class="step-badge">1</span><span>同じ カードを 数えて、下の ひょうを かんせいさせよう。</span></div>
+          <div class="hyo-wrap" style="margin-top:4px;">
+            <div class="hyo-caption">${v.surveyTitle}</div>
+            <table class="hyo-table"><tr><th class="row-head">${v.rowHead}</th>`;
+        const focusIdx = (state.focusTarget && state.focusTarget.startsWith('slot:c'))
+          ? parseInt(state.focusTarget.replace('slot:c', ''), 10) : -1;
+        v.items.forEach((it, idx) => {
+          const hl = (idx === focusIdx && !state.slotCorrect[`c${idx}`]) ? ' hl-col' : '';
+          html += `<th class="cat-head${hl}">${it}</th>`;
+        });
+        html += `</tr><tr><th class="row-head">${v.valHead}</th>`;
+        v.items.forEach((_, idx) => {
+          const sid = `c${idx}`;
+          const isAct = (state.focusTarget === `slot:${sid}`);
+          const cls = state.slotCorrect[sid] ? 'correct'
+            : (state.slotWrong[sid] ? 'wrong' : '') + (isAct ? ' active-slot' : '') + (isAct && state.slotOverwrite[sid] ? ' overwrite-ready' : '');
+          html += `<td><input type="text" inputmode="none" readonly class="num-slot hyo-slot ${cls}" data-slot="${sid}" value="${state.slots[sid] || ''}" placeholder="?" /></td>`;
+        });
+        html += `</tr></table></div></div>`;
+
+        // 合計人数ヒントカード
+        const totalCards = v.counts.reduce((a, b) => a + b, 0);
+        html += `<div class="step-card" style="background:#F8FAFC;">
+          <div class="step-head"><span>📌 <strong>たしかめ</strong>：カードは ぜんぶで <strong>${totalCards}まい</strong> あるよ。<br>✔ を つけながら 数えよう！</span></div>
+        </div>`;
+        elSteps.innerHTML = html;
+      } else if (q.mode === 'hyo_to_graph') {
+        const focusCol = (state.focusTarget && state.focusTarget.startsWith('col:'))
+          ? parseInt(state.focusTarget.split(':')[1], 10) : -1;
+        const allOk = state.colLocked.every(Boolean);
+        const anyNg = state.colWrong.some(Boolean);
+        const cardCls = allOk ? 'correct-step' : (anyNg ? 'wrong-step' : 'active-step');
+
+        let html = `<div class="step-card ${cardCls}">
+          <div class="step-head"><span class="step-badge">1</span><span>下の ひょうを 見て、左の グラフに ●を かきこもう。</span></div>
+          <div class="hyo-wrap" style="margin-top:4px;">
+            <div class="hyo-caption">${v.surveyTitle}（ひょう）</div>
+            <table class="hyo-table"><tr><th class="row-head">${v.rowHead}</th>`;
+        v.items.forEach((it, c) => {
+          const hl = (c === focusCol && !state.colLocked[c]) ? ' hl-col' : '';
+          html += `<th class="cat-head${hl}" data-pick-col="${c}" style="cursor:pointer;">${it}</th>`;
+        });
+        html += `</tr><tr><th class="row-head">${v.valHead}</th>`;
+        v.counts.forEach((cnt, c) => {
+          const cls = state.colLocked[c] ? ' done-col' : (c === focusCol ? ' hl-col' : '');
+          html += `<td class="val-cell${cls}" data-pick-col="${c}" style="cursor:pointer;">${cnt}</td>`;
+        });
+        html += `</tr></table></div></div>`;
+
+        html += `<div class="step-card" style="background:#FFFBEB; border-color:#FDE68A;">
+          <div class="step-head" style="color:#92400E;">
+            <span>🟠 <strong>かき方の きまり</strong><br>・1ばん 下の ますから、すきまを あけずに 1つずつ ●を ならべます。<br>・ぜんぶの れつが かけたら「💮 まるつけ」を おそう！</span>
+          </div>
+        </div>`;
+        elSteps.innerHTML = html;
+
+        elSteps.querySelectorAll('[data-pick-col]').forEach(el => {
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const c = parseInt(el.dataset.pickCol, 10);
+            if (!state.colLocked[c] && !state.questionSolved) setFocus(`col:${c}`);
+          });
+        });
+      } else if (q.mode === 'compare_hyo_graph') {
+        const defs = [
+          { key: 'max', num: '1', label: `いちばん 多いのは どれですか。` },
+          { key: 'min', num: '2', label: `いちばん 少ないのは どれですか。` },
+          { key: 'merit', num: '3', label: v.meritQuestion }
+        ];
+        let html = '';
+        defs.forEach(d => {
+          const ch = state.choices[d.key];
+          const isFocus = state.focusTarget === `choice:${d.key}`;
+          const cCls = ch.locked ? 'correct-step' : (ch.wrong ? 'wrong-step' : (isFocus ? 'active-step' : ''));
+          html += `<div class="step-card ${cCls}">
+            <div class="step-head"><span class="step-badge">${d.num}</span><span>${d.label}</span></div>
+            <div class="choice-group">`;
+          ch.options.forEach(opt => {
+            const sel = (ch.selected === opt);
+            let bCls = 'choice-pill';
+            if (sel) {
+              bCls += ' selected';
+              if (ch.locked) bCls += ' correct';
+              else if (ch.wrong) bCls += ' wrong';
+            }
+            html += `<button type="button" class="${bCls}" data-ch-key="${d.key}" data-ch-val="${opt}" ${ch.locked ? 'disabled' : ''}>${opt}</button>`;
+          });
+          html += `</div></div>`;
+        });
+        elSteps.innerHTML = html;
+
+        elSteps.querySelectorAll('.choice-pill').forEach(btn => {
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (btn.disabled) return;
+            const k = btn.dataset.chKey;
+            const val = btn.dataset.chVal;
+            const ch = state.choices[k];
+            ch.selected = val;
+            ch.wrong = false;
+            state.focusTarget = `choice:${k}`;
+            renderAll();
+          });
+        });
+      } else if (q.mode === 'read_graph_diff') {
+        const slotHtml = (sid, w = 56) => {
+          const isAct = (state.focusTarget === `slot:${sid}`);
+          const cls = state.slotCorrect[sid] ? 'correct'
+            : (state.slotWrong[sid] ? 'wrong' : '') + (isAct ? ' active-slot' : '') + (isAct && state.slotOverwrite[sid] ? ' overwrite-ready' : '');
+          return `<input type="text" inputmode="none" readonly class="num-slot ${cls}" style="width:${w}px;" data-slot="${sid}" value="${state.slots[sid] || ''}" placeholder="?" />`;
+        };
+        const s1Ok = state.slotCorrect.ask;
+        const s1Ng = state.slotWrong.ask;
+        const s2Ok = state.slotCorrect.maxN && state.slotCorrect.minN;
+        const s2Ng = state.slotWrong.maxN || state.slotWrong.minN;
+        const s3Ok = state.slotCorrect.eqA && state.slotCorrect.eqB && state.slotCorrect.diff;
+        const s3Ng = state.slotWrong.eqA || state.slotWrong.eqB || state.slotWrong.diff;
+
+        const focusS1 = state.focusTarget === 'slot:ask';
+        const focusS2 = state.focusTarget === 'slot:maxN' || state.focusTarget === 'slot:minN';
+        const focusS3 = ['slot:eqA', 'slot:eqB', 'slot:diff'].includes(state.focusTarget);
+
+        let html = `
+          <div class="step-card ${s1Ok ? 'correct-step' : (s1Ng ? 'wrong-step' : (focusS1 ? 'active-step' : ''))}">
+            <div class="step-head"><span class="step-badge">1</span><span>「${v.items[v.askIdx]}」は 何${v.unit}ですか。</span></div>
+            <div class="step-row">${slotHtml('ask', 62)}<span class="unit-label">${v.unit}</span></div>
+          </div>
+          <div class="step-card ${s2Ok ? 'correct-step' : (s2Ng ? 'wrong-step' : (focusS2 ? 'active-step' : ''))}">
+            <div class="step-head"><span class="step-badge">2</span><span>いちばん 多い 数と、いちばん 少ない 数は 何${v.unit}ですか。</span></div>
+            <div class="step-row">
+              <span class="unit-label">多い</span>${slotHtml('maxN', 54)}<span class="unit-label">${v.unit}　／　少ない</span>${slotHtml('minN', 54)}<span class="unit-label">${v.unit}</span>
+            </div>
+          </div>
+          <div class="step-card ${s3Ok ? 'correct-step' : (s3Ng ? 'wrong-step' : (focusS3 ? 'active-step' : ''))}">
+            <div class="step-head"><span class="step-badge">3</span><span>いちばん 多い ものと 少ない ものの ちがいは 何${v.unit}ですか。</span></div>
+            <div class="step-row">
+              <span class="unit-label">しき</span>
+              ${slotHtml('eqA', 52)}<span class="eq-label">−</span>${slotHtml('eqB', 52)}<span class="eq-label">＝</span>${slotHtml('diff', 56)}<span class="unit-label">${v.unit}</span>
+            </div>
+          </div>`;
+        elSteps.innerHTML = html;
+      }
+
+      // 数値スロットのタップフォーカス（iframeへ確実にフォーカスを移す）
+      elSteps.querySelectorAll('.num-slot').forEach(inp => {
+        inp.addEventListener('pointerdown', () => {
+          window.focus();
+          const sid = inp.dataset.slot;
+          if (!state.slotCorrect[sid] && !state.questionSolved) {
+            setFocus(`slot:${sid}`);
+          }
+        });
+      });
+    }
+
+    function inputDigit(d) {
+      if (state.questionSolved) return;
+      const q = currentQ();
+      const v = currentV();
+
+      // Q2では数字キー0〜8でもその列の●の数を直接セット可能
+      if (q.mode === 'hyo_to_graph' && state.focusTarget && state.focusTarget.startsWith('col:')) {
+        const c = parseInt(state.focusTarget.split(':')[1], 10);
+        const n = parseInt(d, 10);
+        if (!state.colLocked[c] && n >= 0 && n <= v.maxRows) {
+          state.colWrong[c] = false;
+          state.graphCounts[c] = n;
+          renderAll();
+        }
+        return;
+      }
+
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+
+      let cur = state.slots[sid] || '';
+      if (state.slotOverwrite[sid]) {
+        cur = d;
+        state.slotOverwrite[sid] = false;
+        state.slotWrong[sid] = false;
+      } else {
+        if (cur.length >= 2) return;
+        cur = (cur === '0') ? d : (cur + d);
+        state.slotWrong[sid] = false;
+      }
+      state.slots[sid] = cur;
+      renderAll();
+    }
+
+    function inputBackspace() {
+      if (state.questionSolved) return;
+      if (state.focusTarget && state.focusTarget.startsWith('col:')) {
+        const c = parseInt(state.focusTarget.split(':')[1], 10);
+        if (!state.colLocked[c] && state.graphCounts[c] > 0) {
+          state.colWrong[c] = false;
+          state.graphCounts[c]--;
+          renderAll();
+        }
+        return;
+      }
+      if (!state.focusTarget || !state.focusTarget.startsWith('slot:')) return;
+      const sid = state.focusTarget.split(':')[1];
+      if (state.slotCorrect[sid]) return;
+      state.slotWrong[sid] = false;
+      state.slotOverwrite[sid] = false;
+      const cur = state.slots[sid] || '';
+      state.slots[sid] = cur.slice(0, -1);
+      renderAll();
+    }
+
+    function advanceFocus() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const order = getFocusOrder();
+      if (order.length === 0) {
+        checkAnswer();
+        return;
+      }
+      const idx = order.indexOf(state.focusTarget);
+      if (idx >= 0 && idx < order.length - 1) {
+        setFocus(order[idx + 1]);
+      } else {
+        checkAnswer();
+      }
+    }
+
+    function moveFocusByDir(dir) {
+      const order = getFocusOrder();
+      if (order.length === 0) return;
+      const idx = order.indexOf(state.focusTarget);
+      const next = (idx === -1) ? 0 : (idx + dir + order.length) % order.length;
+      setFocus(order[next]);
+    }
+
+    function checkAnswer() {
+      if (state.questionSolved) {
+        goNextQuestion();
+        return;
+      }
+      const q = currentQ();
+      const v = currentV();
+      const hints = [];
+
+      if (q.mode === 'count_to_hyo') {
+        v.items.forEach((name, idx) => {
+          const sid = `c${idx}`;
+          if (state.slotCorrect[sid]) return;
+          const val = parseInt(state.slots[sid], 10);
+          if (val === v.counts[idx]) {
+            state.slotCorrect[sid] = true;
+            state.slotWrong[sid] = false;
+          } else {
+            state.slotWrong[sid] = true;
+            state.slotOverwrite[sid] = true;
+            if (isNaN(val)) {
+              hints.push(`「${name}」の ますが あいているよ。カードを 数えて 数字を 入れよう！`);
+            } else {
+              hints.push(`「${name}」の 数を もう一ど たしかめよう！カードを タップして ✔ を つけると 数えやすいよ。`);
+            }
+          }
+        });
+
+        if (v.items.every((_, idx) => state.slotCorrect[`c${idx}`])) {
+          finishQuestion(`🎉 せいかい！ カードを きちんと 数えて、わかりやすい「ひょう」が できたね！`);
+          return;
+        }
+      } else if (q.mode === 'hyo_to_graph') {
+        v.items.forEach((name, c) => {
+          if (state.colLocked[c]) return;
+          if (state.graphCounts[c] === v.counts[c]) {
+            state.colLocked[c] = true;
+            state.colWrong[c] = false;
+          } else {
+            state.colWrong[c] = true;
+            const diff = state.graphCounts[c] - v.counts[c];
+            if (state.graphCounts[c] === 0) {
+              hints.push(`「${name}」の れつに ●を ${v.counts[c]}こ ならべよう！`);
+            } else if (diff > 0) {
+              hints.push(`「${name}」は ひょうを 見ると ${v.counts[c]}${v.unit} だよ。●が 少し 多いみたい！`);
+            } else {
+              hints.push(`「${name}」は ひょうを 見ると ${v.counts[c]}${v.unit} だよ。●が あと少し たりないよ！`);
+            }
+          }
+        });
+
+        if (state.colLocked.every(Boolean)) {
+          finishQuestion(`🎉 せいかい！ 下から じゅんに ●を ならべて、見やすい グラフが かけたね！`);
+          return;
+        }
+      } else if (q.mode === 'compare_hyo_graph') {
+        ['max', 'min', 'merit'].forEach(k => {
+          const ch = state.choices[k];
+          if (ch.locked) return;
+          if (ch.selected === ch.correctVal) {
+            ch.locked = true;
+            ch.wrong = false;
+          } else {
+            ch.wrong = true;
+            if (!ch.selected) {
+              hints.push('まだ えらんで いない ボタンが あるよ！');
+            } else if (k === 'max') {
+              hints.push('① グラフで ●が いちばん 高く ならんで いる ものを さがそう！');
+            } else if (k === 'min') {
+              hints.push('② グラフで ●が いちばん ひくい（少ない）ものを さがそう！');
+            } else {
+              hints.push('③ 「数が わかりやすい」のは ひょう、「高さで 多い・少ないが すぐ わかる」のは グラフだよ！');
+            }
+          }
+        });
+
+        if (['max', 'min', 'merit'].every(k => state.choices[k].locked)) {
+          finishQuestion(`🎉 せいかい！ ひょうは「数」、グラフは「多い・少ない」が すぐに わかるね！`);
+          return;
+        }
+      } else if (q.mode === 'read_graph_diff') {
+        const maxVal = Math.max(...v.counts);
+        const minVal = Math.min(...v.counts);
+        const askVal = v.counts[v.askIdx];
+        const expected = {
+          ask: askVal,
+          maxN: maxVal,
+          minN: minVal,
+          eqA: maxVal,
+          eqB: minVal,
+          diff: maxVal - minVal
+        };
+
+        ['ask', 'maxN', 'minN', 'eqA', 'eqB', 'diff'].forEach(sid => {
+          if (state.slotCorrect[sid]) return;
+          const val = parseInt(state.slots[sid], 10);
+          if (val === expected[sid]) {
+            state.slotCorrect[sid] = true;
+            state.slotWrong[sid] = false;
+          } else {
+            state.slotWrong[sid] = true;
+            state.slotOverwrite[sid] = true;
+            if (isNaN(val)) {
+              hints.push('あいている ますに 数字を 入れよう！');
+            } else if (sid === 'ask') {
+              hints.push(`① グラフの「${v.items[v.askIdx]}」の ●を 下から 数えて みよう！`);
+            } else if (sid === 'maxN' || sid === 'minN') {
+              hints.push('② いちばん 高い れつと、いちばん ひくい れつの ●の 数を かこう！');
+            } else if (sid === 'eqA' || sid === 'eqB') {
+              hints.push(`③ ちがいを もとめる しきは「多い 数（${maxVal}）− 少ない 数（${minVal}）」の じゅんに かこう！`);
+            } else {
+              hints.push(`③ ${maxVal} − ${minVal} を 計算して ちがいを 出そう！`);
+            }
+          }
+        });
+
+        if (['ask', 'maxN', 'minN', 'eqA', 'eqB', 'diff'].every(k => state.slotCorrect[k])) {
+          finishQuestion(`🎉 せいかい！ 多い ものと 少ない ものの ちがいは ${maxVal} − ${minVal} ＝ ${maxVal - minVal}${v.unit} だね！`);
+          return;
+        }
+      }
+
+      state.mistakes++;
+      elFeedback.className = 'feedback-box ng';
+      elFeedback.textContent = hints[0] || '赤くなった ところを もう一ど 見なおして みよう！';
+      const order = getFocusOrder();
+      if (order.length > 0) setFocus(order[0]);
+      else renderAll();
+    }
+
+    function finishQuestion(msg) {
+      state.questionSolved = true;
+      state.solvedQuestions[state.qIdx] = true;
+      state.focusTarget = null;
+      renderDots();
+      renderAll();
+      elFeedback.className = 'feedback-box ok';
+      elFeedback.textContent = msg;
+      elBtnCheck.className = 'btn-check-main next-mode';
+      elBtnCheck.textContent = (state.qIdx < QUESTION_BANK.length - 1)
+        ? '▶ つぎの もんだいへ（Enter）'
+        : '🏆 けっかを 見る（Enter）';
+    }
+
+    function goNextQuestion() {
+      if (state.qIdx < QUESTION_BANK.length - 1) {
+        state.qIdx++;
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      state.clearedAt = Date.now();
+      const elapsed = (typeof LearningApp !== 'undefined' && LearningApp.getElapsedSeconds)
+        ? LearningApp.getElapsedSeconds()
+        : Math.max(1, Math.round((Date.now() - state.startAt) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      let stars = '★★★★★';
+      if (score < 100) stars = '★★★★☆';
+      if (score < 85) stars = '★★★☆☆';
+      if (score < 70) stars = '★★☆☆☆';
+
+      document.getElementById('res-stars').textContent = stars;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-detail').textContent = `タイム: ${elapsed}びょう / まちがい: ${state.mistakes}回`;
+
+      saveStats(score);
+      if (typeof LearningApp !== 'undefined') {
+        if (LearningApp.reportScore) LearningApp.reportScore(score);
+        if (LearningApp.reportClear) {
+          LearningApp.reportClear(score, { isPerfect: state.mistakes === 0, missCount: state.mistakes });
+        }
+      }
+      elResult.classList.remove('hidden');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    function startGame() {
+      state.qIdx = 0;
+      state.variantIdxs = QUESTION_BANK.map(q => Math.floor(Math.random() * q.variants.length));
+      state.solvedQuestions = [false, false, false, false];
+      state.mistakes = 0;
+      state.startAt = Date.now();
+      elStart.classList.add('hidden');
+      elResult.classList.add('hidden');
+      if (typeof LearningApp !== 'undefined' && LearningApp.startTimer) {
+        LearningApp.startTimer();
+      }
+      loadQuestion();
+    }
+
+    // ボタンイベント
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-reset').addEventListener('click', startGame);
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      if (typeof LearningApp !== 'undefined' && LearningApp.finishPlay) {
+        LearningApp.finishPlay();
+      }
+    });
+    elBtnCheck.addEventListener('click', checkAnswer);
+    elBtnClearMarks.addEventListener('click', () => {
+      state.markedCards.clear();
+      renderAll();
+    });
+
+    document.querySelectorAll('.k-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        window.focus();
+        const k = btn.dataset.k;
+        if (k === 'BS') inputBackspace();
+        else if (k === 'NEXT') advanceFocus();
+        else inputDigit(k);
+      });
+    });
+
+    if (IS_DEV) {
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        state.qIdx = (state.qIdx + 1) % QUESTION_BANK.length;
+        loadQuestion();
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const q = currentQ();
+        state.variantIdxs[state.qIdx] = (state.variantIdxs[state.qIdx] + 1) % q.variants.length;
+        loadQuestion();
+      });
+    }
+
+    // キーボード操作（フル対応）
+    window.addEventListener('keydown', (e) => {
+      if (!elStart.classList.contains('hidden')) {
+        if (e.key === 'Enter') { e.preventDefault(); startGame(); }
+        return;
+      }
+      if (!elResult.classList.contains('hidden')) {
+        if (e.key === 'Enter' && Date.now() - state.clearedAt > 400) {
+          e.preventDefault();
+          startGame();
+        }
+        return;
+      }
+
+      const normKey = e.key.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      let digit = /^[0-9]$/.test(normKey) ? normKey : null;
+      if (!digit && e.code) {
+        const cm = e.code.match(/^(?:Digit|Numpad)([0-9])$/);
+        if (cm) digit = cm[1];
+      }
+      if (digit !== null) {
+        e.preventDefault();
+        inputDigit(digit);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        inputBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.questionSolved) goNextQuestion();
+        else advanceFocus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (state.focusTarget && state.focusTarget.startsWith('choice:')) {
+          const key = state.focusTarget.split(':')[1];
+          const ch = state.choices[key];
+          if (ch && !ch.locked) {
+            const cur = ch.options.indexOf(ch.selected);
+            const dir = (e.key === 'ArrowRight') ? 1 : -1;
+            const next = (cur === -1) ? 0 : (cur + dir + ch.options.length) % ch.options.length;
+            ch.selected = ch.options[next];
+            ch.wrong = false;
+            renderAll();
+            return;
+          }
+        }
+        moveFocusByDir(e.key === 'ArrowRight' ? 1 : -1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.focusTarget && state.focusTarget.startsWith('col:')) {
+          const c = parseInt(state.focusTarget.split(':')[1], 10);
+          const v = currentV();
+          if (!state.colLocked[c]) {
+            const d = (e.key === 'ArrowUp') ? 1 : -1;
+            state.colWrong[c] = false;
+            state.graphCounts[c] = Math.max(0, Math.min(v.maxRows, state.graphCounts[c] + d));
+            renderAll();
+            return;
+          }
+        }
+        moveFocusByDir(e.key === 'ArrowDown' ? 1 : -1);
+      } else if (e.key === '+' || e.key === '*') {
+        e.preventDefault();
+        moveFocusByDir(1);
+      } else if (e.key === '-' || e.key === '/') {
+        e.preventDefault();
+        moveFocusByDir(-1);
+      }
+    });
+
+    loadStats();
+    if (new URLSearchParams(location.search).get('autostart') === '1') {
+      startGame();
+    }
+  })();
+  </script>
+</body>
+</html>

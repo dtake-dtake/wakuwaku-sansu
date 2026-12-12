@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ひろさくらべ（かさねたり ますを かぞえたり）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "ひろさくらべ（かさねたり ますを かぞえたり）",
+      description: "かどを そろえて かさねたり、ますの かずを かぞえたり して、ひろさを くらべよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "大きさくらべ（2）",
+      subUnit: "ひろさくらべ（p.126〜127）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p126-127"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {}, reportScore() {}, reportClear() {}, finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #0D9488;
+      --primary-dark: #0F766E;
+      --primary-soft: #CCFBF1;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #0F172A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #F0FDFA; color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    #app-shell {
+      width: 100vw; height: 100dvh; max-width: 1120px; margin: 0 auto;
+      display: flex; flex-direction: column; background: #FFFFFF;
+      position: relative; overflow: hidden;
+    }
+    #top-bar {
+      height: 40px; flex: 0 0 40px;
+      background: linear-gradient(90deg, #0F766E, #0D9488);
+      color: #FFFFFF; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .app-title { font-size: 16px; font-weight: 900; white-space: nowrap; }
+    .ref-pill {
+      font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.22);
+      border: 1px solid rgba(255,255,255,0.36); padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .dev-nav { display: none; align-items: center; gap: 4px; margin-right: 4px; }
+    .dev-nav.show { display: inline-flex; }
+    .dev-btn {
+      width: 24px; height: 24px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.18); color: #FFFFFF; font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+    .dev-label { font-size: 11px; font-weight: 800; opacity: 0.9; }
+    .progress-dots { display: flex; align-items: center; gap: 6px; }
+    .p-dot {
+      width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.55);
+      display: grid; place-items: center; font-size: 12px; font-weight: 900; color: rgba(255,255,255,0.9);
+    }
+    .p-dot.clickable { cursor: pointer; }
+    .p-dot.active { background: #FFFFFF; color: var(--primary-dark); border-color: #FFFFFF; transform: scale(1.08); }
+    .p-dot.done { background: #22C55E; color: #FFFFFF; border-color: #FFFFFF; }
+    #btn-reset {
+      height: 26px; padding: 0 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.16); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    #main-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; background: #F8FAFC; }
+    #left-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    #prompt-bar {
+      flex: 0 0 auto; min-height: 46px; background: #F0FDFA; border: 2px solid #99F6E4;
+      border-radius: 13px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .prompt-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    #q-num {
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; background: var(--primary);
+      color: #FFFFFF; font-size: 16px; font-weight: 900; display: grid; place-items: center;
+    }
+    #q-text { font-size: 18px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+    #btn-action-top {
+      flex: 0 0 auto; height: 32px; padding: 0 13px; border-radius: 999px;
+      border: 2px solid var(--primary); background: #FFFFFF; color: var(--primary-dark);
+      font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; white-space: nowrap;
+    }
+    #btn-action-top.on { background: var(--primary); color: #FFFFFF; }
+    #btn-action-top.hidden { display: none; }
+
+    #diagram-card {
+      flex: 1 1 auto; min-height: 0; background: #FFFFFF; border: 2px solid #E2E8F0;
+      border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px 10px; position: relative; overflow: hidden;
+    }
+    #diagram-card svg { width: 100%; flex: 1 1 auto; min-height: 0; max-height: 100%; display: block; touch-action: none; }
+    .drag-sheet { cursor: grab; }
+    .drag-sheet:active { cursor: grabbing; }
+    .grid-cell { cursor: pointer; }
+    .grid-input-row {
+      width: 100%; flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; justify-items: center; padding: 6px 0 4px;
+    }
+    .grid-count-pill {
+      display: inline-flex; align-items: center; gap: 10px; padding: 7px 16px;
+      border-radius: 16px; border: 2.5px solid #CBD5E1; background: #F8FAFC;
+      font-size: 20px; font-weight: 900; color: var(--ink); cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .grid-count-pill.side-a { border-color: #FCD34D; background: #FFFBEB; color: #92400E; }
+    .grid-count-pill.side-b { border-color: #7DD3FC; background: #F0F9FF; color: #0369A1; }
+    .grid-count-pill.active.side-a {
+      border-color: #D97706; background: #FEF3C7;
+      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22);
+    }
+    .grid-count-pill.active.side-b {
+      border-color: #0284C7; background: #E0F2FE;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22);
+    }
+    .grid-count-pill.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; box-shadow: none; }
+    .grid-count-pill.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; box-shadow: none; }
+    .grid-count-slot {
+      width: 78px; height: 50px; border-radius: 12px; border: 3px solid #94A3B8;
+      background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 28px; font-weight: 900;
+      text-align: center; outline: none; cursor: pointer;
+    }
+    .grid-count-slot::placeholder { color: #94A3B8; font-weight: 900; }
+    .grid-count-pill.side-a .grid-count-slot { border-color: #F59E0B; }
+    .grid-count-pill.side-b .grid-count-slot { border-color: #0EA5E9; }
+    .grid-count-pill.active.side-a .grid-count-slot { border-color: #B45309; background: #FFFFFF; }
+    .grid-count-pill.active.side-b .grid-count-slot { border-color: #0369A1; background: #FFFFFF; }
+    .grid-count-pill.locked .grid-count-slot { border-color: var(--ok); background: #FFFFFF; color: #14532D; }
+    .grid-count-pill.wrong .grid-count-slot { border-color: var(--ng); background: #FFFFFF; color: #991B1B; }
+    .grid-tip {
+      flex: 0 0 auto; font-size: 13px; font-weight: 800; color: #64748B; padding-bottom: 2px;
+    }
+
+    #answer-bar {
+      flex: 0 0 78px; background: #F0FDFA; border: 2.5px solid #5EEAD4;
+      border-radius: 14px; padding: 0 16px; display: flex; align-items: center; justify-content: center;
+      gap: 10px; position: relative;
+    }
+    #answer-bar.compact-left { justify-content: flex-start; padding: 0 142px 0 16px; }
+    .ans-text { font-size: 19px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+    .ans-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 12px; background: #FFFFFF; border: 2px solid #CBD5E1;
+      font-size: 17px; font-weight: 900; color: var(--ink); white-space: nowrap;
+    }
+    .ans-chip.active { border-color: var(--primary); background: #CCFBF1; }
+    .ans-slot {
+      width: 60px; height: 46px; border-radius: 11px; border: 3px solid #5EEAD4;
+      background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 25px; font-weight: 900;
+      text-align: center; outline: none; cursor: pointer;
+    }
+    .ans-slot.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13,148,136,0.2); }
+    .ans-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .ans-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+
+    .choice-btn {
+      height: 48px; min-width: 84px; padding: 0 22px; border-radius: 13px; border: 2.5px solid #94A3B8;
+      background: #FFFFFF; color: var(--ink); font-family: inherit; font-size: 21px; font-weight: 900; cursor: pointer;
+    }
+    .choice-btn.side-a { border-color: #F59E0B; color: #92400E; }
+    .choice-btn.side-b { border-color: #0284C7; color: #0369A1; }
+    .choice-btn.sel.side-a { border-color: #D97706; background: #FEF3C7; color: #78350F; box-shadow: 0 0 0 3px rgba(217,119,6,0.22); }
+    .choice-btn.sel.side-b { border-color: #0284C7; background: #E0F2FE; color: #0C4A6E; box-shadow: 0 0 0 3px rgba(2,132,199,0.22); }
+    .choice-btn.sel { border-color: var(--primary); background: #CCFBF1; color: var(--primary-dark); }
+    .choice-btn.locked { border-color: var(--ok); background: var(--ok-soft); color: #14532D; box-shadow: none; }
+    .choice-btn.wrong { border-color: var(--ng); background: var(--ng-soft); color: #991B1B; box-shadow: none; }
+
+    .order-box {
+      width: 50px; height: 46px; border-radius: 11px; border: 2.5px dashed #5EEAD4;
+      background: #FFFFFF; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: var(--primary-dark);
+    }
+    .order-box.filled { border-style: solid; border-color: var(--primary); background: #CCFBF1; }
+    .order-box.locked { border-style: solid; border-color: var(--ok); background: var(--ok-soft); color: #14532D; }
+    .order-box.wrong { border-style: solid; border-color: var(--ng); background: var(--ng-soft); color: #991B1B; }
+
+    #result-badge {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      padding: 5px 12px; border-radius: 999px; font-size: 14.5px; font-weight: 900;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s ease; white-space: nowrap;
+    }
+    #result-badge.show { opacity: 1; }
+    #result-badge.ok { background: var(--ok-soft); border: 2px solid #4ADE80; color: #15803D; }
+    #result-badge.ng { background: var(--ng-soft); border: 2px solid #F87171; color: #B91C1C; }
+
+    #right-panel {
+      width: 232px; flex: 0 0 232px; background: #FFFFFF; border: 2px solid #E2E8F0;
+      border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    #tenkey-grid {
+      flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr); gap: 7px; min-height: 0;
+    }
+    #pick-pad {
+      flex: 1 1 auto; display: none; flex-direction: column; justify-content: center; gap: 10px;
+    }
+    #pick-pad.show { display: flex; }
+    .pick-pad-title { text-align: center; font-size: 15px; font-weight: 900; color: #0F766E; }
+    .pick-big-btn {
+      height: 64px; border-radius: 15px; border: 3px solid #CBD5E1; background: #FFFFFF;
+      color: var(--ink); font-family: inherit; font-size: 21px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 #CBD5E1;
+    }
+    .pick-big-btn.a { border-color: #F59E0B; background: #FEF3C7; color: #92400E; box-shadow: 0 3px 0 #D97706; }
+    .pick-big-btn.b { border-color: #0284C7; background: #E0F2FE; color: #0369A1; box-shadow: 0 3px 0 #0284C7; }
+    .pick-big-btn.c { border-color: #EC4899; background: #FCE7F3; color: #9D174D; box-shadow: 0 3px 0 #DB2777; }
+    .pick-big-btn.sel { outline: 4px solid rgba(13,148,136,0.35); transform: translateY(1px); }
+    .pick-big-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+    .pick-sub-btn {
+      height: 40px; border-radius: 11px; border: 2px solid #CBD5E1; background: #F1F5F9;
+      color: #334155; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer;
+    }
+
+    .num-key {
+      border-radius: 12px; border: 2px solid #CBD5E1; background: #FFFFFF; color: var(--ink);
+      font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center;
+      box-shadow: 0 2px 0 #CBD5E1;
+    }
+    .num-key:hover:not(:disabled) { background: #F0FDFA; border-color: #2DD4BF; }
+    .num-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .num-key.sub-key { font-size: 14.5px; background: #F1F5F9; color: #334155; }
+    .num-key:disabled { opacity: 0.45; cursor: default; }
+    #btn-main {
+      flex: 0 0 54px; border: none; border-radius: 13px; font-family: inherit;
+      font-size: 18px; font-weight: 900; cursor: pointer;
+    }
+    #btn-main.mode-check { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    #btn-main.mode-check:disabled { background: #CBD5E1; color: #64748B; box-shadow: none; cursor: default; }
+    #btn-main.mode-next { background: #0284C7; color: #FFFFFF; box-shadow: 0 3px 0 #0369A1; }
+    #btn-main:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+
+    #clear-overlay {
+      position: absolute; inset: 0; background: rgba(15,23,42,0.56);
+      display: none; align-items: center; justify-content: center; z-index: 30;
+    }
+    #clear-overlay.show { display: flex; }
+    .clear-card {
+      width: min(490px, 92vw); background: #FFFFFF; border-radius: 22px;
+      border: 3px solid #5EEAD4; padding: 28px 24px; text-align: center;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.25);
+    }
+    .clear-title { font-size: 30px; font-weight: 900; color: var(--primary-dark); margin-bottom: 10px; }
+    .clear-score { font-size: 19px; font-weight: 800; color: #334155; margin-bottom: 22px; }
+    .clear-btns { display: flex; justify-content: center; gap: 12px; }
+    .clear-btn { height: 48px; padding: 0 22px; border-radius: 13px; border: none; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+    .clear-btn.retry { background: var(--primary); color: #FFFFFF; box-shadow: 0 3px 0 var(--primary-dark); }
+    .clear-btn.finish { background: #F1F5F9; color: #334155; border: 2px solid #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="app-title">ひろさくらべ（かさねたり ますを かぞえたり）</span>
+        <span class="ref-pill">p.126〜127</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-nav" class="dev-nav">
+          <button type="button" class="dev-btn" id="btn-prev-v" aria-label="まえのぱたーん">◀</button>
+          <button type="button" class="dev-btn" id="btn-next-v" aria-label="つぎのぱたーん">▶</button>
+          <span class="dev-label">ぱたーん</span>
+        </div>
+        <div id="progress-dots" class="progress-dots"></div>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-body">
+      <section id="left-pane">
+        <div id="prompt-bar">
+          <div class="prompt-left">
+            <span id="q-num">1</span>
+            <h1 id="q-text"></h1>
+          </div>
+          <button id="btn-action-top" type="button">かどを そろえて かさねる</button>
+        </div>
+        <div id="diagram-card"></div>
+        <div id="answer-bar"></div>
+      </section>
+
+      <aside id="right-panel">
+        <div id="pick-pad"></div>
+        <div id="tenkey-grid">
+          <button type="button" class="num-key" data-digit="7">7</button>
+          <button type="button" class="num-key" data-digit="8">8</button>
+          <button type="button" class="num-key" data-digit="9">9</button>
+          <button type="button" class="num-key" data-digit="4">4</button>
+          <button type="button" class="num-key" data-digit="5">5</button>
+          <button type="button" class="num-key" data-digit="6">6</button>
+          <button type="button" class="num-key" data-digit="1">1</button>
+          <button type="button" class="num-key" data-digit="2">2</button>
+          <button type="button" class="num-key" data-digit="3">3</button>
+          <button type="button" class="num-key" data-digit="0">0</button>
+          <button type="button" class="num-key sub-key" data-action="bs">けす</button>
+          <button type="button" class="num-key sub-key" data-action="clear">クリア</button>
+        </div>
+        <button id="btn-main" class="mode-check" type="button">まるつけ</button>
+      </aside>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-card">
+        <div class="clear-title">🎉 ぜんぶ クリア！</div>
+        <div class="clear-score" id="clear-score-text"></div>
+        <div class="clear-btns">
+          <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+          <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const TOTAL_Q = 4;
+
+    const POOLS = [
+      // Q1 (p.126): 2まいを ドラッグで かさねて くらべよう（微妙なサイズ差）
+      [
+        { mode: 'overlap2', item: 'ハンカチ', wA: 176, hA: 118, wB: 158, hB: 106, wider: 'a' },
+        { mode: 'overlap2', item: 'カード',   wA: 152, hA: 104, wB: 172, hB: 118, wider: 'b' },
+        { mode: 'overlap2', item: 'マット',   wA: 174, hA: 112, wB: 156, hB: 112, wider: 'a' },
+        { mode: 'overlap2', item: 'おりがみ', wA: 148, hA: 106, wB: 148, hB: 126, wider: 'b' }
+      ],
+      // Q2 (p.126): 3まいを ひろい じゅんに ならべよう
+      [
+        { mode: 'order3', item: 'マット',   sizes: { a: [182, 114], b: [140, 88],  c: [162, 100] }, order: ['a', 'c', 'b'] },
+        { mode: 'order3', item: 'カード',   sizes: { a: [160, 100], b: [182, 114], c: [138, 86]  }, order: ['b', 'a', 'c'] },
+        { mode: 'order3', item: 'ハンカチ', sizes: { a: [138, 88],  b: [160, 100], c: [182, 114] }, order: ['c', 'b', 'a'] }
+      ],
+      // Q3 (p.127): よこ長 vs たて長（ますの かずを かぞえて くらべる）
+      [
+        { mode: 'grid_rect', place: 'かだん', rA: 2, cA: 5, rB: 3, cB: 3 },
+        { mode: 'grid_rect', place: 'はたけ', rA: 3, cA: 4, rB: 2, cB: 5 },
+        { mode: 'grid_rect', place: 'タイル', rA: 3, cA: 5, rB: 4, cB: 4 },
+        { mode: 'grid_rect', place: 'マット', rA: 2, cA: 6, rB: 3, cB: 5 }
+      ],
+      // Q4 (p.127): いろいろな かたち（ますを かぞえて くらべる）
+      [
+        { mode: 'grid_shape', cellsA: [[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[2,0],[2,1],[3,0],[3,1]], cellsB: [[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3],[2,1],[2,2],[3,1],[3,2]] },
+        { mode: 'grid_shape', cellsA: [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,1],[1,2],[1,3],[2,0],[2,1],[3,0],[3,1]], cellsB: [[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3],[2,1],[2,2],[2,3],[3,2]] },
+        { mode: 'grid_shape', cellsA: [[0,0],[0,1],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2],[3,1],[3,2]], cellsB: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[1,3],[2,1],[2,2],[2,3],[3,2],[3,3]] }
+      ]
+    ];
+
+    const state = {
+      qIdx: 0,
+      vIdx: [0, 0, 0, 0],
+      completed: [false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true],
+      aligned: false,
+      sheetPos: {},
+      markedCells: {},
+      choice: '',
+      orderPick: [],
+      slots: { a: '', b: '' },
+      activeSlotId: 'a',
+      wrongFields: {},
+      resultKind: '',
+      resultText: ''
+    };
+
+    function currentQ() { return POOLS[state.qIdx][state.vIdx[state.qIdx]]; }
+
+    function getPromptText() {
+      const q = currentQ();
+      if (q.mode === 'overlap2') return `あ・いの ${q.item}を かさねて、ひろい ほうを えらびましょう。`;
+      if (q.mode === 'order3') return `あ・い・うの ${q.item}を、ひろい じゅんに えらびましょう。`;
+      if (q.mode === 'grid_rect') return `あ・いの ${q.place}の ますを かぞえて、ひろい ほうを えらびましょう。`;
+      return 'いろの ついた ますを かぞえて、ひろい ほうを えらびましょう。';
+    }
+
+    function pickNextVariants(isFirst) {
+      if (isFirst) { state.vIdx = [0, 0, 0, 0]; return; }
+      state.vIdx = POOLS.map((pool, i) => {
+        if (pool.length <= 1) return 0;
+        let next = Math.floor(Math.random() * pool.length);
+        if (next === state.vIdx[i]) next = (next + 1) % pool.length;
+        return next;
+      });
+    }
+
+    function initSession(isFirst) {
+      LearningApp.startTimer();
+      pickNextVariants(isFirst);
+      state.qIdx = 0;
+      state.completed = [false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true];
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function resetPositions(q) {
+      state.aligned = false;
+      if (q.mode === 'overlap2') {
+        state.sheetPos = { a: { x: 130, y: 80 }, b: { x: 460, y: 86 } };
+      } else if (q.mode === 'order3') {
+        state.sheetPos = { a: { x: 64, y: 86 }, b: { x: 298, y: 92 }, c: { x: 528, y: 86 } };
+      }
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      const q = currentQ();
+      resetPositions(q);
+      state.markedCells = {};
+      state.choice = '';
+      state.orderPick = [];
+      state.slots = { a: '', b: '' };
+      state.activeSlotId = 'a';
+      state.wrongFields = {};
+      state.resultKind = '';
+      state.resultText = '';
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      document.getElementById('q-text').textContent = getPromptText();
+
+      const topBtn = document.getElementById('btn-action-top');
+      const isDrag = q.mode === 'overlap2' || q.mode === 'order3';
+      topBtn.classList.toggle('hidden', !isDrag);
+      topBtn.classList.remove('on');
+      topBtn.textContent = 'かどを そろえて かさねる';
+
+      const useTenkey = q.mode === 'grid_rect' || q.mode === 'grid_shape';
+      document.getElementById('tenkey-grid').style.display = useTenkey ? 'grid' : 'none';
+      document.getElementById('pick-pad').classList.toggle('show', !useTenkey);
+
+      renderProgressDots();
+      renderDiagram();
+      renderRightPad();
+      renderAnswerBar();
+      updateMainButton();
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < TOTAL_Q; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'p-dot' + (i === state.qIdx ? ' active' : '') + (state.completed[i] ? ' done' : '') + (IS_LOCAL_DEV ? ' clickable' : '');
+        dot.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) dot.addEventListener('click', () => loadQuestion(i));
+        wrap.appendChild(dot);
+      }
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+
+      if (q.mode === 'overlap2' || q.mode === 'order3') {
+        const defs = q.mode === 'overlap2'
+          ? [
+              { id: 'a', label: 'あ', w: q.wA, h: q.hA, fill: 'rgba(253,224,71,0.58)', strk: '#D97706', col: '#92400E' },
+              { id: 'b', label: 'い', w: q.wB, h: q.hB, fill: 'rgba(125,211,252,0.58)', strk: '#0284C7', col: '#0369A1' }
+            ]
+          : [
+              { id: 'a', label: 'あ', w: q.sizes.a[0], h: q.sizes.a[1], fill: 'rgba(253,224,71,0.55)', strk: '#D97706', col: '#92400E' },
+              { id: 'b', label: 'い', w: q.sizes.b[0], h: q.sizes.b[1], fill: 'rgba(125,211,252,0.55)', strk: '#0284C7', col: '#0369A1' },
+              { id: 'c', label: 'う', w: q.sizes.c[0], h: q.sizes.c[1], fill: 'rgba(249,168,212,0.55)', strk: '#DB2777', col: '#9D174D' }
+            ];
+
+        // 大きい順に後ろに描く（重なったとき見やすい）
+        const sorted = defs.slice().sort((p, r) => (r.w * r.h) - (p.w * p.h));
+        let sheetsSvg = '';
+        sorted.forEach(d => {
+          const pos = state.sheetPos[d.id];
+          sheetsSvg += `
+            <g class="drag-sheet" data-sheet="${d.id}" transform="translate(${pos.x},${pos.y})">
+              <rect x="0" y="0" width="${d.w}" height="${d.h}" rx="10" fill="${d.fill}" stroke="${d.strk}" stroke-width="3"/>
+              <circle cx="24" cy="24" r="15" fill="#FFFFFF" stroke="${d.strk}" stroke-width="2.2"/>
+              <text x="24" y="30" text-anchor="middle" font-size="18" font-weight="900" fill="${d.col}">${d.label}</text>
+            </g>
+          `;
+        });
+        card.innerHTML = `
+          <svg id="sheet-svg" viewBox="0 0 780 284" aria-label="ひろさくらべ">
+            <rect x="16" y="10" width="748" height="264" rx="20" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2.2"/>
+            ${sheetsSvg}
+            <text x="390" y="258" text-anchor="middle" font-size="14.5" font-weight="800" fill="#64748B">ドラッグして かさねて みよう！</text>
+          </svg>
+        `;
+        bindSheetDrag();
+        return;
+      }
+
+      // Q3 / Q4: ます目グリッド（タップでカウント印をつけられる）
+      const drawGrid = (ox, oy, rows, cols, activeSet, idPrefix, label, fill, strk, col) => {
+        const sz = 36;
+        let bg = `<text x="${ox + (cols * sz) / 2}" y="${oy - 14}" text-anchor="middle" font-size="22" font-weight="900" fill="${col}">${label}</text>`;
+        let fg = '';
+        let outline = '';
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const key = `${idPrefix}_${r}_${c}`;
+            const isOn = activeSet.has(`${r},${c}`);
+            const x = ox + c * sz, y = oy + r * sz;
+            if (!isOn) {
+              bg += `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>`;
+            } else {
+              const marked = !!state.markedCells[key];
+              fg += `<g class="grid-cell" data-cell="${key}">
+                <rect x="${x}" y="${y}" width="${sz}" height="${sz}" fill="${fill}" stroke="${strk}" stroke-width="1.8"/>
+                ${marked ? `<circle cx="${x + sz / 2}" cy="${y + sz / 2}" r="7" fill="${strk}" opacity="0.72"/>` : ''}
+              </g>`;
+              if (!activeSet.has(`${r - 1},${c}`)) outline += `<line x1="${x}" y1="${y}" x2="${x + sz}" y2="${y}" stroke="${strk}" stroke-width="2.8" stroke-linecap="square" pointer-events="none"/>`;
+              if (!activeSet.has(`${r + 1},${c}`)) outline += `<line x1="${x}" y1="${y + sz}" x2="${x + sz}" y2="${y + sz}" stroke="${strk}" stroke-width="2.8" stroke-linecap="square" pointer-events="none"/>`;
+              if (!activeSet.has(`${r},${c - 1}`)) outline += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + sz}" stroke="${strk}" stroke-width="2.8" stroke-linecap="square" pointer-events="none"/>`;
+              if (!activeSet.has(`${r},${c + 1}`)) outline += `<line x1="${x + sz}" y1="${y}" x2="${x + sz}" y2="${y + sz}" stroke="${strk}" stroke-width="2.8" stroke-linecap="square" pointer-events="none"/>`;
+            }
+          }
+        }
+        return bg + fg + outline;
+      };
+
+      let s = '';
+      if (q.mode === 'grid_rect') {
+        const setA = new Set(), setB = new Set();
+        for (let r = 0; r < q.rA; r++) for (let c = 0; c < q.cA; c++) setA.add(`${r},${c}`);
+        for (let r = 0; r < q.rB; r++) for (let c = 0; c < q.cB; c++) setB.add(`${r},${c}`);
+        const wA = q.cA * 36, hA = q.rA * 36;
+        const wB = q.cB * 36, hB = q.rB * 36;
+        s += drawGrid(195 - wA / 2, 122 - hA / 2, q.rA, q.cA, setA, 'a', 'あ', '#FEF08A', '#D97706', '#92400E');
+        s += drawGrid(585 - wB / 2, 122 - hB / 2, q.rB, q.cB, setB, 'b', 'い', '#BAE6FD', '#0284C7', '#0369A1');
+      } else {
+        const setA = new Set(q.cellsA.map(([r, c]) => `${r},${c}`));
+        const setB = new Set(q.cellsB.map(([r, c]) => `${r},${c}`));
+        s += drawGrid(105, 50, 4, 5, setA, 'a', 'あ', '#FEF08A', '#D97706', '#92400E');
+        s += drawGrid(495, 50, 4, 5, setB, 'b', 'い', '#BAE6FD', '#0284C7', '#0369A1');
+      }
+
+      const makeCountPill = (id, label) => `
+        <div class="grid-count-pill side-${id}" data-pill="${id}">
+          <span>${label}</span>
+          <input type="text" readonly inputmode="none" data-slot="${id}" class="grid-count-slot" placeholder="？" aria-label="${label}の ますの かず">
+          <span>ます</span>
+        </div>
+      `;
+
+      card.innerHTML = `
+        <svg viewBox="0 0 780 212" aria-label="ますの かずを かぞえる ず">
+          <rect x="16" y="8" width="748" height="198" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2.2"/>
+          ${s}
+        </svg>
+        <div class="grid-input-row">
+          ${makeCountPill('a', 'あ')}
+          ${makeCountPill('b', 'い')}
+        </div>
+        <div class="grid-tip">ますを タップすると しるしが つけられるよ</div>
+      `;
+      card.querySelectorAll('[data-cell]').forEach(el => {
+        el.addEventListener('click', () => {
+          const k = el.dataset.cell;
+          state.markedCells[k] = !state.markedCells[k];
+          renderDiagram();
+        });
+      });
+      card.querySelectorAll('[data-pill]').forEach(pill => {
+        pill.addEventListener('click', () => {
+          if (state.completed[state.qIdx]) return;
+          state.activeSlotId = pill.dataset.pill;
+          syncGridSlots();
+        });
+      });
+      syncGridSlots();
+    }
+
+    function syncGridSlots() {
+      const done = state.completed[state.qIdx];
+      ['a', 'b'].forEach(id => {
+        const pill = document.querySelector(`[data-pill="${id}"]`);
+        const inp = document.querySelector(`[data-slot="${id}"]`);
+        if (!pill || !inp) return;
+        inp.value = state.slots[id] || '';
+        pill.classList.remove('active', 'locked', 'wrong');
+        if (done) pill.classList.add('locked');
+        else if (state.wrongFields[id]) pill.classList.add('wrong');
+        else if (state.activeSlotId === id) pill.classList.add('active');
+      });
+    }
+
+    function bindSheetDrag() {
+      const svg = document.getElementById('sheet-svg');
+      if (!svg) return;
+      svg.querySelectorAll('.drag-sheet').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const id = el.dataset.sheet;
+          const rect = svg.getBoundingClientRect();
+          const toSvg = (ev) => ({
+            x: (ev.clientX - rect.left) * (780 / rect.width),
+            y: (ev.clientY - rect.top) * (284 / rect.height)
+          });
+          const p0 = toSvg(e);
+          const orig = { ...state.sheetPos[id] };
+
+          const onMove = (ev) => {
+            const p = toSvg(ev);
+            let nx = Math.max(24, Math.min(580, orig.x + (p.x - p0.x)));
+            let ny = Math.max(18, Math.min(165, orig.y + (p.y - p0.y)));
+            // 他のシートの左上角に近づいたらスナップ
+            Object.keys(state.sheetPos).forEach(other => {
+              if (other === id) return;
+              const op = state.sheetPos[other];
+              if (Math.hypot(nx - op.x, ny - op.y) < 22) { nx = op.x; ny = op.y; }
+            });
+            state.sheetPos[id] = { x: Math.round(nx), y: Math.round(ny) };
+            el.setAttribute('transform', `translate(${state.sheetPos[id].x},${state.sheetPos[id].y})`);
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+      });
+    }
+
+    function renderRightPad() {
+      const pad = document.getElementById('pick-pad');
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+      if (q.mode === 'overlap2') {
+        pad.innerHTML = `
+          <div class="pick-pad-title">ひろい ほうを えらぼう</div>
+          <button type="button" class="pick-big-btn a${state.choice === 'a' ? ' sel' : ''}" data-pick="a" ${done ? 'disabled' : ''}>あ の ほうが ひろい</button>
+          <button type="button" class="pick-big-btn b${state.choice === 'b' ? ' sel' : ''}" data-pick="b" ${done ? 'disabled' : ''}>い の ほうが ひろい</button>
+        `;
+        pad.querySelectorAll('[data-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (done) return;
+            state.choice = btn.dataset.pick;
+            state.wrongFields = {};
+            state.resultKind = ''; state.resultText = '';
+            renderRightPad(); renderAnswerBar(); updateMainButton();
+          });
+        });
+      } else if (q.mode === 'order3') {
+        const used = (id) => state.orderPick.includes(id);
+        pad.innerHTML = `
+          <div class="pick-pad-title">ひろい じゅんに タップ</div>
+          <button type="button" class="pick-big-btn a" data-ord="a" ${done || used('a') ? 'disabled' : ''}>あ</button>
+          <button type="button" class="pick-big-btn b" data-ord="b" ${done || used('b') ? 'disabled' : ''}>い</button>
+          <button type="button" class="pick-big-btn c" data-ord="c" ${done || used('c') ? 'disabled' : ''}>う</button>
+          <button type="button" class="pick-sub-btn" id="btn-ord-pop" ${done || state.orderPick.length === 0 ? 'disabled' : ''}>1つ もどす</button>
+        `;
+        pad.querySelectorAll('[data-ord]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (done || state.orderPick.length >= 3) return;
+            state.orderPick.push(btn.dataset.ord);
+            state.wrongFields = {};
+            state.resultKind = ''; state.resultText = '';
+            renderRightPad(); renderAnswerBar(); updateMainButton();
+          });
+        });
+        const pop = document.getElementById('btn-ord-pop');
+        if (pop) pop.addEventListener('click', () => {
+          if (done) return;
+          state.orderPick.pop();
+          state.wrongFields = {};
+          state.resultKind = ''; state.resultText = '';
+          renderRightPad(); renderAnswerBar(); updateMainButton();
+        });
+      } else {
+        pad.innerHTML = '';
+      }
+    }
+
+    function makeSlotHtml(id) {
+      const done = state.completed[state.qIdx];
+      const val = state.slots[id] || '';
+      const cls = ['ans-slot'];
+      if (done) cls.push('locked');
+      else if (state.wrongFields[id]) cls.push('wrong');
+      else if (state.activeSlotId === id) cls.push('active');
+      return `<input type="text" readonly inputmode="none" data-slot="${id}" class="${cls.join(' ')}" value="${val}" aria-label="こたえらん">`;
+    }
+
+    function renderAnswerBar() {
+      const bar = document.getElementById('answer-bar');
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+      const labelMap = { a: 'あ', b: 'い', c: 'う' };
+
+      if (q.mode === 'overlap2') {
+        bar.classList.remove('compact-left');
+        const txt = state.choice ? `「${labelMap[state.choice]}」の ほうが ひろい` : 'みぎの ぼたんから えらぼう';
+        bar.innerHTML = `<span class="ans-text">${txt}</span><span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>`;
+        return;
+      }
+
+      if (q.mode === 'order3') {
+        bar.classList.remove('compact-left');
+        const box = (i) => {
+          const v = state.orderPick[i] ? labelMap[state.orderPick[i]] : '';
+          const cls = ['order-box'];
+          if (done) cls.push('locked');
+          else if (state.wrongFields.order) cls.push('wrong');
+          else if (v) cls.push('filled');
+          return `<span class="${cls.join(' ')}">${v || (i + 1)}</span>`;
+        };
+        bar.innerHTML = `<span class="ans-text">ひろい じゅん：</span>${box(0)}<span class="ans-text">→</span>${box(1)}<span class="ans-text">→</span>${box(2)}<span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>`;
+        return;
+      }
+
+      // Q3 / Q4
+      bar.classList.remove('compact-left');
+      const cCls = (side) => {
+        const cls = ['choice-btn', `side-${side}`];
+        if (state.choice === side) cls.push(done ? 'locked' : (state.wrongFields.choice ? 'wrong' : 'sel'));
+        return cls.join(' ');
+      };
+      bar.innerHTML = `
+        <span class="ans-text">ひろい ほうは？</span>
+        <button type="button" class="${cCls('a')}" data-wider="a" ${done ? 'disabled' : ''}>あ</button>
+        <button type="button" class="${cCls('b')}" data-wider="b" ${done ? 'disabled' : ''}>い</button>
+        <span id="result-badge" class="${state.resultKind ? `show ${state.resultKind}` : ''}">${state.resultText}</span>
+      `;
+      bar.querySelectorAll('[data-wider]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (done) return;
+          state.choice = btn.dataset.wider;
+          state.wrongFields.choice = false;
+          state.resultKind = ''; state.resultText = '';
+          renderAnswerBar(); updateMainButton();
+        });
+      });
+      syncGridSlots();
+    }
+
+    function canCheck() {
+      const q = currentQ();
+      if (q.mode === 'overlap2') return state.choice !== '';
+      if (q.mode === 'order3') return state.orderPick.length === 3;
+      return state.slots.a !== '' && state.slots.b !== '' && state.choice !== '';
+    }
+
+    function updateMainButton() {
+      const btn = document.getElementById('btn-main');
+      const done = state.completed[state.qIdx];
+      if (done) {
+        btn.className = 'mode-next'; btn.disabled = false;
+        btn.textContent = state.qIdx === TOTAL_Q - 1 ? 'けっかを みる 🎉' : 'つぎへ ▶';
+      } else {
+        btn.className = 'mode-check'; btn.disabled = !canCheck();
+        btn.textContent = 'まるつけ';
+      }
+      document.querySelectorAll('.num-key').forEach(k => { k.disabled = done; });
+    }
+
+    function inputDigit(d) {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || q.mode === 'overlap2' || q.mode === 'order3') return;
+      const id = state.activeSlotId;
+      if (state.wrongFields[id]) { state.slots[id] = ''; state.wrongFields[id] = false; }
+      if ((state.slots[id] || '').length >= 2) return;
+      state.slots[id] = (state.slots[id] || '') + d;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function backspaceDigit() {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || q.mode === 'overlap2' || q.mode === 'order3') return;
+      const id = state.activeSlotId;
+      state.slots[id] = (state.slots[id] || '').slice(0, -1);
+      state.wrongFields[id] = false;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function clearDigit() {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || q.mode === 'overlap2' || q.mode === 'order3') return;
+      const id = state.activeSlotId;
+      state.slots[id] = '';
+      state.wrongFields[id] = false;
+      state.resultKind = ''; state.resultText = '';
+      renderAnswerBar(); updateMainButton();
+    }
+
+    function checkAnswer() {
+      const q = currentQ();
+      if (state.completed[state.qIdx]) return;
+      let ok = false;
+      state.wrongFields = {};
+
+      if (q.mode === 'overlap2') {
+        ok = state.choice === q.wider;
+      } else if (q.mode === 'order3') {
+        ok = state.orderPick.join(',') === q.order.join(',');
+        if (!ok) state.wrongFields.order = true;
+      } else {
+        const expA = q.mode === 'grid_rect' ? q.rA * q.cA : q.cellsA.length;
+        const expB = q.mode === 'grid_rect' ? q.rB * q.cB : q.cellsB.length;
+        const expWider = expA > expB ? 'a' : 'b';
+        const okA = Number(state.slots.a) === expA;
+        const okB = Number(state.slots.b) === expB;
+        const okW = state.choice === expWider;
+        state.wrongFields = { a: !okA, b: !okB, choice: !okW };
+        ok = okA && okB && okW;
+      }
+
+      if (ok) {
+        state.completed[state.qIdx] = true;
+        state.resultKind = 'ok'; state.resultText = '〇 せいかい！';
+        if (typeof confetti === 'function') confetti({ particleCount: 28, spread: 50, origin: { y: 0.72 } });
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        state.resultKind = 'ng'; state.resultText = 'もういちど！';
+      }
+      renderProgressDots(); renderRightPad(); renderAnswerBar(); updateMainButton();
+    }
+
+    function goNext() {
+      if (state.qIdx < TOTAL_Q - 1) loadQuestion(state.qIdx + 1);
+      else {
+        const firstCorrect = state.firstTryCorrect.filter(Boolean).length;
+        const elapsed = LearningApp.getElapsedSeconds();
+        document.getElementById('clear-score-text').textContent = `4もん クリア！（1かいで せいかい：${firstCorrect} / 4もん）`;
+        document.getElementById('clear-overlay').classList.add('show');
+        try {
+          LearningApp.reportScore(firstCorrect, TOTAL_Q, { elapsedSeconds: elapsed, mistakes: state.mistakeCount });
+          LearningApp.reportClear({ score: firstCorrect, total: TOTAL_Q, elapsedSeconds: elapsed });
+        } catch (_) {}
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+      }
+    }
+
+    document.getElementById('btn-action-top').addEventListener('click', () => {
+      const q = currentQ();
+      const btn = document.getElementById('btn-action-top');
+      if (!state.aligned) {
+        state.aligned = true;
+        Object.keys(state.sheetPos).forEach(k => { state.sheetPos[k] = { x: 298, y: 78 }; });
+        btn.classList.add('on');
+        btn.textContent = 'もとに もどす';
+      } else {
+        resetPositions(q);
+        btn.classList.remove('on');
+        btn.textContent = 'かどを そろえて かさねる';
+      }
+      renderDiagram();
+    });
+
+    document.querySelectorAll('.num-key[data-digit]').forEach(btn => btn.addEventListener('click', () => inputDigit(btn.dataset.digit)));
+    document.querySelector('.num-key[data-action="bs"]').addEventListener('click', backspaceDigit);
+    document.querySelector('.num-key[data-action="clear"]').addEventListener('click', clearDigit);
+    document.getElementById('btn-main').addEventListener('click', () => state.completed[state.qIdx] ? goNext() : checkAnswer());
+    document.getElementById('btn-reset').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-retry').addEventListener('click', () => initSession(false));
+    document.getElementById('btn-finish').addEventListener('click', () => {
+      try { LearningApp.finishPlay(); } catch (_) {}
+      document.getElementById('clear-overlay').classList.remove('show');
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-nav').classList.add('show');
+      document.getElementById('btn-prev-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] - 1 + len) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+      document.getElementById('btn-next-v').addEventListener('click', () => {
+        const len = POOLS[state.qIdx].length;
+        state.vIdx[state.qIdx] = (state.vIdx[state.qIdx] + 1) % len;
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      const q = currentQ();
+      if (q.mode === 'overlap2' && !state.completed[state.qIdx]) {
+        if (e.key === 'ArrowLeft' || e.key === '1') { e.preventDefault(); state.choice = 'a'; renderRightPad(); renderAnswerBar(); updateMainButton(); return; }
+        if (e.key === 'ArrowRight' || e.key === '2') { e.preventDefault(); state.choice = 'b'; renderRightPad(); renderAnswerBar(); updateMainButton(); return; }
+      }
+      if (q.mode === 'grid_rect' || q.mode === 'grid_shape') {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); return; }
+        if (e.key === 'ArrowLeft' && !state.completed[state.qIdx]) { e.preventDefault(); state.activeSlotId = 'a'; renderAnswerBar(); return; }
+        if (e.key === 'ArrowRight' && !state.completed[state.qIdx]) { e.preventDefault(); state.activeSlotId = 'b'; renderAnswerBar(); return; }
+        if (e.key === 'Backspace') { e.preventDefault(); backspaceDigit(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); clearDigit(); return; }
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!state.completed[state.qIdx] && (q.mode === 'grid_rect' || q.mode === 'grid_shape')) {
+          if (state.activeSlotId === 'a' && state.slots.a !== '' && state.slots.b === '') {
+            state.activeSlotId = 'b'; renderAnswerBar(); return;
+          }
+        }
+        const btn = document.getElementById('btn-main');
+        if (!btn.disabled) btn.click();
+      }
+    });
+
+    initSession(true);
+  </script>
+</body>
+</html>

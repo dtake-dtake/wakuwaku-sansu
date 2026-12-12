@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>直角と 長方形・正方形</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "直角と 長方形・正方形",
+      description: "三角じょうぎの 直角を あてて かどの 形を しらべ、長方形や 正方形の へんの 長さを 見つけよう。",
+      grade: "小2",
+      subject: "算数",
+      unit: "三角形と 四角形",
+      subUnit: "直角・長方形・正方形",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林下p46-49,123"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('テスト児童'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #EEF2FF;
+      --bg-shell: #FFFFFF;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --primary: #4F46E5;
+      --primary-dark: #3730A3;
+      --primary-soft: #E0E7FF;
+      --accent: #0284C7;
+      --accent-soft: #E0F2FE;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: var(--bg-shell);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(55, 48, 163, 0.14);
+      border: 2px solid #C7D2FE;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(90deg, #3730A3 0%, #4F46E5 60%, #0284C7 100%);
+      color: #FFFFFF;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    #title-text { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #EEF2FF;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.32); }
+
+    .q-num-badge {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .dot.active { background: #FDE047; border-color: #FFFFFF; transform: scale(1.22); }
+    .dot.done { background: #22C55E; border-color: #FFFFFF; }
+    .dot.dev-jump { cursor: pointer; }
+
+    #btn-reset {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.3); }
+
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 224px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #work-area {
+      padding: 8px 12px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #F8FAFF;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .story-card {
+      background: #FFFFFF;
+      border: 2px solid #A5B4FC;
+      border-left: 6px solid var(--primary);
+      border-radius: 13px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+
+    .story-text {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.44;
+      color: var(--ink);
+    }
+
+    .q-inline-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 900;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    #stage-wrap {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 186px;
+      gap: 9px;
+    }
+    #stage-wrap.single { grid-template-columns: minmax(0, 1fr); }
+
+    #diagram-box {
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 13px;
+      padding: 5px;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #diagram-box svg { width: 100%; height: 100%; display: block; }
+
+    .tool-side {
+      background: #FFFFFF;
+      border: 2px solid #C7D2FE;
+      border-radius: 13px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      min-height: 0;
+    }
+    .tool-title { font-size: 12px; font-weight: 900; color: var(--primary-dark); text-align: center; }
+    .corner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .corner-btn {
+      border: 2px solid #818CF8;
+      border-radius: 9px;
+      background: #EEF2FF;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 5px 6px;
+      cursor: pointer;
+    }
+    .corner-btn:hover { background: #E0E7FF; }
+    .corner-btn.active { background: var(--primary); color: #FFFFFF; border-color: var(--primary-dark); }
+    .tool-status {
+      min-height: 34px;
+      border-radius: 9px;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      font-weight: 900;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F1F5F9;
+      color: var(--ink-muted);
+      line-height: 1.25;
+    }
+    .tool-status.match { background: var(--ok-soft); color: #15803D; border: 1.5px solid #86EFAC; }
+    .tool-status.mismatch { background: #FEF3C7; color: #92400E; border: 1.5px solid #FCD34D; }
+
+    #answer-card {
+      flex: 0 0 auto;
+      background: #FFFFFF;
+      border: 2px solid #94A3B8;
+      border-radius: 13px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+    }
+    #answer-card.done-card { border-color: var(--ok); background: #F0FDF4; }
+
+    .part-row { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+    .part-label {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .eq-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17.5px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    #app-shell .num-slot {
+      width: 64px;
+      height: 38px !important;
+      border: 2.5px solid #94A3B8;
+      border-radius: 10px;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    #app-shell .num-slot.focused { border-color: var(--accent); background: #EFF6FF; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22); }
+    #app-shell .num-slot.locked { border-color: var(--ok); background: var(--ok-soft); color: #15803D; cursor: default; box-shadow: none; }
+    #app-shell .num-slot.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .choice-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    #app-shell .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px !important;
+      padding: 0 14px !important;
+      border-radius: 10px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    #app-shell .choice-pill:hover:not(.selected):not(.correct):not(:disabled) { border-color: var(--primary); background: #EEF2FF; }
+    #app-shell .choice-pill:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
+    #app-shell .choice-pill.selected { border-color: var(--accent); background: var(--accent); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.22); }
+    #app-shell .choice-pill.correct,
+    #app-shell .choice-pill.selected.correct { border-color: var(--ok); background: var(--ok-soft); color: #15803D; box-shadow: none; cursor: default; }
+    #app-shell .choice-pill.wrong,
+    #app-shell .choice-pill.selected.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+    .choice-check { display: none; font-size: 13px; font-weight: 900; }
+    .choice-pill.selected .choice-check,
+    .choice-pill.correct .choice-check { display: inline; }
+
+    #feedback-bar {
+      min-height: 34px;
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #E2E8F0;
+      color: #334155;
+      flex-shrink: 0;
+    }
+    #feedback-bar.ok { background: var(--ok-soft); color: #15803D; border: 1.5px solid #86EFAC; }
+    #feedback-bar.ng { background: var(--ng-soft); color: #B91C1C; border: 1.5px solid #FCA5A5; }
+    #feedback-bar.info { background: #E0E7FF; color: #3730A3; border: 1.5px solid #A5B4FC; }
+
+    #right-col {
+      background: #1E1B4B;
+      color: #FFFFFF;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      min-height: 0;
+    }
+
+    .keypad-title { font-size: 12px; font-weight: 800; color: #C7D2FE; text-align: center; }
+    #keypad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+    #app-shell .key-btn {
+      height: 48px !important;
+      border: none;
+      border-radius: 11px;
+      background: #312E81;
+      color: #F8FAFC;
+      font-family: inherit;
+      font-size: 23px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0F0D2E;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+    .key-btn:hover { background: #4338CA; }
+    .key-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0F0D2E; }
+    #app-shell .key-btn.bs, #app-shell .key-btn.clear { background: #475569; font-size: 13.5px; padding: 0 2px; white-space: nowrap; }
+
+    .action-stack { display: flex; flex-direction: column; gap: 7px; }
+    #btn-check, #btn-next {
+      height: 54px;
+      border: none;
+      border-radius: 13px;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #btn-check {
+      background: linear-gradient(180deg, #6366F1 0%, #4F46E5 100%);
+      box-shadow: 0 4px 0 #312E81;
+    }
+    #btn-check:hover { filter: brightness(1.06); }
+    #btn-check:active { transform: translateY(2px); box-shadow: 0 2px 0 #312E81; }
+
+    #btn-next {
+      background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+      box-shadow: 0 4px 0 #14532D;
+      display: none;
+    }
+    #btn-next:hover { filter: brightness(1.06); }
+
+    .hint-mini { background: rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 6px 8px; font-size: 11px; font-weight: 700; color: #E2E8F0; line-height: 1.35; text-align: center; }
+
+    #overlay-screen {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(238, 242, 255, 0.96);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    #overlay-screen.hidden { display: none; }
+
+    .overlay-card {
+      width: 680px;
+      max-width: 96%;
+      background: #FFFFFF;
+      border: 3px solid var(--primary);
+      border-radius: 22px;
+      padding: 20px 26px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(55, 48, 163, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+    }
+    .overlay-pill { background: var(--primary-soft); color: var(--primary-dark); font-size: 13px; font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+    .overlay-title { font-size: 24px; font-weight: 900; color: var(--ink); line-height: 1.3; }
+    .overlay-desc { font-size: 15px; font-weight: 700; color: var(--ink-muted); line-height: 1.5; }
+    .stats-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .stat-chip { background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 6px 14px; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+
+    .btn-primary-lg {
+      margin-top: 2px;
+      padding: 11px 34px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #6366F1 0%, #4F46E5 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #312E81;
+    }
+    .btn-primary-lg:hover { filter: brightness(1.06); }
+    .btn-row { display: flex; gap: 12px; justify-content: center; }
+    .btn-secondary-lg {
+      margin-top: 2px;
+      padding: 11px 24px;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-secondary-lg:hover { background: #EEF2FF; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">直角と 長方形・正方形</span>
+        <span class="badge-page">下 p.46〜49・123</span>
+      </div>
+      <div class="top-right">
+        <div class="dev-bar" id="dev-bar">
+          <button class="dev-btn" id="dev-q-btn" type="button">📂 1/5 ▶</button>
+          <button class="dev-btn" id="dev-v-btn" type="button">🎲 1/4 ▶</button>
+        </div>
+        <span class="q-num-badge" id="q-pill">もんだい 1 / 5</span>
+        <div id="progress-dots"></div>
+        <button id="btn-reset" type="button">🔄 はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <main id="work-area">
+        <section class="story-card">
+          <div class="story-text" id="q-story"></div>
+        </section>
+
+        <section id="stage-wrap">
+          <div id="diagram-box"></div>
+          <div class="tool-side" id="tool-side"></div>
+        </section>
+
+        <section id="answer-card"></section>
+
+        <div id="feedback-bar" class="info">
+          <span id="feedback-text">三角じょうぎの 直角を かどに あてて しらべよう！</span>
+          <span id="step-indicator"></span>
+        </div>
+      </main>
+
+      <aside id="right-col">
+        <div>
+          <div class="keypad-title">数字ボタン</div>
+          <div id="keypad-grid">
+            <button class="key-btn" data-key="7" type="button">7</button>
+            <button class="key-btn" data-key="8" type="button">8</button>
+            <button class="key-btn" data-key="9" type="button">9</button>
+            <button class="key-btn" data-key="4" type="button">4</button>
+            <button class="key-btn" data-key="5" type="button">5</button>
+            <button class="key-btn" data-key="6" type="button">6</button>
+            <button class="key-btn" data-key="1" type="button">1</button>
+            <button class="key-btn" data-key="2" type="button">2</button>
+            <button class="key-btn" data-key="3" type="button">3</button>
+            <button class="key-btn clear" data-action="clear" type="button">けす</button>
+            <button class="key-btn" data-key="0" type="button">0</button>
+            <button class="key-btn bs" data-action="bs" type="button">1字けす</button>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btn-check" type="button">💮 まるつけ</button>
+          <button id="btn-next" type="button">つぎの もんだいへ ▶</button>
+          <div class="hint-mini">
+            キーボードの 数字・やじるし・Enter でも 入れられるよ
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="overlay-screen"></div>
+  </div>
+
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const CORNER_NAMES = ['あ', 'い', 'う', 'え'];
+
+    function drawDimArc(x1, y1, x2, y2, offset, label, color = '#1E293B') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const isVert = Math.abs(dy) > Math.abs(dx) * 1.5;
+      const adjOffset = isVert ? Math.sign(offset || 1) * Math.max(Math.abs(offset), 22) : offset;
+      const mx = (x1 + x2) / 2 + nx * adjOffset * 2;
+      const my = (y1 + y2) / 2 + ny * adjOffset * 2;
+      const mid = {
+        x: 0.25 * x1 + 0.5 * mx + 0.25 * x2,
+        y: 0.25 * y1 + 0.5 * my + 0.25 * y2
+      };
+      const textW = Math.max(26, label.length * 8.5 + 8);
+      const textH = 18;
+      return `
+        <path d="M ${x1.toFixed(1)},${y1.toFixed(1)} Q ${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.7" stroke-dasharray="4,3"/>
+        <rect x="${(mid.x - textW / 2).toFixed(1)}" y="${(mid.y - textH / 2).toFixed(1)}" width="${textW.toFixed(1)}" height="${textH}" rx="4" fill="#F8FAFC"/>
+        <text x="${mid.x.toFixed(1)}" y="${(mid.y + 4.5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="${color}">${label}</text>
+      `;
+    }
+
+    function isCornerRight(pts, i) {
+      const n = pts.length;
+      const pPrev = pts[(i - 1 + n) % n];
+      const pCur = pts[i];
+      const pNext = pts[(i + 1) % n];
+      const v1x = pPrev[0] - pCur[0], v1y = pPrev[1] - pCur[1];
+      const v2x = pNext[0] - pCur[0], v2y = pNext[1] - pCur[1];
+      const dot = v1x * v2x + v1y * v2y;
+      const mag = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1;
+      return Math.abs(dot / mag) < 0.02;
+    }
+
+    function drawSetSquareAt(pts, i, matched) {
+      const n = pts.length;
+      const pCur = pts[i];
+      const pNext = pts[(i + 1) % n];
+      const ex = pNext[0] - pCur[0], ey = pNext[1] - pCur[1];
+      const len = Math.hypot(ex, ey) || 1;
+      const tx = ex / len, ty = ey / len;
+      const nx = -ty, ny = tx;
+      const L1 = 62, L2 = 46;
+      const ax = pCur[0] + tx * L1, ay = pCur[1] + ty * L1;
+      const bx = pCur[0] + nx * L2, by = pCur[1] + ny * L2;
+      const hx = pCur[0] + tx * 21 + nx * 16, hy = pCur[1] + ty * 21 + ny * 16;
+      const col = matched ? '#0284C7' : '#EA580C';
+      const fill = matched ? 'rgba(56,189,248,0.32)' : 'rgba(251,146,60,0.28)';
+      return `
+        <polygon points="${pCur[0]},${pCur[1]} ${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}"
+          fill="${fill}" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="#FFFFFF" stroke="${col}" stroke-width="1.6"/>
+      `;
+    }
+
+    const Q_VARIANTS = {
+      q1: [
+        {
+          story: 'あ・い・う・えの かどに 三角じょうぎを あてて しらべよう。直角は いくつ あり、長方形と いえますか。',
+          pts: [[145, 34], [335, 34], [405, 146], [145, 146]],
+          rightCount: 2,
+          answerWord: 'not_rect',
+          choices: [
+            { val: 'is_rect', label: '長方形と いえる' },
+            { val: 'not_rect', label: '長方形では ない' }
+          ]
+        },
+        {
+          story: 'あ・い・う・えの 4つの かどを 三角じょうぎで しらべよう。直角は いくつ あり、長方形と いえますか。',
+          pts: [[165, 36], [395, 36], [395, 146], [165, 146]],
+          rightCount: 4,
+          answerWord: 'is_rect',
+          choices: [
+            { val: 'not_rect', label: '長方形では ない' },
+            { val: 'is_rect', label: '長方形と いえる' }
+          ]
+        },
+        {
+          story: 'ななめに おかれた 下の 四角形の かどを しらべよう。直角は いくつ あり、長方形と いえますか。',
+          pts: [[190, 26], [390, 56], [372, 152], [172, 122]],
+          rightCount: 4,
+          answerWord: 'is_rect',
+          choices: [
+            { val: 'is_rect', label: '長方形と いえる' },
+            { val: 'not_rect', label: '長方形では ない' }
+          ]
+        },
+        {
+          story: 'あ・い・う・えの かどに 三角じょうぎを あてて しらべよう。直角は いくつ あり、長方形と いえますか。',
+          pts: [[165, 42], [320, 74], [390, 148], [165, 148]],
+          rightCount: 1,
+          answerWord: 'not_rect',
+          choices: [
+            { val: 'not_rect', label: '長方形では ない' },
+            { val: 'is_rect', label: '長方形と いえる' }
+          ]
+        }
+      ],
+      q2: [
+        {
+          story: '下の 長方形で、アと イの へんの 長さは それぞれ 何cm ですか。きまりも えらぼう。',
+          wCm: 8, hCm: 4, scale: 26,
+          topLabel: '8 cm', leftLabel: '4 cm', rightLabel: 'ア cm', bottomLabel: 'イ cm',
+          ansA: 4, ansB: 8, ruleAnswer: 'opp',
+          choices: [
+            { val: 'all', label: '4つの へんが みんな 同じ' },
+            { val: 'opp', label: 'むかいあう 2つの へんが 同じ' }
+          ]
+        },
+        {
+          story: '下の 長方形で、アと イの へんの 長さは それぞれ 何cm ですか。きまりも えらぼう。',
+          wCm: 7, hCm: 5, scale: 22,
+          topLabel: 'ア cm', leftLabel: 'イ cm', rightLabel: '5 cm', bottomLabel: '7 cm',
+          ansA: 7, ansB: 5, ruleAnswer: 'opp',
+          choices: [
+            { val: 'opp', label: 'むかいあう 2つの へんが 同じ' },
+            { val: 'all', label: '4つの へんが みんな 同じ' }
+          ]
+        },
+        {
+          story: 'たて長の 長方形です。アと イの へんの 長さは それぞれ 何cm ですか。きまりも えらぼう。',
+          wCm: 3, hCm: 6, scale: 19,
+          topLabel: '3 cm', leftLabel: 'ア cm', rightLabel: '6 cm', bottomLabel: 'イ cm',
+          ansA: 6, ansB: 3, ruleAnswer: 'opp',
+          choices: [
+            { val: 'all', label: '4つの へんが みんな 同じ' },
+            { val: 'opp', label: 'むかいあう 2つの へんが 同じ' }
+          ]
+        },
+        {
+          story: 'よこに 広い 長方形です。アと イの へんの 長さは それぞれ 何cm ですか。きまりも えらぼう。',
+          wCm: 9, hCm: 3, scale: 26,
+          topLabel: '9 cm', leftLabel: '3 cm', rightLabel: 'ア cm', bottomLabel: 'イ cm',
+          ansA: 3, ansB: 9, ruleAnswer: 'opp',
+          choices: [
+            { val: 'opp', label: 'むかいあう 2つの へんが 同じ' },
+            { val: 'half', label: 'となりあう へんと 同じ' }
+          ]
+        }
+      ],
+      q3: [
+        {
+          story: '4つの かどが みんな 直角で、4つの へんの 長さが みんな 同じ 四角形です。アの 長さと 形の なまえを 答えよう。',
+          mode: 'square', side: 5,
+          ansSlot: 5, ansChoice: 'sq',
+          choices: [
+            { val: 'rect', label: '長方形' },
+            { val: 'sq', label: '正方形' }
+          ]
+        },
+        {
+          story: '下の 四角形は 正方形です。左の へんが 7cm のとき、下の アの へんは 何cm ですか。きまりも えらぼう。',
+          mode: 'square', side: 7,
+          ansSlot: 7, ansChoice: 'all4',
+          choices: [
+            { val: 'opp2', label: 'むかいあう 2つだけ 同じ' },
+            { val: 'all4', label: '4つの へんの 長さが みんな 同じ' }
+          ]
+        },
+        {
+          story: 'たて 4cm、よこ 7cm の 長方形の 紙を おって、下のように 切ります。できる 形の 1つの へん（ア）は 何cm で、どんな 形？',
+          mode: 'fold', hCm: 4, wCm: 7,
+          ansSlot: 4, ansChoice: 'sq',
+          choices: [
+            { val: 'sq', label: '正方形' },
+            { val: 'rect', label: '長方形' }
+          ]
+        },
+        {
+          story: 'たて 5cm、よこ 8cm の 長方形の 紙を おって、下のように 切ります。できる 形の 1つの へん（ア）は 何cm で、どんな 形？',
+          mode: 'fold', hCm: 5, wCm: 8,
+          ansSlot: 5, ansChoice: 'sq',
+          choices: [
+            { val: 'rect', label: '長方形' },
+            { val: 'sq', label: '正方形' }
+          ]
+        }
+      ],
+      q4: [
+        {
+          story: '方がん紙に かかれた ななめの 四角形です。あ・い・う・えに 三角じょうぎを あてて、直角の 数と 形の なまえを 見つけよう！',
+          gridPts: [[4, 1], [6, 2], [5, 4], [3, 3]],
+          rightCount: 4, ansShape: 'sq',
+          choices: [
+            { val: 'rect', label: '長方形' },
+            { val: 'sq', label: '正方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' }
+          ]
+        },
+        {
+          story: 'ななめに かかれた 下の 四角形です。かどに 三角じょうぎを あてて、直角の 数と 形の なまえを たしかめよう！',
+          gridPts: [[3, 0], [7, 2], [6, 4], [2, 2]],
+          rightCount: 4, ansShape: 'rect',
+          choices: [
+            { val: 'sq', label: '正方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' },
+            { val: 'rect', label: '長方形' }
+          ]
+        },
+        {
+          story: 'ななめに かかれた 下の 四角形です。三角じょうぎを あてて、直角の 数と 形の なまえを しらべよう！',
+          gridPts: [[5, 0], [8, 2], [5, 4], [2, 2]],
+          rightCount: 0, ansShape: 'quad',
+          choices: [
+            { val: 'quad', label: 'どちらでもない 四角形' },
+            { val: 'sq', label: '正方形' },
+            { val: 'rect', label: '長方形' }
+          ]
+        },
+        {
+          story: 'へんの むきが ななめの 四角形です。あ・い・う・えに 三角じょうぎを あてて、直角の 数と 形の なまえを えらぼう！',
+          gridPts: [[3, 1], [7, 1], [8, 4], [4, 4]],
+          rightCount: 0, ansShape: 'quad',
+          choices: [
+            { val: 'rect', label: '長方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' },
+            { val: 'sq', label: '正方形' }
+          ]
+        }
+      ],
+      q5: [
+        {
+          story: 'かどが みんな 直角で、たて 6cm・よこ 6cm の おり紙です。形の なまえと 直角の 数を 答えよう。',
+          itemKind: 'origami_sq',
+          ansChoice: 'sq', ansSlot: 4, slotPrefix: '直角の かどは', slotUnit: 'こ',
+          choices: [
+            { val: 'rect', label: '長方形' },
+            { val: 'sq', label: '正方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' }
+          ]
+        },
+        {
+          story: 'かどが みんな 直角で、たて 8cm・よこ 5cm の はがきです。形の なまえと 直角の 数を 答えよう。',
+          itemKind: 'postcard_rect',
+          ansChoice: 'rect', ansSlot: 4, slotPrefix: '直角の かどは', slotUnit: 'こ',
+          choices: [
+            { val: 'sq', label: '正方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' },
+            { val: 'rect', label: '長方形' }
+          ]
+        },
+        {
+          story: '4つの へんは みんな 5cm だけど、直角の かどが 1つも ない かざりタイルです。形の なまえと 直角の 数を 答えよう。',
+          itemKind: 'tilted_tile',
+          ansChoice: 'quad', ansSlot: 0, slotPrefix: '直角の かどは', slotUnit: 'こ',
+          choices: [
+            { val: 'quad', label: 'どちらでもない 四角形' },
+            { val: 'sq', label: '正方形' },
+            { val: 'rect', label: '長方形' }
+          ]
+        },
+        {
+          story: '1つの へんが 6cm の 正方形の おり紙を、まんなかの 直線で 半分に 切りました。できた 1まいは どんな 形で、直角は いくつ？',
+          itemKind: 'cut_half_sq',
+          ansChoice: 'rect', ansSlot: 4, slotPrefix: '1まいにある 直角は', slotUnit: 'こ',
+          choices: [
+            { val: 'sq', label: '正方形' },
+            { val: 'rect', label: '長方形' },
+            { val: 'quad', label: 'どちらでもない 四角形' }
+          ]
+        }
+      ]
+    };
+
+    const state = {
+      qIdx: 0,
+      variantIdx: [0, 0, 0, 0, 0],
+      completed: [false, false, false, false, false],
+      mistakes: 0,
+      startTime: Date.now(),
+      bestStats: null,
+      slotValues: {},
+      lockedSlots: {},
+      wrongSlots: {},
+      overwriteSlots: {},
+      selectedChoice: null,
+      lockedChoice: false,
+      wrongChoice: false,
+      activeSlotId: 's1',
+      focusArea: 'slot',
+      activeCorner: 0
+    };
+
+    function pickRandomVariants() {
+      for (let i = 0; i < 5; i++) {
+        const arr = Q_VARIANTS['q' + (i + 1)];
+        state.variantIdx[i] = Math.floor(Math.random() * arr.length);
+      }
+    }
+
+    function getCurrentVariant() {
+      return Q_VARIANTS['q' + (state.qIdx + 1)][state.variantIdx[state.qIdx]];
+    }
+
+    function clearQuestionInputs() {
+      state.slotValues = {};
+      state.lockedSlots = {};
+      state.wrongSlots = {};
+      state.overwriteSlots = {};
+      state.selectedChoice = null;
+      state.lockedChoice = false;
+      state.wrongChoice = false;
+      state.activeSlotId = 's1';
+      state.focusArea = 'slot';
+      state.activeCorner = 0;
+    }
+
+    function getSlotIds() {
+      if (state.qIdx === 1) return ['s1', 's2'];
+      return ['s1'];
+    }
+
+    function getNextPendingTarget() {
+      if (state.completed[state.qIdx]) return null;
+      const ids = getSlotIds().filter(id => !state.lockedSlots[id]);
+      const emptyIds = ids.filter(id => !(state.slotValues[id] || '').trim());
+      const hasChoice = document.querySelectorAll('.choice-pill').length > 0 && !state.lockedChoice;
+      const choicePending = hasChoice && !state.selectedChoice;
+
+      if (emptyIds.length > 0) {
+        const curIdx = ids.indexOf(state.activeSlotId);
+        const nextEmpty = ids.find((id, i) => i > curIdx && emptyIds.includes(id)) || emptyIds[0];
+        if (nextEmpty && nextEmpty !== state.activeSlotId) {
+          return { type: 'slot', id: nextEmpty };
+        }
+      }
+      const curVal = (state.slotValues[state.activeSlotId] || '').trim();
+      if (ids.length > 0 && curVal !== '' && choicePending) {
+        return { type: 'choice' };
+      }
+      if (!choicePending && emptyIds.length > 0) {
+        return { type: 'slot', id: emptyIds[0] };
+      }
+      return null;
+    }
+
+    function updateCheckBtnText() {
+      const btn = document.getElementById('btn-check');
+      if (!btn) return;
+      btn.textContent = getNextPendingTarget() ? 'つぎへ ▶' : '💮 まるつけ';
+    }
+
+    function ensureActiveSlot() {
+      const ids = getSlotIds();
+      if (!ids.includes(state.activeSlotId) || state.lockedSlots[state.activeSlotId]) {
+        state.activeSlotId = ids.find(id => !state.lockedSlots[id]) || ids[0];
+      }
+      document.querySelectorAll('.num-slot').forEach(el => {
+        el.classList.toggle('focused', state.focusArea === 'slot' && el.dataset.slot === state.activeSlotId && !state.lockedSlots[el.dataset.slot]);
+      });
+      updateCheckBtnText();
+    }
+
+    function setFeedback(kind, msg) {
+      const bar = document.getElementById('feedback-bar');
+      bar.className = kind;
+      document.getElementById('feedback-text').textContent = msg;
+      document.getElementById('step-indicator').textContent = state.completed[state.qIdx] ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function renderProgressDots() {
+      const box = document.getElementById('progress-dots');
+      box.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (state.completed[i] ? ' done' : (i === state.qIdx ? ' active' : '')) + (isLocalhost ? ' dev-jump' : '');
+        if (isLocalhost) {
+          d.title = `${i + 1}もん目へ`;
+          d.addEventListener('click', () => jumpToQuestion(i));
+        }
+        box.appendChild(d);
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.qIdx = idx;
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      renderQuestion();
+      setFeedback('info', `${idx + 1}もん目を ひらいたよ。`);
+    }
+
+    function renderDiagramAndTools() {
+      const q = getCurrentVariant();
+      const box = document.getElementById('diagram-box');
+      const wrap = document.getElementById('stage-wrap');
+      const tool = document.getElementById('tool-side');
+      const qi = state.qIdx;
+      const done = state.completed[qi];
+
+      if (qi === 0 || qi === 3) {
+        wrap.classList.remove('single');
+        tool.style.display = 'flex';
+
+        let pts;
+        let gridHtml = '';
+        if (qi === 0) {
+          pts = q.pts;
+        } else {
+          const step = 33, ox = 112, oy = 18;
+          for (let gx = 0; gx <= 10; gx++) {
+            const x = ox + gx * step;
+            gridHtml += `<line x1="${x}" y1="${oy}" x2="${x}" y2="${oy + 4 * step}" stroke="#CBD5E1" stroke-width="1.3"/>`;
+          }
+          for (let gy = 0; gy <= 4; gy++) {
+            const y = oy + gy * step;
+            gridHtml += `<line x1="${ox}" y1="${y}" x2="${ox + 10 * step}" y2="${y}" stroke="#CBD5E1" stroke-width="1.3"/>`;
+          }
+          pts = q.gridPts.map(([gx, gy]) => [ox + gx * step, oy + gy * step]);
+        }
+
+        const cIdx = state.activeCorner;
+        const matched = isCornerRight(pts, cIdx);
+        const setSq = drawSetSquareAt(pts, cIdx, matched);
+        const polyPts = pts.map(p => `${p[0]},${p[1]}`).join(' ');
+        const cx = pts.reduce((s, p) => s + p[0], 0) / 4;
+        const cy = pts.reduce((s, p) => s + p[1], 0) / 4;
+
+        const labelsHtml = pts.map((p, idx) => {
+          const isCur = idx === cIdx;
+          const vx = p[0] - cx, vy = p[1] - cy;
+          const vLen = Math.hypot(vx, vy) || 1;
+          const lx = p[0] + (vx / vLen) * 18;
+          const ly = p[1] + (vy / vLen) * 18;
+          return `
+            <g class="svg-corner" data-cidx="${idx}" style="cursor:pointer;">
+              <circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${isCur ? '#4F46E5' : '#3730A3'}"/>
+              <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${isCur ? 12 : 10.5}" fill="${isCur ? '#4F46E5' : '#FFFFFF'}" stroke="#4F46E5" stroke-width="2.2"/>
+              <text x="${lx.toFixed(1)}" y="${(ly + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="900" fill="${isCur ? '#FFFFFF' : '#3730A3'}">${CORNER_NAMES[idx]}</text>
+            </g>
+          `;
+        }).join('');
+
+        box.innerHTML = `
+          <svg viewBox="0 0 540 176" aria-label="三角じょうぎで しらべる ず">
+            <rect x="8" y="6" width="524" height="164" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+            ${gridHtml}
+            <polygon points="${polyPts}" fill="rgba(99,102,241,0.14)" stroke="#3730A3" stroke-width="3.4" stroke-linejoin="round"/>
+            ${setSq}
+            ${labelsHtml}
+          </svg>
+        `;
+
+        box.querySelectorAll('.svg-corner').forEach(g => {
+          g.addEventListener('click', () => {
+            state.activeCorner = Number(g.dataset.cidx);
+            renderDiagramAndTools();
+          });
+        });
+
+        tool.innerHTML = `
+          <div class="tool-title">三角じょうぎを あてる</div>
+          <div class="corner-grid">
+            ${CORNER_NAMES.map((nm, idx) => `
+              <button type="button" class="corner-btn ${idx === cIdx ? 'active' : ''}" data-cbtn="${idx}">かど ${nm}</button>
+            `).join('')}
+          </div>
+          <div class="tool-status ${matched ? 'match' : 'mismatch'}">
+            かど ${CORNER_NAMES[cIdx]}：${matched ? 'ぴったり あう！' : 'ぴったり あわない'}
+          </div>
+        `;
+        tool.querySelectorAll('.corner-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.activeCorner = Number(b.dataset.cbtn);
+            renderDiagramAndTools();
+          });
+        });
+        return;
+      }
+
+      wrap.classList.add('single');
+      tool.style.display = 'none';
+
+      if (qi === 1) {
+        const w = q.wCm * q.scale;
+        const h = q.hCm * q.scale;
+        const x0 = Math.round(300 - w / 2);
+        const y0 = Math.round(88 - h / 2);
+        const topCol = q.topLabel.includes('ア') || q.topLabel.includes('イ') ? '#DC2626' : '#1E293B';
+        const botCol = q.bottomLabel.includes('ア') || q.bottomLabel.includes('イ') ? '#DC2626' : '#1E293B';
+        const leftCol = q.leftLabel.includes('ア') || q.leftLabel.includes('イ') ? '#DC2626' : '#1E293B';
+        const rightCol = q.rightLabel.includes('ア') || q.rightLabel.includes('イ') ? '#DC2626' : '#1E293B';
+        box.innerHTML = `
+          <svg viewBox="0 0 600 176" aria-label="長方形の ず">
+            <rect x="8" y="6" width="584" height="164" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+            <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="0" fill="#E0E7FF" stroke="#3730A3" stroke-width="3.2" stroke-linejoin="miter"/>
+            <polyline points="${x0 + 12},${y0} ${x0 + 12},${y0 + 12} ${x0},${y0 + 12}" fill="none" stroke="#4F46E5" stroke-width="2"/>
+            <polyline points="${x0 + w - 12},${y0} ${x0 + w - 12},${y0 + 12} ${x0 + w},${y0 + 12}" fill="none" stroke="#4F46E5" stroke-width="2"/>
+            <polyline points="${x0 + 12},${y0 + h} ${x0 + 12},${y0 + h - 12} ${x0},${y0 + h - 12}" fill="none" stroke="#4F46E5" stroke-width="2"/>
+            <polyline points="${x0 + w - 12},${y0 + h} ${x0 + w - 12},${y0 + h - 12} ${x0 + w},${y0 + h - 12}" fill="none" stroke="#4F46E5" stroke-width="2"/>
+            ${drawDimArc(x0, y0 - 2, x0 + w, y0 - 2, -12, q.topLabel, topCol)}
+            ${drawDimArc(x0, y0 + h + 2, x0 + w, y0 + h + 2, 12, q.bottomLabel, botCol)}
+            ${drawDimArc(x0 - 2, y0 + h, x0 - 2, y0, -16, q.leftLabel, leftCol)}
+            ${drawDimArc(x0 + w + 2, y0, x0 + w + 2, y0 + h, -16, q.rightLabel, rightCol)}
+          </svg>
+        `;
+        return;
+      }
+
+      if (qi === 2) {
+        if (q.mode === 'square') {
+          const s = 104, x0 = 248, y0 = 34;
+          const botLbl = done ? `${q.side} cm` : 'ア cm';
+          box.innerHTML = `
+            <svg viewBox="0 0 600 176" aria-label="正方形の ず">
+              <rect x="8" y="6" width="584" height="164" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+              <rect x="${x0}" y="${y0}" width="${s}" height="${s}" rx="0" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="3.2" stroke-linejoin="miter"/>
+              <polyline points="${x0 + 12},${y0} ${x0 + 12},${y0 + 12} ${x0},${y0 + 12}" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+              <polyline points="${x0 + s - 12},${y0} ${x0 + s - 12},${y0 + 12} ${x0 + s},${y0 + 12}" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+              <polyline points="${x0 + 12},${y0 + s} ${x0 + 12},${y0 + s - 12} ${x0},${y0 + s - 12}" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+              <polyline points="${x0 + s - 12},${y0 + s} ${x0 + s - 12},${y0 + s - 12} ${x0 + s},${y0 + s - 12}" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+              ${drawDimArc(x0 - 2, y0 + s, x0 - 2, y0, -16, `${q.side} cm`, '#1E293B')}
+              ${drawDimArc(x0, y0 + s + 2, x0 + s, y0 + s + 2, 12, botLbl, done ? '#15803D' : '#DC2626')}
+            </svg>
+          `;
+        } else {
+          // Fold rectangular sheet to cut largest square (no pre-colored square spoiler before done!)
+          const unit = q.wCm >= 8 ? 22 : 24;
+          const fullW = q.wCm * unit;
+          const h = q.hCm * unit;
+          const x0 = Math.round(300 - fullW / 2);
+          const y0 = Math.round(88 - h / 2);
+          const botLbl = done ? `${q.hCm} cm` : 'ア cm';
+          box.innerHTML = `
+            <svg viewBox="0 0 600 176" aria-label="長方形の 紙を おって 切る ず">
+              <rect x="8" y="6" width="584" height="164" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+              <rect x="${x0}" y="${y0}" width="${fullW}" height="${h}" rx="0" fill="#FEF9C3" stroke="#CA8A04" stroke-width="3" stroke-linejoin="miter"/>
+              ${done ? `<rect x="${x0}" y="${y0}" width="${h}" height="${h}" rx="0" fill="#DCFCE7" stroke="#16A34A" stroke-width="3" stroke-linejoin="miter"/>` : ''}
+              <polygon points="${x0},${y0 + h} ${x0},${y0} ${x0 + h},${y0}" fill="rgba(253,224,71,0.45)" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+              <line x1="${x0 + h}" y1="${y0 - 6}" x2="${x0 + h}" y2="${y0 + h + 6}" stroke="#DC2626" stroke-width="3" stroke-dasharray="6,4"/>
+              ${drawDimArc(x0 - 2, y0 + h, x0 - 2, y0, -16, `${q.hCm} cm`, '#1E293B')}
+              ${drawDimArc(x0, y0 - 2, x0 + fullW, y0 - 2, -12, `${q.wCm} cm`, '#1E293B')}
+              ${drawDimArc(x0, y0 + h + 2, x0 + h, y0 + h + 2, 12, botLbl, done ? '#15803D' : '#DC2626')}
+            </svg>
+          `;
+        }
+        return;
+      }
+
+      // Q5: Concrete lightweight SVG items (origami, postcard, tilted tile, cut origami)
+      let svgBody = '';
+      if (q.itemKind === 'origami_sq') {
+        const s = 104, x0 = 248, y0 = 34;
+        svgBody = `
+          <rect x="${x0}" y="${y0}" width="${s}" height="${s}" fill="#FDE68A" stroke="#D97706" stroke-width="3"/>
+          <polyline points="${x0 + 12},${y0} ${x0 + 12},${y0 + 12} ${x0},${y0 + 12}" fill="none" stroke="#B45309" stroke-width="2"/>
+          <polyline points="${x0 + s - 12},${y0} ${x0 + s - 12},${y0 + 12} ${x0 + s},${y0 + 12}" fill="none" stroke="#B45309" stroke-width="2"/>
+          <polyline points="${x0 + 12},${y0 + s} ${x0 + 12},${y0 + s - 12} ${x0},${y0 + s - 12}" fill="none" stroke="#B45309" stroke-width="2"/>
+          <polyline points="${x0 + s - 12},${y0 + s} ${x0 + s - 12},${y0 + s - 12} ${x0 + s},${y0 + s - 12}" fill="none" stroke="#B45309" stroke-width="2"/>
+          ${drawDimArc(x0 - 2, y0 + s, x0 - 2, y0, -16, '6 cm', '#92400E')}
+          ${drawDimArc(x0, y0 + s + 2, x0 + s, y0 + s + 2, 12, '6 cm', '#92400E')}
+        `;
+      } else if (q.itemKind === 'postcard_rect') {
+        const w = 82, h = 124, x0 = 259, y0 = 18;
+        const zipXs = [292, 298, 304, 312, 318, 324, 330];
+        const zipBoxes = zipXs.map(zx =>
+          `<rect x="${zx}" y="${y0 + 12}" width="5" height="8" fill="none" stroke="#E11D48" stroke-width="1.2"/>`
+        ).join('');
+        svgBody = `
+          <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#FFFFFF" stroke="#475569" stroke-width="3"/>
+          <rect x="${x0 + 9}" y="${y0 + 12}" width="16" height="20" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+          ${zipBoxes}
+          <polyline points="${x0 + 11},${y0 + h} ${x0 + 11},${y0 + h - 11} ${x0},${y0 + h - 11}" fill="none" stroke="#3730A3" stroke-width="2"/>
+          <polyline points="${x0 + w - 11},${y0 + h} ${x0 + w - 11},${y0 + h - 11} ${x0 + w},${y0 + h - 11}" fill="none" stroke="#3730A3" stroke-width="2"/>
+          ${drawDimArc(x0 - 2, y0 + h, x0 - 2, y0, -22, '8 cm', '#1E293B')}
+          ${drawDimArc(x0, y0 + h + 2, x0 + w, y0 + h + 2, 12, '5 cm', '#1E293B')}
+        `;
+      } else if (q.itemKind === 'tilted_tile') {
+        svgBody = `
+          <polygon points="300,26 404,88 300,150 196,88" fill="#CCFBF1" stroke="#0D9488" stroke-width="3.2" stroke-linejoin="round"/>
+          ${drawDimArc(196, 88, 300, 26, -12, '5 cm', '#115E59')}
+          ${drawDimArc(300, 26, 404, 88, -12, '5 cm', '#115E59')}
+        `;
+      } else {
+        // 6cm square cut in half along vertical midline
+        const s = 104, x0 = 248, y0 = 34;
+        svgBody = `
+          <rect x="${x0}" y="${y0}" width="${s / 2}" height="${s}" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/>
+          <rect x="${x0 + s / 2 + 12}" y="${y0}" width="${s / 2}" height="${s}" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2.2" stroke-dasharray="5,3"/>
+          <line x1="${x0 + s / 2 + 6}" y1="${y0 - 8}" x2="${x0 + s / 2 + 6}" y2="${y0 + s + 8}" stroke="#DC2626" stroke-width="2.6" stroke-dasharray="5,4"/>
+          ${drawDimArc(x0 - 2, y0 + s, x0 - 2, y0, -16, '6 cm', '#075985')}
+          ${drawDimArc(x0, y0 + s + 2, x0 + s / 2, y0 + s + 2, 12, '3 cm', '#075985')}
+        `;
+      }
+      box.innerHTML = `
+        <svg viewBox="0 0 600 176" aria-label="形の ず">
+          <rect x="8" y="6" width="584" height="164" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+          ${svgBody}
+        </svg>
+      `;
+    }
+
+    function renderChoiceGroupHtml(choices) {
+      const done = state.completed[state.qIdx] || state.lockedChoice;
+      return `
+        <div class="choice-group">
+          ${choices.map(c => {
+            const isSel = state.selectedChoice === c.val;
+            let cls = 'choice-pill';
+            if (done && isSel) cls += ' correct';
+            else if (isSel && state.wrongChoice) cls += ' wrong';
+            else if (isSel) cls += ' selected';
+            return `<button type="button" class="${cls}" data-choice="${c.val}" ${done ? 'disabled' : ''}>
+              <span class="choice-check">✔</span>${c.label}
+            </button>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderSlotHtml(slotId) {
+      const val = state.slotValues[slotId] || '';
+      const cls = state.lockedSlots[slotId] ? 'locked' : (state.wrongSlots[slotId] ? 'wrong' : '');
+      return `<input type="text" readonly inputmode="none" class="num-slot ${cls}" data-slot="${slotId}" value="${val}" placeholder="？" aria-label="数字">`;
+    }
+
+    function renderAnswerCard() {
+      const q = getCurrentVariant();
+      const card = document.getElementById('answer-card');
+      const done = state.completed[state.qIdx];
+      card.className = done ? 'done-card' : '';
+
+      if (state.qIdx === 0) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① 直角の 数</span>
+            <div class="eq-inline">
+              <span>この 四角形に 直角は</span>${renderSlotHtml('s1')}<span>こ ある</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② 長方形かな？</span>
+            ${renderChoiceGroupHtml(q.choices)}
+          </div>
+        `;
+      } else if (state.qIdx === 1) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① へんの 長さ</span>
+            <div class="eq-inline">
+              <span>アは</span>${renderSlotHtml('s1')}<span>cm ／ イは</span>${renderSlotHtml('s2')}<span>cm</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② 長方形の きまり</span>
+            ${renderChoiceGroupHtml(q.choices)}
+          </div>
+        `;
+      } else if (state.qIdx === 2) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① へんの 長さ</span>
+            <div class="eq-inline">
+              <span>アの へんは</span>${renderSlotHtml('s1')}<span>cm</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② えらぼう</span>
+            ${renderChoiceGroupHtml(q.choices)}
+          </div>
+        `;
+      } else if (state.qIdx === 3) {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① 直角の 数</span>
+            <div class="eq-inline">
+              <span>直角の かどは</span>${renderSlotHtml('s1')}<span>こ</span>
+            </div>
+          </div>
+          <div class="part-row">
+            <span class="part-label">② 形の なまえ</span>
+            ${renderChoiceGroupHtml(q.choices)}
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="part-row">
+            <span class="part-label">① 形の なまえ</span>
+            ${renderChoiceGroupHtml(q.choices)}
+          </div>
+          <div class="part-row">
+            <span class="part-label">② 直角の 数</span>
+            <div class="eq-inline">
+              <span>${q.slotPrefix}</span>${renderSlotHtml('s1')}<span>${q.slotUnit}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      card.querySelectorAll('.num-slot').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.slot;
+          if (!state.lockedSlots[id]) {
+            state.activeSlotId = id;
+            state.focusArea = 'slot';
+            ensureActiveSlot();
+          }
+        });
+      });
+
+      card.querySelectorAll('.choice-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.completed[state.qIdx] || state.lockedChoice) return;
+          state.selectedChoice = btn.dataset.choice;
+          state.wrongChoice = false;
+          state.focusArea = 'choice';
+          renderAnswerCard();
+        });
+      });
+
+      ensureActiveSlot();
+    }
+
+    function updateDevButtons() {
+      if (!isLocalhost) return;
+      const key = 'q' + (state.qIdx + 1);
+      document.getElementById('dev-q-btn').textContent = `📂 ${state.qIdx + 1}/5 ▶`;
+      document.getElementById('dev-v-btn').textContent = `🎲 ${state.variantIdx[state.qIdx] + 1}/${Q_VARIANTS[key].length} ▶`;
+    }
+
+    function renderQuestion() {
+      const q = getCurrentVariant();
+      document.getElementById('q-pill').textContent = `もんだい ${state.qIdx + 1} / 5`;
+      document.getElementById('q-story').innerHTML = `<span class="q-inline-num">${state.qIdx + 1}</span>${q.story}`;
+      updateDevButtons();
+
+      renderProgressDots();
+      renderDiagramAndTools();
+      renderAnswerCard();
+
+      const done = state.completed[state.qIdx];
+      document.getElementById('btn-check').style.display = done ? 'none' : 'flex';
+      document.getElementById('btn-next').style.display = done ? 'flex' : 'none';
+      document.getElementById('btn-next').textContent = state.qIdx === 4 ? 'けっかを 見る！' : 'つぎの もんだいへ ▶';
+      document.getElementById('step-indicator').textContent = done ? 'クリア！' : `${state.qIdx + 1} / 5`;
+    }
+
+    function pressDigit(d) {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) return;
+      state.focusArea = 'slot';
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+
+      let cur = state.overwriteSlots[id] ? '' : (state.slotValues[id] || '');
+      state.overwriteSlots[id] = false;
+      if (cur.length >= 2) return;
+      cur = cur === '0' ? d : cur + d;
+      state.slotValues[id] = cur;
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function pressBackspace() {
+      if (state.completed[state.qIdx]) return;
+      state.focusArea = 'slot';
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+      state.overwriteSlots[id] = false;
+      state.slotValues[id] = (state.slotValues[id] || '').slice(0, -1);
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function pressClearSlot() {
+      if (state.completed[state.qIdx]) return;
+      ensureActiveSlot();
+      const id = state.activeSlotId;
+      if (state.lockedSlots[id]) return;
+      state.overwriteSlots[id] = false;
+      state.slotValues[id] = '';
+      state.wrongSlots[id] = false;
+      renderAnswerCard();
+    }
+
+    function getExpected() {
+      const q = getCurrentVariant();
+      if (state.qIdx === 0) return { slots: { s1: q.rightCount }, choice: q.answerWord };
+      if (state.qIdx === 1) return { slots: { s1: q.ansA, s2: q.ansB }, choice: q.ruleAnswer };
+      if (state.qIdx === 2) return { slots: { s1: q.ansSlot }, choice: q.ansChoice };
+      if (state.qIdx === 3) return { slots: { s1: q.rightCount }, choice: q.ansShape };
+      return { slots: { s1: q.ansSlot }, choice: q.ansChoice };
+    }
+
+    function checkAnswer() {
+      if (state.completed[state.qIdx]) return;
+      const exp = getExpected();
+      const ids = Object.keys(exp.slots);
+
+      const missingSlot = ids.some(id => !state.lockedSlots[id] && (state.slotValues[id] || '').trim() === '');
+      if (missingSlot || (!state.lockedChoice && !state.selectedChoice)) {
+        const firstEmpty = ids.find(id => !state.lockedSlots[id] && (state.slotValues[id] || '').trim() === '');
+        if (firstEmpty) {
+          state.activeSlotId = firstEmpty;
+          ensureActiveSlot();
+        }
+        setFeedback('ng', '数字と えらぶ ボタンの りょうほうを 入れてから「まるつけ」をおそう！');
+        return;
+      }
+
+      let allOk = true;
+      ids.forEach(id => {
+        if (state.lockedSlots[id]) return;
+        const v = Number(state.slotValues[id]);
+        if (!isNaN(v) && v === exp.slots[id]) {
+          state.lockedSlots[id] = true;
+          state.wrongSlots[id] = false;
+          state.overwriteSlots[id] = false;
+        } else {
+          state.wrongSlots[id] = true;
+          state.overwriteSlots[id] = true;
+          allOk = false;
+        }
+      });
+
+      if (!state.lockedChoice) {
+        if (state.selectedChoice === exp.choice) {
+          state.lockedChoice = true;
+          state.wrongChoice = false;
+        } else {
+          state.wrongChoice = true;
+          allOk = false;
+        }
+      }
+
+      if (!allOk) {
+        state.mistakes++;
+        const firstWrong = ids.find(id => !state.lockedSlots[id]);
+        if (firstWrong) state.activeSlotId = firstWrong;
+        renderAnswerCard();
+        let hint = 'みどりに なった ところは せいかい！ あかい ところを なおしてみよう。';
+        if (state.qIdx === 0 || state.qIdx === 3) {
+          hint = 'あ・い・う・え ぜんぶの かどに 三角じょうぎを あてて、直角が 4つ あるか たしかめよう！';
+        } else if (state.qIdx === 1) {
+          hint = '長方形は、むかいあう 2つの へんの 長さが 同じに なるよ！';
+        } else if (state.qIdx === 2 || state.qIdx === 4) {
+          hint = 'かどが みんな 直角で、4つの へんが みんな 同じなら「正方形」、たてと よこが ちがえば「長方形」だよ！';
+        }
+        setFeedback('ng', hint);
+        return;
+      }
+
+      state.completed[state.qIdx] = true;
+      renderQuestion();
+      setFeedback('ok', '大せいかい！ 直角・長方形・正方形の きまりが よく わかったね！');
+      confetti({ particleCount: 45, spread: 60, origin: { y: 0.72 } });
+    }
+
+    function goNext() {
+      if (state.qIdx < 4) {
+        state.qIdx++;
+        clearQuestionInputs();
+        renderQuestion();
+        setFeedback('info', 'かどや へんを よく しらべて 答えよう！');
+      } else {
+        showClearScreen();
+      }
+    }
+
+    function showStartScreen() {
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      const high = state.bestStats ? (state.bestStats.highScore ?? state.bestStats.bestScore) : null;
+      const bestLine = high != null && high > 0
+        ? `<div class="stat-chip">きろく：さいこう ${high}点</div>`
+        : `<div class="stat-chip">もんだい：ぜんぶで 5もん</div>`;
+
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">小2 算数・三角形と 四角形</span>
+          <h1 class="overlay-title">直角と 長方形・正方形</h1>
+          <p class="overlay-desc">
+            かどに 三角じょうぎを あてて 直角を 見つけたり、<br>
+            長方形や 正方形の へんの 長さを しらべたり しよう！
+          </p>
+          <div class="stats-row">
+            ${bestLine}
+            <div class="stat-chip">三角じょうぎで しらべる</div>
+          </div>
+          <button class="btn-primary-lg" id="btn-start" type="button">はじめる！</button>
+        </div>
+      `;
+      document.getElementById('btn-start').addEventListener('click', startNewGame);
+    }
+
+    function startNewGame() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      pickRandomVariants();
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false];
+      state.mistakes = 0;
+      state.startTime = Date.now();
+      clearQuestionInputs();
+      document.getElementById('overlay-screen').classList.add('hidden');
+      try {
+        if (window.LearningApp && typeof LearningApp.startTimer === 'function') {
+          LearningApp.startTimer();
+        }
+      } catch (_) {}
+      renderQuestion();
+      setFeedback('info', '三角じょうぎの 直角を かどに あてて しらべよう！');
+    }
+
+    function showClearScreen() {
+      const elapsed = Math.max(1, Math.round((Date.now() - state.startTime) / 1000));
+      const score = Math.max(60, 100 - state.mistakes * 5);
+      const isPerfect = state.mistakes === 0;
+      try {
+        if (window.LearningApp && typeof LearningApp.reportClear === 'function') {
+          LearningApp.reportClear(score, { duration: elapsed, isPerfect, missCount: state.mistakes });
+        }
+      } catch (_) {}
+      confetti({ particleCount: 95, spread: 80, origin: { y: 0.6 } });
+
+      const ov = document.getElementById('overlay-screen');
+      ov.classList.remove('hidden');
+      ov.innerHTML = `
+        <div class="overlay-card">
+          <span class="overlay-pill">${isPerfect ? 'パーフェクト！' : 'ぜんぶ クリア！'}</span>
+          <h1 class="overlay-title">直角・長方形・正方形 マスター！</h1>
+          <p class="overlay-desc">
+            ななめの 形でも 三角じょうぎの 直角と へんの 長さを たしかめて 見ぬけたね！
+          </p>
+          <div class="stats-row">
+            <div class="stat-chip">スコア：${score}点</div>
+            <div class="stat-chip">タイム：${elapsed}びょう</div>
+            <div class="stat-chip">まちがい：${state.mistakes}回</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary-lg" id="btn-retry" type="button">もう 1回 あそぶ</button>
+            <button class="btn-primary-lg" id="btn-finish" type="button">🚪 おわる</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-retry').addEventListener('click', startNewGame);
+      document.getElementById('btn-finish').addEventListener('click', () => {
+        try {
+          if (window.LearningApp && typeof LearningApp.finishPlay === 'function') {
+            LearningApp.finishPlay();
+          }
+        } catch (_) {}
+      });
+    }
+
+    function initDevBar() {
+      if (!isLocalhost) return;
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-q-btn').addEventListener('click', () => {
+        jumpToQuestion((state.qIdx + 1) % 5);
+      });
+      document.getElementById('dev-v-btn').addEventListener('click', () => {
+        const arr = Q_VARIANTS['q' + (state.qIdx + 1)];
+        state.variantIdx[state.qIdx] = (state.variantIdx[state.qIdx] + 1) % arr.length;
+        state.completed[state.qIdx] = false;
+        clearQuestionInputs();
+        document.getElementById('overlay-screen').classList.add('hidden');
+        renderQuestion();
+        setFeedback('info', 'ちがう パターンに かえたよ！');
+      });
+      updateDevButtons();
+    }
+
+    function moveRowFocus(dir) {
+      const rows = Array.from(document.querySelectorAll('#answer-card .part-row'));
+      if (rows.length <= 1) return false;
+      const targets = rows.map(row => {
+        const slots = Array.from(row.querySelectorAll('.num-slot')).filter(el => !el.classList.contains('locked'));
+        if (slots.length > 0) {
+          const activeEl = slots.find(el => el.dataset.slot === state.activeSlotId) || slots[0];
+          return { type: 'slot', id: activeEl.dataset.slot || 'main', el: activeEl };
+        }
+        const choice = !state.lockedChoice ? row.querySelector('.choice-pill:not(:disabled)') : null;
+        if (choice) return { type: 'choice', el: row.querySelector('.choice-pill.selected:not(:disabled)') || choice };
+        return null;
+      }).filter(Boolean);
+      if (targets.length <= 1) return false;
+
+      let curIdx = targets.findIndex(t => {
+        if (t.type === 'choice') return state.focusArea === 'choice' || (document.activeElement && document.activeElement.classList.contains('choice-pill'));
+        return state.focusArea !== 'choice' && (t.id === 'main' || t.id === state.activeSlotId);
+      });
+      if (curIdx < 0) curIdx = 0;
+      const nextIdx = Math.max(0, Math.min(targets.length - 1, curIdx + dir));
+      if (nextIdx === curIdx) return true;
+
+      const target = targets[nextIdx];
+      if (target.type === 'slot') {
+        state.focusArea = 'slot';
+        if (target.id && target.id !== 'main') state.activeSlotId = target.id;
+        if (document.activeElement && document.activeElement.classList.contains('choice-pill')) {
+          document.activeElement.blur();
+        }
+        ensureActiveSlot();
+        setFeedback('info', '□ に 数字を 入れよう！');
+      } else {
+        state.focusArea = 'choice';
+        ensureActiveSlot();
+        target.el.focus({ preventScroll: true });
+        setFeedback('info', 'えらぶ ボタンを えらぼう！（← / → や タップで えらべるよ）');
+      }
+      return true;
+    }
+
+    function handleEnterKey() {
+      if (!document.getElementById('overlay-screen').classList.contains('hidden')) return;
+      if (state.completed[state.qIdx]) {
+        goNext();
+        return;
+      }
+      const next = getNextPendingTarget();
+      if (next) {
+        if (next.type === 'slot') {
+          state.activeSlotId = next.id;
+          state.focusArea = 'slot';
+          ensureActiveSlot();
+          setFeedback('info', 'つぎは □ に 数字を 入れよう！');
+        } else if (next.type === 'choice') {
+          state.focusArea = 'choice';
+          ensureActiveSlot();
+          const firstBtn = document.querySelector('.choice-pill:not(:disabled)');
+          if (firstBtn) firstBtn.focus({ preventScroll: true });
+          setFeedback('info', 'つぎは えらぶ ボタンを えらぼう！（やじるしキーや タップで えらべるよ）');
+        }
+        return;
+      }
+      checkAnswer();
+    }
+
+    function bindGlobalControls() {
+      document.querySelectorAll('.key-btn[data-key]').forEach(btn => {
+        btn.addEventListener('click', () => pressDigit(btn.dataset.key));
+      });
+      document.querySelector('.key-btn[data-action="bs"]').addEventListener('click', pressBackspace);
+      document.querySelector('.key-btn[data-action="clear"]').addEventListener('click', pressClearSlot);
+      document.getElementById('btn-check').addEventListener('click', handleEnterKey);
+      document.getElementById('btn-next').addEventListener('click', goNext);
+      document.getElementById('btn-reset').addEventListener('click', startNewGame);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.isComposing) return;
+        if (!document.getElementById('overlay-screen').classList.contains('hidden')) {
+          if (!e.repeat && (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter')) {
+            const startBtn = document.getElementById('btn-start');
+            if (startBtn) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              startBtn.click();
+            }
+          }
+          return;
+        }
+        const digitFromCode = e.code && (e.code.startsWith('Digit') ? e.code.slice(5) : (e.code.startsWith('Numpad') ? e.code.slice(6) : null));
+        if (digitFromCode && /^[0-9]$/.test(digitFromCode)) {
+          e.preventDefault();
+          pressDigit(digitFromCode);
+          return;
+        }
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          pressDigit(e.key);
+          return;
+        }
+        if (e.key === 'Backspace' || e.code === 'Backspace') {
+          e.preventDefault();
+          pressBackspace();
+          return;
+        }
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          handleEnterKey();
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          if (state.completed[state.qIdx]) return;
+          e.preventDefault();
+          moveRowFocus(e.key === 'ArrowDown' ? 1 : -1);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          if (state.completed[state.qIdx]) return;
+          const ids = getSlotIds().filter(id => !state.lockedSlots[id]);
+          const inChoice = state.focusArea === 'choice' || (document.activeElement && document.activeElement.classList.contains('choice-pill'));
+          if (!inChoice && ids.length > 1) {
+            e.preventDefault();
+            const cur = ids.indexOf(state.activeSlotId);
+            const dir = e.key === 'ArrowRight' ? 1 : -1;
+            state.activeSlotId = ids[(cur + dir + ids.length) % ids.length];
+            state.focusArea = 'slot';
+            ensureActiveSlot();
+            return;
+          }
+          if (!state.lockedChoice) {
+            const btns = Array.from(document.querySelectorAll('.choice-pill'));
+            if (btns.length > 0) {
+              e.preventDefault();
+              const cur = btns.findIndex(b => b.dataset.choice === state.selectedChoice);
+              const dir = e.key === 'ArrowRight' ? 1 : -1;
+              const focusedIdx = btns.findIndex(b => b === document.activeElement);
+              const next = cur >= 0
+                ? (cur + dir + btns.length) % btns.length
+                : (focusedIdx >= 0 ? (dir > 0 ? (focusedIdx + 1) % btns.length : focusedIdx) : (dir > 0 ? 0 : btns.length - 1));
+              state.selectedChoice = btns[next].dataset.choice;
+              state.wrongChoice = false;
+              state.focusArea = 'choice';
+              renderAnswerCard();
+              const selBtn = document.querySelector(`.choice-pill[data-choice="${CSS.escape(state.selectedChoice)}"]`);
+              if (selBtn) selBtn.focus({ preventScroll: true });
+            }
+          }
+        }
+      });
+    }
+
+    (function init() {
+      pickRandomVariants();
+      initDevBar();
+      bindGlobalControls();
+      renderProgressDots();
+      const loadStats = window.LearningApp && typeof LearningApp.getStats === 'function'
+        ? Promise.resolve(LearningApp.getStats())
+        : Promise.resolve(null);
+      loadStats.then(stats => {
+        state.bestStats = stats;
+        showStartScreen();
+      }).catch(() => {
+        showStartScreen();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>かずしらべ（せいりして しらべよう）</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "かずしらべ（せいりして しらべよう）",
+      description: "おおきさを そろえて したから いろを ぬり、いちばん おおい ものや おなじ かずの ものを しらべよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "かずしらべ",
+      subUnit: "かずしらべ（p.26〜27）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p26-27"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --theme: #16A34A;
+      --theme-dark: #15803D;
+      --theme-soft: #F0FDF4;
+      --theme-border: #86EFAC;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #0F172A;
+      --muted: #64748B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F0FDF4;
+      color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 560px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      border: 2px solid var(--theme-border);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: grid;
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      background: linear-gradient(90deg, #15803D 0%, #16A34A 65%, #22C55E 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 8px;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .top-title { font-size: 15px; font-weight: 900; letter-spacing: 0.02em; }
+    .top-page {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .top-right { display: flex; align-items: center; gap: 8px; }
+
+    #dev-bar {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.28);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    #dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.36); }
+
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .p-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+    }
+    .p-dot.active {
+      background: #FEF08A;
+      color: #14532D;
+      border-color: #FFFFFF;
+      transform: scale(1.08);
+    }
+    .p-dot.done {
+      background: #BBF7D0;
+      color: #14532D;
+      border-color: #FFFFFF;
+    }
+    .p-dot.clickable { cursor: pointer; }
+
+    #btn-reset {
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    #btn-reset:hover { background: rgba(255, 255, 255, 0.28); }
+
+    #main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 12px;
+      min-height: 0;
+    }
+    #main-grid.with-keypad {
+      grid-template-columns: minmax(0, 1fr) 228px;
+    }
+
+    #work-area {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) 68px;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    #prompt-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--theme-soft);
+      border: 1.5px solid var(--theme-border);
+      border-radius: 12px;
+      min-height: 44px;
+    }
+
+    .q-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #16A34A;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #q-text {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    #diagram-card {
+      position: relative;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 0;
+      padding: 4px 8px;
+    }
+
+    #diagram-card svg {
+      width: 100%;
+      height: 100%;
+      max-height: 368px;
+      overflow: visible;
+    }
+
+    .svg-tap { cursor: pointer; }
+
+    #bottom-bar {
+      background: #F8FAFC;
+      border: 2px solid #CBD5E1;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      position: relative;
+    }
+
+    #answer-zone {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* 果物選択ボタン（旧027の直感的な絵ボタンをSVG化） */
+    .fruit-choice-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 50px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      box-shadow: 0 2px 0 #CBD5E1;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .fruit-choice-btn:active { transform: translateY(2px); box-shadow: none; }
+    .fruit-choice-btn.selected {
+      border-color: #16A34A;
+      background: #DCFCE7;
+      box-shadow: 0 2px 0 #16A34A;
+      color: #14532D;
+    }
+    .fruit-choice-btn.locked {
+      border-color: #16A34A;
+      background: #DCFCE7;
+      color: #14532D;
+      box-shadow: none;
+      cursor: default;
+    }
+    .fruit-choice-btn.wrong {
+      border-color: #DC2626;
+      background: #FEE2E2;
+      color: #991B1B;
+      animation: shake 0.34s ease;
+    }
+    .fruit-choice-btn svg {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .expr-txt {
+      font-size: 23px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .expr-sym {
+      font-size: 27px;
+      font-weight: 900;
+      color: #334155;
+      padding: 0 2px;
+    }
+
+    .ans-slot {
+      width: 66px;
+      height: 48px;
+      border-radius: 11px;
+      border: 3px solid #86EFAC;
+      background: #FFFFFF;
+      text-align: center;
+      font-family: inherit;
+      font-size: 27px;
+      font-weight: 900;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      caret-color: transparent;
+    }
+    .ans-slot.active {
+      border-color: #15803D;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+    }
+    .ans-slot.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: #14532D;
+      cursor: default;
+    }
+    .ans-slot.wrong {
+      border-color: var(--ng);
+      background: var(--ng-soft);
+      color: #991B1B;
+      animation: shake 0.34s ease;
+    }
+
+    .helper-hint {
+      font-size: 16px;
+      font-weight: 900;
+      color: #475569;
+    }
+
+    #inline-action-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    #judge-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    #judge-badge.ok {
+      display: inline-flex;
+      background: var(--ok-soft);
+      color: #15803D;
+      border: 2px solid #86EFAC;
+    }
+    #judge-badge.ng {
+      display: inline-flex;
+      background: var(--ng-soft);
+      color: #B91C1C;
+      border: 2px solid #FCA5A5;
+    }
+
+    .main-action-btn {
+      width: 184px;
+      height: 50px;
+      border: none;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 900;
+      color: #FFFFFF;
+      cursor: pointer;
+      transition: transform 0.06s;
+    }
+    .main-action-btn:active { transform: translateY(2px); }
+    .main-action-btn.mode-check {
+      background: #0284C7;
+      box-shadow: 0 3px 0 #0369A1;
+    }
+    .main-action-btn.mode-next {
+      background: #16A34A;
+      box-shadow: 0 3px 0 #15803D;
+    }
+    .main-action-btn:disabled {
+      background: #CBD5E1;
+      box-shadow: none;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+
+    /* Q6用 右テンキーパネル */
+    #side-keypad {
+      display: none;
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 10px;
+      grid-template-rows: minmax(0, 1fr) 54px;
+      gap: 10px;
+      height: 100%;
+      min-height: 0;
+    }
+    #main-grid.with-keypad #side-keypad {
+      display: grid;
+    }
+    #main-grid.with-keypad #btn-main-inline {
+      display: none;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .num-key {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 0 #CBD5E1;
+      font-family: inherit;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.05s, background 0.1s;
+    }
+    .num-key:active {
+      transform: translateY(2px);
+      box-shadow: none;
+      background: #F0FDF4;
+    }
+    .num-key.sub {
+      font-size: 14px;
+      font-weight: 900;
+      background: #F1F5F9;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .num-key:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #btn-main-pad {
+      width: 100%;
+      height: 54px;
+    }
+
+    /* クリア画面 */
+    #clear-overlay {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(255, 255, 255, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 30;
+    }
+    #clear-overlay.show { display: flex; }
+
+    .clear-title {
+      font-size: 38px;
+      font-weight: 900;
+      color: #15803D;
+    }
+    .clear-score {
+      font-size: 22px;
+      font-weight: 900;
+      color: #334155;
+      background: #F0FDF4;
+      border: 2px solid #86EFAC;
+      padding: 8px 26px;
+      border-radius: 999px;
+    }
+    .clear-btns { display: flex; gap: 14px; }
+    .clear-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 28px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+    }
+    .clear-btn.retry { background: #16A34A; box-shadow: 0 4px 0 #15803D; }
+    .clear-btn.finish { background: #475569; box-shadow: 0 4px 0 #334155; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="top-title">かずしらべ</span>
+        <span class="top-page">p.26〜27</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar">
+          <button class="dev-btn" id="dev-prev" type="button">◀</button>
+          <button class="dev-btn" id="dev-next" type="button">▶</button>
+          <button class="dev-btn" id="dev-pat" type="button">ぱたーん</button>
+        </div>
+        <div id="progress-dots"></div>
+        <button id="btn-reset" type="button">はじめから</button>
+      </div>
+    </header>
+
+    <div id="main-grid">
+      <main id="work-area">
+        <div id="prompt-bar">
+          <span class="q-num" id="q-num">1</span>
+          <p id="q-text"></p>
+        </div>
+
+        <section id="diagram-card"></section>
+
+        <section id="bottom-bar">
+          <div id="answer-zone"></div>
+          <div id="inline-action-wrap">
+            <div id="judge-badge"></div>
+            <button id="btn-main-inline" class="main-action-btn mode-check" type="button">まるつけ</button>
+          </div>
+        </section>
+      </main>
+
+      <aside id="side-keypad">
+        <div class="keypad-grid">
+          <button class="num-key" type="button" data-digit="7">7</button>
+          <button class="num-key" type="button" data-digit="8">8</button>
+          <button class="num-key" type="button" data-digit="9">9</button>
+          <button class="num-key" type="button" data-digit="4">4</button>
+          <button class="num-key" type="button" data-digit="5">5</button>
+          <button class="num-key" type="button" data-digit="6">6</button>
+          <button class="num-key" type="button" data-digit="1">1</button>
+          <button class="num-key" type="button" data-digit="2">2</button>
+          <button class="num-key" type="button" data-digit="3">3</button>
+          <button class="num-key" type="button" data-digit="0">0</button>
+          <button class="num-key sub" type="button" data-act="bs">けす</button>
+          <button class="num-key sub" type="button" data-act="clr">クリア</button>
+        </div>
+        <button id="btn-main-pad" class="main-action-btn mode-check" type="button">まるつけ</button>
+      </aside>
+    </div>
+
+    <div id="clear-overlay">
+      <div class="clear-title">🎉 ぜんぶ クリア！</div>
+      <div class="clear-score" id="clear-score-text"></div>
+      <div class="clear-btns">
+        <button class="clear-btn retry" id="btn-retry" type="button">もういちど</button>
+        <button class="clear-btn finish" id="btn-finish" type="button">🚪 おわる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+    const ITEMS = {
+      apple:   { name: 'りんご',   bg: '#FEE2E2', border: '#FCA5A5' },
+      mikan:   { name: 'みかん',   bg: '#FFEDD5', border: '#FDBA74' },
+      banana:  { name: 'ばなな',   bg: '#FEF9C3', border: '#FDE047' },
+      melon:   { name: 'めろん',   bg: '#DCFCE7', border: '#86EFAC' },
+      berry:   { name: 'いちご',   bg: '#FFE4E6', border: '#FDA4AF' },
+      grape:   { name: 'ぶどう',   bg: '#F3E8FF', border: '#D8B4FE' },
+      peach:   { name: 'もも',     bg: '#FCE7F3', border: '#F9A8D4' },
+      suika:   { name: 'すいか',   bg: '#DCFCE7', border: '#86EFAC' }
+    };
+
+    // Q1 (p.26): 大きい果物(少ない) vs 小さい果物(多い) → そのまま並べると比べにくいので、ますにそろえる
+    const Q1_PATTERNS = [
+      { big: 'melon', bigN: 4, small: 'mikan', smallN: 6 },
+      { big: 'suika', bigN: 4, small: 'berry', smallN: 6 },
+      { big: 'melon', bigN: 3, small: 'berry', smallN: 5 },
+      { big: 'suika', bigN: 3, small: 'mikan', smallN: 5 }
+    ];
+
+    // Q2〜Q6 (p.27): 1つのデータセットで「下から塗る → おおい → すくない → おなじ(2つ) → ちがい」まで一貫して調べる
+    // (教科書 p.27 と同じ りんご6・みかん7・ばなな6・めろん5 を含む4パターン)
+    const CHART_DATASETS = [
+      {
+        cols: [{ k: 'apple', c: 6 }, { k: 'mikan', c: 7 }, { k: 'banana', c: 6 }, { k: 'melon', c: 5 }],
+        maxK: 'mikan', minK: 'melon', samePair: ['apple', 'banana']
+      },
+      {
+        cols: [{ k: 'apple', c: 4 }, { k: 'mikan', c: 6 }, { k: 'banana', c: 3 }, { k: 'melon', c: 4 }],
+        maxK: 'mikan', minK: 'banana', samePair: ['apple', 'melon']
+      },
+      {
+        cols: [{ k: 'berry', c: 7 }, { k: 'grape', c: 5 }, { k: 'peach', c: 3 }, { k: 'melon', c: 5 }],
+        maxK: 'berry', minK: 'peach', samePair: ['grape', 'melon']
+      },
+      {
+        cols: [{ k: 'apple', c: 5 }, { k: 'berry', c: 6 }, { k: 'peach', c: 5 }, { k: 'mikan', c: 2 }],
+        maxK: 'berry', minK: 'mikan', samePair: ['apple', 'peach']
+      }
+    ];
+
+    const TOTAL_Q = 6;
+
+    const state = {
+      qIdx: 0,
+      patIdx: 0,
+      completed: [false, false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true, true],
+
+      // Q1 state
+      q1MovedBig: 0,
+      q1MovedSmall: 0,
+      q1ChoiceOrder: [],
+      selectedOne: null,
+      wrongChoice: null,
+
+      // Q2 state
+      scatterOrder: [],
+      checkedScatter: {},
+      paintedCounts: [0, 0, 0, 0],
+      lockedCols: [false, false, false, false],
+      wrongCols: [false, false, false, false],
+
+      // Q3–Q5 state
+      showLevelLines: false,
+      selectedMulti: [],
+      wrongMulti: [],
+
+      // Q6 state (しき a - b = c)
+      stepIdx: 0,
+      activeSlotId: 's1',
+      overwriteOnNextDigit: false,
+      slotValues: {},
+      lockedSteps: {},
+      wrongSteps: {}
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function currentQ1() { return Q1_PATTERNS[state.patIdx % Q1_PATTERNS.length]; }
+    function currentDS() { return CHART_DATASETS[state.patIdx % CHART_DATASETS.length]; }
+
+    function buildScatterForDS(ds) {
+      const list = [];
+      ds.cols.forEach(col => {
+        for (let i = 0; i < col.c; i++) list.push(col.k);
+      });
+      return shuffle(list);
+    }
+
+    function drawFruitSvgContent(kind, cx, cy, scale = 1, colored = true) {
+      const stroke = colored ? '#1E293B' : '#94A3B8';
+      const g0 = `<g transform="translate(${cx},${cy}) scale(${scale})">`;
+      const g1 = `</g>`;
+      if (kind === 'apple') {
+        return `${g0}
+          <circle cx="0" cy="2" r="12" fill="${colored ? '#EF4444' : '#FFFFFF'}" stroke="${colored ? '#B91C1C' : stroke}" stroke-width="1.8"/>
+          <path d="M0,-10 Q1,-15 4,-15" fill="none" stroke="${colored ? '#78350F' : stroke}" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="4.5" cy="-12" rx="4" ry="2.2" transform="rotate(-18 4.5 -12)" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+        ${g1}`;
+      }
+      if (kind === 'mikan') {
+        return `${g0}
+          <ellipse cx="0" cy="2" rx="12.5" ry="10.5" fill="${colored ? '#FB923C' : '#FFFFFF'}" stroke="${colored ? '#C2410C' : stroke}" stroke-width="1.8"/>
+          <circle cx="0" cy="-8.5" r="2.6" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+          <circle cx="-4" cy="1" r="1" fill="${colored ? '#C2410C' : stroke}" opacity="0.65"/>
+          <circle cx="4" cy="3" r="1" fill="${colored ? '#C2410C' : stroke}" opacity="0.65"/>
+          <circle cx="0" cy="5" r="1" fill="${colored ? '#C2410C' : stroke}" opacity="0.65"/>
+        ${g1}`;
+      }
+      if (kind === 'banana') {
+        return `${g0}
+          <path d="M-11,4 Q-2,13 11,-5 Q12,-8 9,-9 Q2,3 -10,0 Z" fill="${colored ? '#FACC15' : '#FFFFFF'}" stroke="${colored ? '#CA8A04' : stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <rect x="9" y="-11" width="3" height="3.5" rx="1" fill="${colored ? '#78350F' : stroke}"/>
+        ${g1}`;
+      }
+      if (kind === 'melon') {
+        return `${g0}
+          <circle cx="0" cy="2" r="12" fill="${colored ? '#86EFAC' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.8"/>
+          <path d="M-7,-5 L7,9 M7,-5 L-7,9 M0,-9 L0,13 M-10,2 L10,2" stroke="${colored ? '#16A34A' : stroke}" stroke-width="1.2" opacity="0.65"/>
+          <path d="M-5,-12 L5,-12 M0,-12 L0,-10" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.9" stroke-linecap="round"/>
+        ${g1}`;
+      }
+      if (kind === 'berry') {
+        return `${g0}
+          <path d="M-10,-4 Q0,-10 10,-4 Q10,8 0,13 Q-10,8 -10,-4 Z" fill="${colored ? '#F43F5E' : '#FFFFFF'}" stroke="${colored ? '#BE123C' : stroke}" stroke-width="1.8"/>
+          <path d="M-7,-6 L0,-11 L7,-6 Z" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.4"/>
+          <circle cx="-3" cy="1" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+          <circle cx="3" cy="1" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+          <circle cx="0" cy="6" r="1" fill="${colored ? '#FEF08A' : stroke}"/>
+        ${g1}`;
+      }
+      if (kind === 'grape') {
+        return `${g0}
+          <path d="M0,-12 L0,-8" stroke="${colored ? '#78350F' : stroke}" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="-5" cy="-3" r="4.6" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="5" cy="-3" r="4.6" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="0" cy="-3" r="4.6" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="-3" cy="4" r="4.6" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="3" cy="4" r="4.6" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+          <circle cx="0" cy="10" r="4.4" fill="${colored ? '#A855F7' : '#FFFFFF'}" stroke="${colored ? '#6B21A8' : stroke}" stroke-width="1.5"/>
+        ${g1}`;
+      }
+      if (kind === 'peach') {
+        return `${g0}
+          <circle cx="0" cy="2" r="11.8" fill="${colored ? '#F472B6' : '#FFFFFF'}" stroke="${colored ? '#DB2777' : stroke}" stroke-width="1.8"/>
+          <path d="M0,-9.5 Q4,0 0,12" fill="none" stroke="${colored ? '#DB2777' : stroke}" stroke-width="1.4" opacity="0.7"/>
+          <ellipse cx="4" cy="-11" rx="3.8" ry="2" transform="rotate(-18 4 -11)" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#15803D' : stroke}" stroke-width="1.2"/>
+        ${g1}`;
+      }
+      // suika
+      return `${g0}
+        <circle cx="0" cy="2" r="12.2" fill="${colored ? '#22C55E' : '#FFFFFF'}" stroke="${colored ? '#14532D' : stroke}" stroke-width="1.8"/>
+        ${colored ? `<path d="M-5,-9 Q-8,2 -5,13 M1,-10 Q-2,2 1,14 M7,-8 Q4,2 7,12" fill="none" stroke="#14532D" stroke-width="2"/>` : ''}
+      ${g1}`;
+    }
+
+    function miniFruitSvgTag(kind) {
+      return `<svg viewBox="-16 -18 32 34" aria-hidden="true">${drawFruitSvgContent(kind, 0, 0, 1, true)}</svg>`;
+    }
+
+    function startSession(keepPattern = false) {
+      if (!keepPattern) {
+        state.patIdx = Math.floor(Math.random() * CHART_DATASETS.length);
+      }
+      state.completed = [false, false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true, true];
+      state.scatterOrder = buildScatterForDS(currentDS());
+      state.checkedScatter = {};
+      state.paintedCounts = [0, 0, 0, 0];
+      state.lockedCols = [false, false, false, false];
+      state.wrongCols = [false, false, false, false];
+      LearningApp.startTimer();
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      state.selectedOne = null;
+      state.wrongChoice = null;
+      state.selectedMulti = [];
+      state.wrongMulti = [];
+      state.showLevelLines = false;
+      state.stepIdx = 0;
+      state.activeSlotId = 's1';
+      state.overwriteOnNextDigit = false;
+      state.slotValues = {};
+      state.lockedSteps = {};
+      state.wrongSteps = {};
+
+      if (idx === 0) {
+        state.q1MovedBig = 0;
+        state.q1MovedSmall = 0;
+        const q1 = currentQ1();
+        state.q1ChoiceOrder = shuffle([q1.big, q1.small]);
+      } else if (idx === 1 && !state.completed[1]) {
+        state.wrongCols = [false, false, false, false];
+      }
+
+      const grid = document.getElementById('main-grid');
+      if (idx === 5) {
+        grid.classList.add('with-keypad');
+      } else {
+        grid.classList.remove('with-keypad');
+      }
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      document.getElementById('q-text').textContent = getPromptText(idx);
+
+      setJudgeBadge('', '');
+      renderProgressDots();
+      renderDiagram();
+      renderBottomArea();
+      updateActionButtons();
+    }
+
+    function getPromptText(idx) {
+      if (idx === 0) return 'どちらが おおい ですか。';
+      if (idx === 1) return 'かずを かぞえて、したから いろを ぬりましょう。';
+      if (idx === 2) return 'いちばん おおい ものは どれですか。';
+      if (idx === 3) return 'いちばん すくない ものは どれですか。';
+      if (idx === 4) return 'おなじ かずの ものは どれと どれですか。';
+      const ds = currentDS();
+      return `${ITEMS[ds.maxK].name}は ${ITEMS[ds.minK].name}より なんこ おおい ですか。`;
+    }
+
+    function setJudgeBadge(type, text) {
+      const el = document.getElementById('judge-badge');
+      el.className = type || '';
+      el.textContent = text || '';
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < TOTAL_Q; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot' +
+          (i === state.qIdx ? ' active' : '') +
+          (state.completed[i] ? ' done' : '') +
+          (IS_LOCAL_DEV ? ' clickable' : '');
+        d.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) d.addEventListener('click', () => loadQuestion(i));
+        wrap.appendChild(d);
+      }
+    }
+
+    function render4ColChartPart(ds, opts) {
+      // opts: { x0, colW, cellH, topY, interactive, counts, lockedCols, wrongCols, showLines, highlightKeys }
+      const { x0, colW, cellH, topY, interactive, counts, lockedCols, wrongCols, showLines, highlightKeys } = opts;
+      const maxRows = 7;
+      const btm = topY + maxRows * cellH;
+      const labelH = 38;
+
+      let linesSvg = '';
+      if (showLines) {
+        for (let r = 1; r <= maxRows; r++) {
+          const ly = btm - r * cellH;
+          linesSvg += `<line x1="${x0 - 14}" y1="${ly}" x2="${x0 + 4 * colW + 14}" y2="${ly}" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+        }
+      }
+
+      let cellsSvg = '';
+      ds.cols.forEach((col, cIdx) => {
+        const cx = x0 + cIdx * colW;
+        const item = ITEMS[col.k];
+        const filledCount = counts[cIdx];
+        const isLocked = lockedCols && lockedCols[cIdx];
+        const isWrong = wrongCols && wrongCols[cIdx];
+        const isHighlighted = highlightKeys && highlightKeys.includes(col.k);
+
+        for (let r = 0; r < maxRows; r++) {
+          const cy = btm - (r + 1) * cellH;
+          const isFilled = r < filledCount;
+          const cellBg = isFilled ? item.bg : '#FFFFFF';
+          const tapAttr = (interactive && !isLocked && !state.completed[1])
+            ? `class="svg-tap" data-paint-col="${cIdx}" data-paint-row="${r}"`
+            : '';
+          cellsSvg += `
+            <g ${tapAttr}>
+              <rect x="${cx}" y="${cy}" width="${colW}" height="${cellH}" fill="${cellBg}" stroke="#CBD5E1" stroke-width="1.5"/>
+              ${drawFruitSvgContent(col.k, cx + colW / 2, cy + cellH / 2, 0.88, isFilled)}
+            </g>
+          `;
+        }
+
+        const lblBg = isWrong ? '#FEE2E2' : (isLocked ? '#DCFCE7' : item.bg);
+        const lblStroke = isWrong ? '#DC2626' : (isHighlighted ? '#16A34A' : '#64748B');
+        const lblSw = (isWrong || isHighlighted) ? 2.8 : 1.8;
+        const checkMark = isLocked ? ' ✓' : '';
+        cellsSvg += `
+          <rect x="${cx}" y="${btm}" width="${colW}" height="${labelH}" fill="${lblBg}" stroke="${lblStroke}" stroke-width="${lblSw}"/>
+          <text x="${cx + colW / 2}" y="${btm + 25}" text-anchor="middle" font-size="16" font-weight="900" fill="${isWrong ? '#991B1B' : '#0F172A'}">${item.name}${checkMark}</text>
+        `;
+      });
+
+      return `
+        <rect x="${x0}" y="${topY}" width="${4 * colW}" height="${maxRows * cellH + labelH}" rx="6" fill="none" stroke="#475569" stroke-width="2.2"/>
+        ${cellsSvg}
+        ${linesSvg}
+      `;
+    }
+
+    function syncQ1Transforms(stagger = false) {
+      const q1 = currentQ1();
+      const gx = 610;
+      const cellW = 110;
+      const cellH = 35;
+      const maxR = 6;
+      const btm = 242;
+
+      for (let i = 0; i < q1.bigN; i++) {
+        const el = document.getElementById(`q1-big-${i}`);
+        if (!el) continue;
+        const isMoved = i >= q1.bigN - state.q1MovedBig;
+        if (isMoved) {
+          const r = (q1.bigN - 1) - i;
+          const tx = gx + cellW / 2;
+          const ty = btm - (r + 1) * cellH + cellH / 2;
+          el.style.transitionDelay = stagger ? `${r * 55}ms` : '0ms';
+          el.style.transform = `translate(${tx}px, ${ty}px) scale(0.94)`;
+        } else {
+          el.style.transitionDelay = '0ms';
+          el.style.transform = `translate(152px, ${232 - i * 48}px) scale(1.62)`;
+        }
+      }
+
+      for (let j = 0; j < q1.smallN; j++) {
+        const el = document.getElementById(`q1-small-${j}`);
+        if (!el) continue;
+        const isMoved = j >= q1.smallN - state.q1MovedSmall;
+        if (isMoved) {
+          const r = (q1.smallN - 1) - j;
+          const tx = gx + cellW * 1.5;
+          const ty = btm - (r + 1) * cellH + cellH / 2;
+          el.style.transitionDelay = stagger ? `${r * 55 + 80}ms` : '0ms';
+          el.style.transform = `translate(${tx}px, ${ty}px) scale(0.94)`;
+        } else {
+          el.style.transitionDelay = '0ms';
+          el.style.transform = `translate(286px, ${240 - j * 25}px) scale(0.78)`;
+        }
+      }
+
+      for (let r = 0; r < maxR; r++) {
+        const cBig = document.getElementById(`q1-cell-big-${r}`);
+        const cSml = document.getElementById(`q1-cell-small-${r}`);
+        if (cBig) {
+          const on = r < state.q1MovedBig;
+          cBig.setAttribute('fill', on ? ITEMS[q1.big].bg : '#FFFFFF');
+          cBig.setAttribute('stroke', on ? '#94A3B8' : '#CBD5E1');
+          cBig.setAttribute('stroke-dasharray', on ? '' : '4 3');
+        }
+        if (cSml) {
+          const on = r < state.q1MovedSmall;
+          cSml.setAttribute('fill', on ? ITEMS[q1.small].bg : '#FFFFFF');
+          cSml.setAttribute('stroke', on ? '#94A3B8' : '#CBD5E1');
+          cSml.setAttribute('stroke-dasharray', on ? '' : '4 3');
+        }
+      }
+
+      const allMoved = state.q1MovedBig === q1.bigN && state.q1MovedSmall === q1.smallN;
+      const btnRect = document.getElementById('q1-btn-rect');
+      const btnTxt = document.getElementById('q1-btn-txt');
+      if (btnRect && btnTxt) {
+        const fill = allMoved ? '#DCFCE7' : '#FFFFFF';
+        const strk = allMoved ? '#16A34A' : '#0284C7';
+        const txtCol = allMoved ? '#15803D' : '#0369A1';
+        btnRect.setAttribute('fill', fill);
+        btnRect.setAttribute('stroke', strk);
+        btnTxt.setAttribute('fill', txtCol);
+        ['q1-btn-i1', 'q1-btn-i2', 'q1-btn-i3', 'q1-btn-i4'].forEach(id => {
+          const ic = document.getElementById(id);
+          if (ic) ic.setAttribute('stroke', txtCol);
+        });
+      }
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const idx = state.qIdx;
+
+      if (idx === 0) {
+        // p.26: 大きい果物 vs 小さい果物 → 1個ずつタップでもボタンでも拡大・縮小しながらマスへ移動！
+        const q1 = currentQ1();
+        const existingSvg = document.getElementById('q1-svg-root');
+        if (existingSvg && existingSvg.dataset.pat === String(state.patIdx)) {
+          syncQ1Transforms(false);
+          return;
+        }
+
+        const gx = 610;
+        const cellW = 110;
+        const cellH = 35;
+        const maxR = 6;
+        const btm = 242;
+
+        let rightGrid = '';
+        for (let r = 0; r < maxR; r++) {
+          const cy = btm - (r + 1) * cellH;
+          rightGrid += `
+            <rect id="q1-cell-big-${r}" class="svg-tap" data-q1-cell="big" x="${gx}" y="${cy}" width="${cellW}" height="${cellH}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="4 3" style="transition:fill 0.25s ease;"/>
+            <rect id="q1-cell-small-${r}" class="svg-tap" data-q1-cell="small" x="${gx + cellW}" y="${cy}" width="${cellW}" height="${cellH}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="4 3" style="transition:fill 0.25s ease;"/>
+          `;
+        }
+        rightGrid += `
+          <rect x="${gx}" y="${btm}" width="${cellW}" height="36" fill="${ITEMS[q1.big].bg}" stroke="#64748B" stroke-width="1.8"/>
+          <text x="${gx + cellW / 2}" y="${btm + 24}" text-anchor="middle" font-size="16" font-weight="900">${ITEMS[q1.big].name}</text>
+          <rect x="${gx + cellW}" y="${btm}" width="${cellW}" height="36" fill="${ITEMS[q1.small].bg}" stroke="#64748B" stroke-width="1.8"/>
+          <text x="${gx + cellW * 1.5}" y="${btm + 24}" text-anchor="middle" font-size="16" font-weight="900">${ITEMS[q1.small].name}</text>
+        `;
+
+        let moversSvg = '';
+        for (let i = 0; i < q1.bigN; i++) {
+          moversSvg += `
+            <g id="q1-big-${i}" class="svg-tap q1-mover" data-q1-group="big" data-idx="${i}"
+               style="transform-box:view-box;transform-origin:0 0;transition:transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);">
+              ${drawFruitSvgContent(q1.big, 0, 0, 1, true)}
+            </g>
+          `;
+        }
+        for (let j = 0; j < q1.smallN; j++) {
+          moversSvg += `
+            <g id="q1-small-${j}" class="svg-tap q1-mover" data-q1-group="small" data-idx="${j}"
+               style="transform-box:view-box;transform-origin:0 0;transition:transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);">
+              ${drawFruitSvgContent(q1.small, 0, 0, 1, true)}
+            </g>
+          `;
+        }
+
+        card.innerHTML = `
+          <svg id="q1-svg-root" data-pat="${state.patIdx}" viewBox="0 0 960 304" aria-label="おおきさを そろえて くらべる ず">
+            <rect x="64" y="18" width="310" height="266" rx="20" fill="#FFF1F2" stroke="#FECDD3" stroke-width="2.2"/>
+            <text x="152" y="272" text-anchor="middle" font-size="16" font-weight="900">${ITEMS[q1.big].name}</text>
+            <text x="286" y="272" text-anchor="middle" font-size="16" font-weight="900">${ITEMS[q1.small].name}</text>
+
+            <g class="svg-tap" id="btn-q1-align">
+              <rect id="q1-btn-rect" x="412" y="126" width="160" height="48" rx="24" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.4"/>
+              <rect id="q1-btn-i1" x="430" y="139" width="10" height="10" fill="none" stroke="#0369A1" stroke-width="1.8"/>
+              <rect id="q1-btn-i2" x="440" y="139" width="10" height="10" fill="none" stroke="#0369A1" stroke-width="1.8"/>
+              <rect id="q1-btn-i3" x="430" y="149" width="10" height="10" fill="none" stroke="#0369A1" stroke-width="1.8"/>
+              <rect id="q1-btn-i4" x="440" y="149" width="10" height="10" fill="none" stroke="#0369A1" stroke-width="1.8"/>
+              <text id="q1-btn-txt" x="506" y="156" text-anchor="middle" font-size="15.5" font-weight="900" fill="#0369A1">ますに そろえる</text>
+            </g>
+
+            ${rightGrid}
+            ${moversSvg}
+          </svg>
+        `;
+
+        syncQ1Transforms(false);
+
+        document.getElementById('btn-q1-align').addEventListener('click', () => {
+          const allMoved = state.q1MovedBig === q1.bigN && state.q1MovedSmall === q1.smallN;
+          if (allMoved) {
+            state.q1MovedBig = 0;
+            state.q1MovedSmall = 0;
+            syncQ1Transforms(false);
+          } else {
+            state.q1MovedBig = q1.bigN;
+            state.q1MovedSmall = q1.smallN;
+            syncQ1Transforms(true);
+          }
+        });
+
+        card.querySelectorAll('[data-q1-group="big"]').forEach(el => {
+          el.addEventListener('click', () => {
+            const idxNum = Number(el.dataset.idx);
+            const movedThreshold = q1.bigN - state.q1MovedBig;
+            if (idxNum < movedThreshold) {
+              if (state.q1MovedBig < q1.bigN) state.q1MovedBig++;
+            } else {
+              if (state.q1MovedBig > 0) state.q1MovedBig--;
+            }
+            syncQ1Transforms(false);
+          });
+        });
+
+        card.querySelectorAll('[data-q1-group="small"]').forEach(el => {
+          el.addEventListener('click', () => {
+            const idxNum = Number(el.dataset.idx);
+            const movedThreshold = q1.smallN - state.q1MovedSmall;
+            if (idxNum < movedThreshold) {
+              if (state.q1MovedSmall < q1.smallN) state.q1MovedSmall++;
+            } else {
+              if (state.q1MovedSmall > 0) state.q1MovedSmall--;
+            }
+            syncQ1Transforms(false);
+          });
+        });
+
+        card.querySelectorAll('[data-q1-cell="big"]').forEach(el => {
+          el.addEventListener('click', () => {
+            if (state.q1MovedBig < q1.bigN) state.q1MovedBig++;
+            else state.q1MovedBig = 0;
+            syncQ1Transforms(false);
+          });
+        });
+
+        card.querySelectorAll('[data-q1-cell="small"]').forEach(el => {
+          el.addEventListener('click', () => {
+            if (state.q1MovedSmall < q1.smallN) state.q1MovedSmall++;
+            else state.q1MovedSmall = 0;
+            syncQ1Transforms(false);
+          });
+        });
+        return;
+      }
+
+      const ds = currentDS();
+
+      if (idx === 1) {
+        // Q2 (p.27 1): 左におぼんの果物（最大24個を6×4の自然な配置、タップで数え✓印）、右に4列×7段グラフ
+        let trayItemsSvg = '';
+        const cols = 6;
+        const startX = 76;
+        const startY = 72;
+        const gx = 56;
+        const gy = 54;
+        state.scatterOrder.forEach((k, posIdx) => {
+          const r = Math.floor(posIdx / cols);
+          const c = posIdx % cols;
+          const jitterX = (r % 2 === 1 ? 10 : -6);
+          const px = startX + c * gx + jitterX;
+          const py = startY + r * gy;
+          const ck = Boolean(state.checkedScatter[posIdx]);
+          trayItemsSvg += `
+            <g class="svg-tap" data-scatter-idx="${posIdx}">
+              <circle cx="${px}" cy="${py}" r="22" fill="${ck ? 'rgba(22,163,74,0.14)' : 'rgba(255,255,255,0.75)'}" stroke="${ck ? '#16A34A' : '#E5E7EB'}" stroke-width="1.6"/>
+              <g opacity="${ck ? '0.55' : '1'}">${drawFruitSvgContent(k, px, py, 1.05, true)}</g>
+              ${ck ? `<circle cx="${px + 14}" cy="${py - 14}" r="8" fill="#16A34A"/><text x="${px + 14}" y="${py - 10}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#FFFFFF">✓</text>` : ''}
+            </g>
+          `;
+        });
+
+        const chartPart = render4ColChartPart(ds, {
+          x0: 492, colW: 108, cellH: 33, topY: 16,
+          interactive: true,
+          counts: state.paintedCounts,
+          lockedCols: state.lockedCols,
+          wrongCols: state.wrongCols,
+          showLines: false,
+          highlightKeys: null
+        });
+
+        card.innerHTML = `
+          <svg viewBox="0 0 960 304" aria-label="したから いろを ぬる ず">
+            <rect x="26" y="20" width="424" height="266" rx="28" fill="#FEF3C7" stroke="#D97706" stroke-width="2.6"/>
+            <rect x="38" y="32" width="400" height="242" rx="22" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8"/>
+            ${trayItemsSvg}
+            ${chartPart}
+          </svg>
+        `;
+
+        card.querySelectorAll('[data-scatter-idx]').forEach(el => {
+          el.addEventListener('click', () => {
+            const si = Number(el.dataset.scatterIdx);
+            state.checkedScatter[si] = !state.checkedScatter[si];
+            renderDiagram();
+          });
+        });
+
+        card.querySelectorAll('[data-paint-col]').forEach(el => {
+          el.addEventListener('click', () => {
+            if (state.completed[1]) return;
+            const cIdx = Number(el.dataset.paintCol);
+            const rIdx = Number(el.dataset.paintRow);
+            if (state.lockedCols[cIdx]) return;
+            state.wrongCols[cIdx] = false;
+            const cur = state.paintedCounts[cIdx];
+            state.paintedCounts[cIdx] = (cur === rIdx + 1) ? rIdx : (rIdx + 1);
+            setJudgeBadge('', '');
+            renderDiagram();
+            updateActionButtons();
+          });
+        });
+        return;
+      }
+
+      if (idx >= 2 && idx <= 4) {
+        // Q3, Q4, Q5: 完成した4列×7段のグラフを中央に表示
+        const fullCounts = ds.cols.map(c => c.c);
+        const chartPart = render4ColChartPart(ds, {
+          x0: 248, colW: 116, cellH: 33, topY: 16,
+          interactive: false,
+          counts: fullCounts,
+          lockedCols: null,
+          wrongCols: null,
+          showLines: false,
+          highlightKeys: null
+        });
+
+        card.innerHTML = `
+          <svg viewBox="0 0 960 304" aria-label="かずを せいりした ず">
+            ${chartPart}
+          </svg>
+        `;
+        return;
+      }
+
+      // Q6: 右テンキー付きの横幅に合わせて4列グラフを表示（比べる2列のラベル枠を強調）
+      const fullCounts = ds.cols.map(c => c.c);
+      const chartPart = render4ColChartPart(ds, {
+        x0: 138, colW: 116, cellH: 31, topY: 14,
+        interactive: false,
+        counts: fullCounts,
+        lockedCols: null,
+        wrongCols: null,
+        showLines: false,
+        highlightKeys: [ds.maxK, ds.minK]
+      });
+
+      card.innerHTML = `
+        <svg viewBox="0 0 740 286" aria-label="かずを くらべる ず">
+          ${chartPart}
+        </svg>
+      `;
+    }
+
+    function renderBottomArea() {
+      const zone = document.getElementById('answer-zone');
+      const idx = state.qIdx;
+      const done = state.completed[idx];
+
+      if (idx === 0) {
+        const q1 = currentQ1();
+        const ansKey = q1.small; // 6 > 4 or 5 > 3
+        zone.innerHTML = state.q1ChoiceOrder.map(k => {
+          const isSel = state.selectedOne === k;
+          const isWr = state.wrongChoice === k;
+          const cls = ['fruit-choice-btn'];
+          if (done && k === ansKey) cls.push('locked');
+          else if (isWr) cls.push('wrong');
+          else if (isSel) cls.push('selected');
+          return `<button type="button" class="${cls.join(' ')}" data-choice="${k}">${miniFruitSvgTag(k)}<span>${ITEMS[k].name}</span></button>`;
+        }).join('');
+
+        zone.querySelectorAll('[data-choice]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.completed[0]) return;
+            state.wrongChoice = null;
+            state.selectedOne = btn.dataset.choice;
+            setJudgeBadge('', '');
+            renderBottomArea();
+            updateActionButtons();
+          });
+        });
+        return;
+      }
+
+      if (idx === 1) {
+        zone.innerHTML = `<span class="helper-hint">ますを たっぷして したから ぬろう</span>`;
+        return;
+      }
+
+      const ds = currentDS();
+
+      if (idx === 2 || idx === 3) {
+        const ansKey = idx === 2 ? ds.maxK : ds.minK;
+        zone.innerHTML = ds.cols.map(col => {
+          const k = col.k;
+          const isSel = state.selectedOne === k;
+          const isWr = state.wrongChoice === k;
+          const cls = ['fruit-choice-btn'];
+          if (done && k === ansKey) cls.push('locked');
+          else if (isWr) cls.push('wrong');
+          else if (isSel) cls.push('selected');
+          return `<button type="button" class="${cls.join(' ')}" data-choice="${k}">${miniFruitSvgTag(k)}<span>${ITEMS[k].name}</span></button>`;
+        }).join('');
+
+        zone.querySelectorAll('[data-choice]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.completed[idx]) return;
+            state.wrongChoice = null;
+            state.selectedOne = btn.dataset.choice;
+            setJudgeBadge('', '');
+            renderBottomArea();
+            updateActionButtons();
+          });
+        });
+        return;
+      }
+
+      if (idx === 4) {
+        // 絵ボタンを2つ選ぶ！
+        zone.innerHTML = ds.cols.map(col => {
+          const k = col.k;
+          const isSel = state.selectedMulti.includes(k);
+          const isWr = state.wrongMulti.includes(k);
+          const cls = ['fruit-choice-btn'];
+          if (done && ds.samePair.includes(k)) cls.push('locked');
+          else if (isWr) cls.push('wrong');
+          else if (isSel) cls.push('selected');
+          return `<button type="button" class="${cls.join(' ')}" data-multi="${k}">${miniFruitSvgTag(k)}<span>${ITEMS[k].name}</span></button>`;
+        }).join('');
+
+        zone.querySelectorAll('[data-multi]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.completed[4]) return;
+            const k = btn.dataset.multi;
+            state.wrongMulti = [];
+            const pos = state.selectedMulti.indexOf(k);
+            if (pos >= 0) {
+              state.selectedMulti.splice(pos, 1);
+            } else if (state.selectedMulti.length < 2) {
+              state.selectedMulti.push(k);
+            } else {
+              state.selectedMulti.shift();
+              state.selectedMulti.push(k);
+            }
+            setJudgeBadge('', '');
+            renderBottomArea();
+            updateActionButtons();
+          });
+        });
+        return;
+      }
+
+      // Q6: しき [ ] - [ ] = [ ]
+      const steps = getQ6Steps();
+      const makeSlot = (st, sIdx) => {
+        const val = state.slotValues[st.id] ?? '';
+        const locked = Boolean(state.lockedSteps[st.id]);
+        const wrong = Boolean(state.wrongSteps[st.id]);
+        const active = !locked && !done && state.activeSlotId === st.id;
+        const cls = ['ans-slot'];
+        if (active) cls.push('active');
+        if (locked) cls.push('locked');
+        if (wrong) cls.push('wrong');
+        return `<input type="text" readonly inputmode="none" data-slot-id="${st.id}" data-step-idx="${sIdx}" class="${cls.join(' ')}" value="${val}" aria-label="こたえ">`;
+      };
+
+      zone.innerHTML = `
+        ${makeSlot(steps[0], 0)}
+        <span class="expr-txt">こ おおい</span>
+      `;
+
+      zone.querySelectorAll('.ans-slot').forEach(inp => {
+        inp.addEventListener('click', () => {
+          const sid = inp.dataset.slotId;
+          const sIdx = Number(inp.dataset.stepIdx);
+          if (state.lockedSteps[sid] || state.completed[5]) return;
+          state.stepIdx = sIdx;
+          state.activeSlotId = sid;
+          state.overwriteOnNextDigit = false;
+          renderBottomArea();
+          updateActionButtons();
+        });
+      });
+    }
+
+    function getQ6Steps() {
+      const ds = currentDS();
+      const maxC = ds.cols.find(c => c.k === ds.maxK).c;
+      const minC = ds.cols.find(c => c.k === ds.minK).c;
+      return [
+        { id: 's1', ans: maxC - minC }
+      ];
+    }
+
+    function isReadyToCheck() {
+      const idx = state.qIdx;
+      if (idx === 0 || idx === 2 || idx === 3) return Boolean(state.selectedOne);
+      if (idx === 1) return state.paintedCounts.every(c => c > 0);
+      if (idx === 4) return state.selectedMulti.length === 2;
+      return getQ6Steps().every(st => state.lockedSteps[st.id] || (state.slotValues[st.id] ?? '') !== '');
+    }
+
+    function findNextUnlockedQ6Step(fromIdx) {
+      const steps = getQ6Steps();
+      for (let i = fromIdx + 1; i < steps.length; i++) {
+        if (!state.lockedSteps[steps[i].id]) return i;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        if (i !== fromIdx && !state.lockedSteps[steps[i].id] && (state.slotValues[steps[i].id] ?? '') === '') return i;
+      }
+      return -1;
+    }
+
+    function updateActionButtons() {
+      const idx = state.qIdx;
+      const done = state.completed[idx];
+      const btnInline = document.getElementById('btn-main-inline');
+      const btnPad = document.getElementById('btn-main-pad');
+
+      if (idx < 5) {
+        if (done) {
+          btnInline.className = 'main-action-btn mode-next';
+          btnInline.disabled = false;
+          btnInline.textContent = 'つぎへ ▶';
+        } else {
+          btnInline.className = 'main-action-btn mode-check';
+          btnInline.disabled = !isReadyToCheck();
+          btnInline.textContent = 'まるつけ';
+        }
+        return;
+      }
+
+      // Q6 keypad
+      document.querySelectorAll('#side-keypad .num-key').forEach(b => {
+        b.disabled = done;
+      });
+
+      if (done) {
+        btnPad.className = 'main-action-btn mode-next';
+        btnPad.disabled = false;
+        btnPad.textContent = 'おわり 🎉';
+      } else if (isReadyToCheck()) {
+        btnPad.className = 'main-action-btn mode-check';
+        btnPad.disabled = false;
+        btnPad.textContent = 'まるつけ';
+      } else {
+        btnPad.className = 'main-action-btn mode-check';
+        btnPad.textContent = 'まるつけ';
+        btnPad.disabled = true;
+      }
+    }
+
+    function recordWrong() {
+      state.mistakeCount++;
+      state.firstTryCorrect[state.qIdx] = false;
+      setJudgeBadge('ng', 'もういちど');
+    }
+
+    function markCurrentDone() {
+      state.completed[state.qIdx] = true;
+      setJudgeBadge('ok', '⭕ せいかい！');
+      renderProgressDots();
+      renderDiagram();
+      renderBottomArea();
+      updateActionButtons();
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 34, spread: 52, origin: { y: 0.72 } });
+      }
+    }
+
+    function handleMainAction() {
+      const idx = state.qIdx;
+      if (state.completed[idx]) {
+        if (idx < TOTAL_Q - 1) loadQuestion(idx + 1);
+        else finishSession();
+        return;
+      }
+
+      if (idx === 0) {
+        if (!state.selectedOne) return;
+        const q1 = currentQ1();
+        if (state.q1MovedBig < q1.bigN || state.q1MovedSmall < q1.smallN) {
+          state.q1MovedBig = q1.bigN;
+          state.q1MovedSmall = q1.smallN;
+          syncQ1Transforms(true);
+        }
+        if (state.selectedOne === q1.small) {
+          markCurrentDone();
+        } else {
+          state.wrongChoice = state.selectedOne;
+          recordWrong();
+          renderBottomArea();
+        }
+        return;
+      }
+
+      const ds = currentDS();
+
+      if (idx === 1) {
+        if (!isReadyToCheck()) return;
+        let allOk = true;
+        ds.cols.forEach((col, cIdx) => {
+          if (state.paintedCounts[cIdx] === col.c) {
+            state.lockedCols[cIdx] = true;
+            state.wrongCols[cIdx] = false;
+          } else {
+            allOk = false;
+            state.wrongCols[cIdx] = true;
+          }
+        });
+        if (allOk) {
+          markCurrentDone();
+        } else {
+          recordWrong();
+          renderDiagram();
+          updateActionButtons();
+        }
+        return;
+      }
+
+      if (idx === 2 || idx === 3) {
+        if (!state.selectedOne) return;
+        const ans = idx === 2 ? ds.maxK : ds.minK;
+        if (state.selectedOne === ans) {
+          markCurrentDone();
+        } else {
+          state.wrongChoice = state.selectedOne;
+          recordWrong();
+          renderBottomArea();
+        }
+        return;
+      }
+
+      if (idx === 4) {
+        if (state.selectedMulti.length !== 2) return;
+        const ok = ds.samePair.every(k => state.selectedMulti.includes(k));
+        if (ok) {
+          markCurrentDone();
+        } else {
+          state.wrongMulti = state.selectedMulti.filter(k => !ds.samePair.includes(k));
+          recordWrong();
+          renderBottomArea();
+        }
+        return;
+      }
+
+      // Q6
+      if (!isReadyToCheck()) {
+        const nxt = findNextUnlockedQ6Step(state.stepIdx);
+        if (nxt !== -1) {
+          state.stepIdx = nxt;
+          state.activeSlotId = getQ6Steps()[nxt].id;
+          state.overwriteOnNextDigit = false;
+          renderBottomArea();
+          updateActionButtons();
+        }
+        return;
+      }
+
+      const steps = getQ6Steps();
+      let allOk = true;
+      let firstWrongIdx = -1;
+      steps.forEach((st, i) => {
+        if (state.lockedSteps[st.id]) return;
+        const num = Number(state.slotValues[st.id]);
+        if (num === st.ans) {
+          state.lockedSteps[st.id] = true;
+          state.wrongSteps[st.id] = false;
+        } else {
+          allOk = false;
+          state.wrongSteps[st.id] = true;
+          if (firstWrongIdx === -1) firstWrongIdx = i;
+        }
+      });
+
+      if (allOk) {
+        markCurrentDone();
+      } else {
+        recordWrong();
+        if (firstWrongIdx !== -1) {
+          state.stepIdx = firstWrongIdx;
+          state.activeSlotId = steps[firstWrongIdx].id;
+          state.overwriteOnNextDigit = true;
+        }
+        renderBottomArea();
+        updateActionButtons();
+      }
+    }
+
+    function inputDigit(d) {
+      if (state.qIdx !== 5 || state.completed[5]) return;
+      const sid = state.activeSlotId;
+      if (!sid || state.lockedSteps[sid]) return;
+
+      const maxLen = String(getQ6Steps()[state.stepIdx].ans).length;
+      let cur = state.slotValues[sid] ?? '';
+      if (state.overwriteOnNextDigit || maxLen === 1) {
+        cur = '';
+        state.overwriteOnNextDigit = false;
+      }
+      if (cur.length >= maxLen) cur = '';
+      const next = (cur === '0' ? d : cur + d).slice(0, maxLen);
+
+      state.slotValues[sid] = next;
+      state.wrongSteps[sid] = false;
+      setJudgeBadge('', '');
+
+      if (next.length >= maxLen) {
+        const nxt = findNextUnlockedQ6Step(state.stepIdx);
+        if (nxt !== -1 && (state.slotValues[getQ6Steps()[nxt].id] ?? '') === '') {
+          state.stepIdx = nxt;
+          state.activeSlotId = getQ6Steps()[nxt].id;
+        }
+      }
+
+      renderBottomArea();
+      updateActionButtons();
+    }
+
+    function backspaceSlot() {
+      if (state.qIdx !== 5 || state.completed[5]) return;
+      const sid = state.activeSlotId;
+      if (!sid || state.lockedSteps[sid]) return;
+      state.slotValues[sid] = (state.slotValues[sid] ?? '').slice(0, -1);
+      state.wrongSteps[sid] = false;
+      state.overwriteOnNextDigit = false;
+      setJudgeBadge('', '');
+      renderBottomArea();
+      updateActionButtons();
+    }
+
+    function clearSlot() {
+      if (state.qIdx !== 5 || state.completed[5]) return;
+      const sid = state.activeSlotId;
+      if (!sid || state.lockedSteps[sid]) return;
+      state.slotValues[sid] = '';
+      state.wrongSteps[sid] = false;
+      state.overwriteOnNextDigit = false;
+      setJudgeBadge('', '');
+      renderBottomArea();
+      updateActionButtons();
+    }
+
+    async function finishSession() {
+      const elapsed = LearningApp.getElapsedSeconds();
+      const firstTryCount = state.firstTryCorrect.filter(Boolean).length;
+      const score = Math.max(60, Math.round((firstTryCount / TOTAL_Q) * 100));
+
+      try {
+        const prev = await LearningApp.getStats();
+        const prevClears = (prev && Number(prev.clearCount)) || 0;
+        const prevBest = (prev && Number(prev.bestScore)) || 0;
+        await LearningApp.saveStats({
+          score,
+          bestScore: Math.max(prevBest, score),
+          clearCount: prevClears + 1,
+          elapsedSeconds: elapsed
+        });
+      } catch (_) {}
+
+      LearningApp.reportScore(score);
+      LearningApp.reportClear({ score, elapsedSeconds: elapsed });
+
+      document.getElementById('clear-score-text').textContent = `${score}てん ／ ${elapsed}びょう`;
+      document.getElementById('clear-overlay').classList.add('show');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
+      }
+    }
+
+    document.querySelectorAll('#side-keypad [data-digit]').forEach(btn => {
+      btn.addEventListener('click', () => inputDigit(btn.dataset.digit));
+    });
+    document.querySelector('#side-keypad [data-act="bs"]').addEventListener('click', backspaceSlot);
+    document.querySelector('#side-keypad [data-act="clr"]').addEventListener('click', clearSlot);
+    document.getElementById('btn-main-inline').addEventListener('click', handleMainAction);
+    document.getElementById('btn-main-pad').addEventListener('click', handleMainAction);
+
+    document.getElementById('btn-reset').addEventListener('click', () => startSession(false));
+    document.getElementById('btn-retry').addEventListener('click', () => startSession(false));
+    document.getElementById('btn-finish').addEventListener('click', () => LearningApp.finishPlay());
+
+    document.addEventListener('keydown', e => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        inputDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceSlot();
+      } else if (e.key === 'Delete') {
+        e.preventDefault();
+        clearSlot();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const activeBtn = state.qIdx === 5
+          ? document.getElementById('btn-main-pad')
+          : document.getElementById('btn-main-inline');
+        if (!activeBtn.disabled) handleMainAction();
+      }
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-prev').addEventListener('click', () => {
+        loadQuestion((state.qIdx + TOTAL_Q - 1) % TOTAL_Q);
+      });
+      document.getElementById('dev-next').addEventListener('click', () => {
+        loadQuestion((state.qIdx + 1) % TOTAL_Q);
+      });
+      document.getElementById('dev-pat').addEventListener('click', () => {
+        state.patIdx = (state.patIdx + 1) % CHART_DATASETS.length;
+        state.scatterOrder = buildScatterForDS(currentDS());
+        state.checkedScatter = {};
+        state.paintedCounts = [0, 0, 0, 0];
+        state.lockedCols = [false, false, false, false];
+        state.wrongCols = [false, false, false, false];
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'DEV_NEXT_Q' || d.action === 'nextQuestion') {
+        loadQuestion((state.qIdx + 1) % TOTAL_Q);
+      } else if (d.type === 'DEV_NEXT_PATTERN' || d.action === 'nextPattern') {
+        document.getElementById('dev-pat').click();
+      } else if (d.type === 'DEV_RERANDOM' || d.action === 'rerandom') {
+        startSession(false);
+      }
+    });
+
+    startSession(true);
+  </script>
+</body>
+</html>

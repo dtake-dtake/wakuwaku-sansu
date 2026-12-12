@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ひきざん(1) ちがいは いくつ</title>
+  <script src="../../sdk.js"></script>
+  <script>
+    const APP_SETTINGS = {
+      title: "ちがいは いくつ（くらべる ひきざん）",
+      description: "2つの かずを ぶろっくで ならべて くらべ、ちがいを ひきざんで もとめよう！",
+      grade: "小1",
+      subject: "算数",
+      unit: "ひきざん(1)",
+      subUnit: "ちがいは いくつ（p.20〜22）",
+      tags: "しくみ理解,ランダム問題",
+      textbookRefs: "啓林p20-22"
+    };
+
+    if (typeof LearningApp === 'undefined') {
+      window.LearningApp = {
+        _t0: Date.now(),
+        startTimer() { this._t0 = Date.now(); },
+        getElapsedSeconds() { return Math.max(1, Math.round((Date.now() - this._t0) / 1000)); },
+        getStudentName() { return Promise.resolve('てすとじどう'); },
+        getStudentGrade() { return Promise.resolve(APP_SETTINGS.grade); },
+        getStats() { return Promise.resolve(null); },
+        saveStats() {},
+        reportScore() {},
+        reportClear() {},
+        finishPlay() {}
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --primary: #7C3AED;
+      --primary-dark: #6D28D9;
+      --teal-badge: #2A9D8F;
+      --ok: #16A34A;
+      --ok-soft: #DCFCE7;
+      --ng: #DC2626;
+      --ng-soft: #FEE2E2;
+      --ink: #1E293B;
+      --bg-page: #FAF5FF;
+      --bg-shell: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-page); color: var(--ink);
+      font-family: "UD デジタル 教科書体 NK-B", "UD Digi Kyokasho NK-B", "BIZ UDPGothic", "Hiragino Maru Gothic ProN", sans-serif;
+      user-select: none;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+
+    #app-shell {
+      position: relative;
+      width: 100vw; height: 100vh; max-width: 1080px; max-height: 560px;
+      background: var(--bg-shell); border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 2.5px solid #DDD6FE;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 38px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    #top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #6D28D9 0%, #8B5CF6 100%);
+      color: #FFFFFF; gap: 8px; min-width: 0;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    #title-text { font-size: 15.5px; font-weight: 900; white-space: nowrap; }
+    .badge-page {
+      background: rgba(255, 255, 255, 0.22); border-radius: 999px;
+      padding: 1px 9px; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .dev-bar {
+      display: none; align-items: center; gap: 4px;
+      background: rgba(15, 23, 42, 0.42); border-radius: 999px; padding: 2px 6px;
+    }
+    .dev-bar.show { display: inline-flex; }
+    .dev-btn {
+      border: none; border-radius: 999px; background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF; font-family: inherit; font-size: 11px; font-weight: 800;
+      padding: 2px 7px; cursor: pointer;
+    }
+    .dev-btn:hover { background: rgba(255, 255, 255, 0.35); }
+
+    #progress-dots { display: flex; align-items: center; gap: 5px; }
+    .p-dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      font-size: 11.5px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+    }
+    .p-dot.active { background: #FEF08A; color: #713F12; border-color: #FFFFFF; transform: scale(1.08); }
+    .p-dot.done { background: #22C55E; color: #FFFFFF; border-color: #DCFCE7; }
+    .p-dot.clickable { cursor: pointer; }
+
+    .top-action-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.65); background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800;
+      border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap;
+    }
+    .top-action-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    #main-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr) 228px;
+      gap: 10px; padding: 10px 12px; min-width: 0; min-height: 0; overflow: hidden;
+    }
+
+    #left-col {
+      display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 8px; min-width: 0; min-height: 0;
+    }
+
+    #question-bar {
+      display: flex; align-items: center; gap: 10px; padding: 4px 6px; min-width: 0;
+    }
+    #q-num {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--teal-badge); color: #FFFFFF;
+      font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    #q-text { font-size: 19px; font-weight: 900; line-height: 1.38; color: var(--ink); min-width: 0; }
+    #q-text.story { font-size: 17px; }
+
+    #diagram-card {
+      background: #FFFFFF; border: 2px solid #F1F5F9; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 4px 8px; min-width: 0; min-height: 0; overflow: hidden;
+    }
+    #diagram-card svg { width: 100%; height: 100%; max-height: 350px; display: block; }
+
+    .block-slide { transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; }
+    .tray-tap { cursor: pointer; }
+
+    #answer-card {
+      background: #FAF5FF; border: 2px solid #DDD6FE; border-radius: 14px;
+      padding: 8px 16px; min-height: 62px;
+      display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    }
+    #answer-expr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .expr-txt { font-size: 22px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+    .expr-sym { font-size: 24px; font-weight: 900; color: #334155; }
+    .slot-input {
+      width: 58px; height: 44px; border-radius: 10px;
+      border: 2.5px solid #A78BFA; background: #FFFFFF;
+      text-align: center; font-family: inherit; font-size: 24px; font-weight: 900; color: var(--ink);
+      outline: none; cursor: pointer; caret-color: transparent;
+    }
+    .slot-input.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2); }
+    .slot-input.locked { border-color: var(--ok); background: var(--ok-soft); color: #15803D; cursor: default; }
+    .slot-input.wrong { border-color: var(--ng); background: var(--ng-soft); color: #B91C1C; animation: shake 0.28s ease; }
+
+    #judge-badge {
+      display: none; align-items: center; gap: 5px; border-radius: 999px;
+      padding: 5px 14px; font-size: 16px; font-weight: 900; white-space: nowrap;
+    }
+    #judge-badge.ok { display: inline-flex; background: var(--ok-soft); color: #166534; border: 2px solid #4ADE80; }
+    #judge-badge.ng { display: inline-flex; background: var(--ng-soft); color: #991B1B; border: 2px solid #F87171; }
+
+    #right-col {
+      background: #FAF5FF; border: 2px solid #DDD6FE; border-radius: 16px;
+      padding: 10px; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; min-height: 0;
+    }
+    #tenkey-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 7px; min-height: 0;
+    }
+    .tk-btn {
+      border: 2px solid #CBD5E1; border-radius: 12px; background: #FFFFFF;
+      color: var(--ink); font-family: inherit; font-size: 25px; font-weight: 900;
+      cursor: pointer; box-shadow: 0 2px 0 #CBD5E1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tk-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #CBD5E1; }
+    .tk-btn.sub { font-size: 14px; white-space: nowrap; background: #F1F5F9; color: #334155; }
+    .tk-btn:disabled { opacity: 0.4; cursor: default; }
+
+    #action-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .main-action-btn {
+      height: 50px; border: none; border-radius: 14px;
+      font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer;
+      color: #FFFFFF; box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18);
+    }
+    .main-action-btn:active { transform: translateY(1px); }
+    .main-action-btn:disabled { background: #CBD5E1 !important; color: #64748B !important; box-shadow: none; cursor: default; }
+    #btn-step-next { background: #0284C7; display: none; }
+    #btn-grade { background: var(--primary); }
+    #btn-next-q { background: var(--ok); display: none; }
+
+    #clear-overlay {
+      position: absolute; inset: 38px 0 0 0;
+      background: rgba(250, 245, 255, 0.97);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; padding: 20px; z-index: 30; text-align: center;
+    }
+    #clear-overlay.show { display: flex; }
+    .clear-title { font-size: 36px; font-weight: 900; color: var(--primary-dark); }
+    .clear-stats {
+      font-size: 19px; font-weight: 900; color: #334155; background: #FFFFFF;
+      border: 2.5px solid #DDD6FE; border-radius: 999px; padding: 8px 24px;
+    }
+    .clear-actions { display: flex; gap: 14px; margin-top: 4px; }
+    .clear-btn {
+      border: none; border-radius: 14px; padding: 12px 28px;
+      font-family: inherit; font-size: 19px; font-weight: 900; cursor: pointer; color: #FFFFFF;
+    }
+    #btn-retry { background: var(--primary); }
+    #btn-finish { background: #475569; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="title-text">ひきざん (1)　ちがいは いくつ</span>
+        <span class="badge-page">p.20〜22</span>
+      </div>
+      <div class="top-right">
+        <div id="dev-bar" class="dev-bar">
+          <button type="button" class="dev-btn" id="dev-prev-q">◀</button>
+          <button type="button" class="dev-btn" id="dev-next-q">▶</button>
+          <button type="button" class="dev-btn" id="dev-variant">ぱたーん</button>
+        </div>
+        <div id="progress-dots"></div>
+        <button type="button" class="top-action-btn" id="btn-restart">はじめから</button>
+      </div>
+    </header>
+
+    <main id="main-grid">
+      <section id="left-col">
+        <div id="question-bar">
+          <span id="q-num">1</span>
+          <p id="q-text"></p>
+        </div>
+
+        <div id="diagram-card"></div>
+
+        <div id="answer-card">
+          <div id="answer-expr"></div>
+          <div id="judge-badge"></div>
+        </div>
+      </section>
+
+      <aside id="right-col">
+        <div id="tenkey-grid">
+          <button type="button" class="tk-btn" data-digit="7">7</button>
+          <button type="button" class="tk-btn" data-digit="8">8</button>
+          <button type="button" class="tk-btn" data-digit="9">9</button>
+          <button type="button" class="tk-btn" data-digit="4">4</button>
+          <button type="button" class="tk-btn" data-digit="5">5</button>
+          <button type="button" class="tk-btn" data-digit="6">6</button>
+          <button type="button" class="tk-btn" data-digit="1">1</button>
+          <button type="button" class="tk-btn" data-digit="2">2</button>
+          <button type="button" class="tk-btn" data-digit="3">3</button>
+          <button type="button" class="tk-btn" data-digit="0">0</button>
+          <button type="button" class="tk-btn sub" id="tk-bs">けす</button>
+          <button type="button" class="tk-btn sub" id="tk-clr">クリア</button>
+        </div>
+
+        <div id="action-stack">
+          <button type="button" class="main-action-btn" id="btn-step-next">つぎへ ▶</button>
+          <button type="button" class="main-action-btn" id="btn-grade">まるつけ</button>
+          <button type="button" class="main-action-btn" id="btn-next-q">つぎへ ▶</button>
+        </div>
+      </aside>
+    </main>
+
+    <section id="clear-overlay">
+      <h1 class="clear-title">🎉 ぜんぶ クリア！</h1>
+      <p class="clear-stats" id="clear-stats-text"></p>
+      <div class="clear-actions">
+        <button type="button" class="clear-btn" id="btn-retry">もういちど</button>
+        <button type="button" class="clear-btn" id="btn-finish">🚪 おわる</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const IS_LOCAL_DEV = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+    function pickVariantIndex(len, prevIdx) {
+      if (len <= 1) return 0;
+      let idx = Math.floor(Math.random() * len);
+      if (idx === prevIdx) idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+      return idx;
+    }
+
+    // 1. p.20 1対1でくらべて「いくつ おおい」（1枠）
+    const Q1_POOL = [
+      { iconA: 'truck',  iconB: 'car',    nA: 5, nB: 4, form: 'count', prompt: 'とらっくの ほうが なんだい おおい ですか。', tail: 'だい おおい', ansLabel: '1だい' },
+      { iconA: 'apple',  iconB: 'mikan',  nA: 6, nB: 4, form: 'count', prompt: 'りんごの ほうが なんこ おおい ですか。',     tail: 'こ おおい',   ansLabel: '2こ' },
+      { iconA: 'cat',    iconB: 'dog',    nA: 7, nB: 4, form: 'count', prompt: 'ねこの ほうが なんびき おおい ですか。',     tail: 'ひき おおい', ansLabel: '3びき' },
+      { iconA: 'flowerR',iconB: 'flowerW',nA: 5, nB: 2, form: 'count', prompt: 'あかい はなの ほうが なんぼん おおい ですか。', tail: 'ほん おおい', ansLabel: '3ぼん' }
+    ];
+
+    // 2. p.21 問1・問2あ「いくつ おおい」の しき（左が多い・3枠）
+    const Q2_POOL = [
+      { iconA: 'melon',  iconB: 'suika',  nA: 6, nB: 2, labelA: '6こ',   labelB: '2こ',   form: 'eq', prompt: 'めろんの ほうが なんこ おおい ですか。', ansLabel: '4こ' },
+      { iconA: 'cat',    iconB: 'dog',    nA: 8, nB: 3, labelA: '8ひき', labelB: '3びき', form: 'eq', prompt: 'ねこの ほうが なんびき おおい ですか。', ansLabel: '5ひき' },
+      { iconA: 'apple',  iconB: 'mikan',  nA: 7, nB: 3, labelA: '7こ',   labelB: '3こ',   form: 'eq', prompt: 'りんごの ほうが なんこ おおい ですか。', ansLabel: '4こ' },
+      { iconA: 'car',    iconB: 'truck',  nA: 9, nB: 4, labelA: '9だい', labelB: '4だい', form: 'eq', prompt: 'くるまの ほうが なんだい おおい ですか。', ansLabel: '5だい' }
+    ];
+
+    // 3. p.21 問2い「いくつ おおい」の しき（右が多い！多い方からひく・3枠）
+    const Q3_POOL = [
+      { iconA: 'tulip',  iconB: 'flowerW',nA: 6, nB: 9,  labelA: '6ぽん', labelB: '9ほん',  form: 'eq', prompt: 'しろい はなの ほうが なんぼん おおい ですか。', ansLabel: '3ぼん' },
+      { iconA: 'suika',  iconB: 'melon',  nA: 3, nB: 8,  labelA: '3こ',   labelB: '8こ',    form: 'eq', prompt: 'めろんの ほうが なんこ おおい ですか。',       ansLabel: '5こ' },
+      { iconA: 'dog',    iconB: 'cat',    nA: 4, nB: 9,  labelA: '4ひき', labelB: '9ひき',  form: 'eq', prompt: 'ねこの ほうが なんびき おおい ですか。',       ansLabel: '5ひき' },
+      { iconA: 'mikan',  iconB: 'apple',  nA: 5, nB: 10, labelA: '5こ',   labelB: '10こ',   form: 'eq', prompt: 'りんごの ほうが なんこ おおい ですか。',       ansLabel: '5こ' }
+    ];
+
+    // 4. p.22 問3・問4あ「かずの ちがいは いくつ」（左が多い・3枠）
+    const Q4_POOL = [
+      { iconA: 'cookie', iconB: 'choco',  nA: 6, nB: 4, labelA: '6こ',   labelB: '4こ',   form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '2こ' },
+      { iconA: 'birdB',  iconB: 'duck',   nA: 8, nB: 5, labelA: '8わ',   labelB: '5わ',   form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '3わ' },
+      { iconA: 'origR',  iconB: 'origB',  nA: 9, nB: 4, labelA: '9まい', labelB: '4まい', form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '5まい' },
+      { iconA: 'cake',   iconB: 'pudding',nA: 7, nB: 2, labelA: '7こ',   labelB: '2こ',   form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '5こ' }
+    ];
+
+    // 5. p.22 問4い「かずの ちがいは いくつ」（右が多い・3枠）
+    const Q5_POOL = [
+      { iconA: 'crayon', iconB: 'pencil', nA: 6, nB: 10, labelA: '6ぽん', labelB: '10ぽん', form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '4ほん' },
+      { iconA: 'choco',  iconB: 'cookie', nA: 3, nB: 9,  labelA: '3こ',   labelB: '9こ',    form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '6こ' },
+      { iconA: 'origB',  iconB: 'origR',  nA: 5, nB: 8,  labelA: '5まい', labelB: '8まい',  form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '3まい' },
+      { iconA: 'pudding',iconB: 'cake',   nA: 4, nB: 10, labelA: '4こ',   labelB: '10こ',   form: 'eq', prompt: 'かずの ちがいは いくつ ですか。', ansLabel: '6こ' }
+    ];
+
+    // 6. p.23 問2 ちがいをもとめるおはなし問題（3枠）
+    const Q6_POOL = [
+      { iconA: 'fishB',  iconB: 'fishY',  nA: 6, nB: 2,  story: true, form: 'eq', prompt: 'あおい さかなが 6ぴき、きいろい さかなが 2ひき います。あおの ほうが なんびき おおい ですか。', ansLabel: '4ひき' },
+      { iconA: 'flowerR',iconB: 'flowerW',nA: 9, nB: 4,  story: true, form: 'eq', prompt: 'あかい はなが 9ほん、しろい はなが 4ほん あります。かずの ちがいは なんぼん ですか。',         ansLabel: '5ほん' },
+      { iconA: 'apple',  iconB: 'mikan',  nA: 5, nB: 8,  story: true, form: 'eq', prompt: 'りんごが 5こ、みかんが 8こ あります。みかんの ほうが なんこ おおい ですか。',                 ansLabel: '3こ' },
+      { iconA: 'car',    iconB: 'truck',  nA: 10,nB: 3,  story: true, form: 'eq', prompt: 'くるまが 10だい、とらっくが 3だい あります。かずの ちがいは なんだい ですか。',               ansLabel: '7だい' }
+    ];
+
+    const POOLS = [Q1_POOL, Q2_POOL, Q3_POOL, Q4_POOL, Q5_POOL, Q6_POOL];
+
+    const state = {
+      qIdx: 0,
+      variantIndices: [-1, -1, -1, -1, -1, -1],
+      questions: [],
+      completed: [false, false, false, false, false, false],
+      mistakeCount: 0,
+      firstTryCorrect: [true, true, true, true, true, true],
+      stepIdx: 0,
+      activeSlotId: null,
+      overwriteOnNextDigit: false,
+      slotValues: {},
+      lockedSteps: {},
+      wrongSteps: {},
+      paired: false
+    };
+
+    function buildQuestion(qIdx, vIdx) {
+      const p = POOLS[qIdx][vIdx];
+      const more = Math.max(p.nA, p.nB);
+      const less = Math.min(p.nA, p.nB);
+      const diff = more - less;
+      const steps = p.form === 'eq'
+        ? [
+            { id: 's1', ans: String(more), maxLen: 2 },
+            { id: 's2', ans: String(less), maxLen: 2 },
+            { id: 's3', ans: String(diff), maxLen: 2 }
+          ]
+        : [
+            { id: 's1', ans: String(diff), maxLen: 2 }
+          ];
+      return { ...p, more, less, diff, steps };
+    }
+
+    function initSession() {
+      LearningApp.startTimer();
+      state.qIdx = 0;
+      state.completed = [false, false, false, false, false, false];
+      state.mistakeCount = 0;
+      state.firstTryCorrect = [true, true, true, true, true, true];
+      state.questions = POOLS.map((pool, i) => {
+        const vIdx = pickVariantIndex(pool.length, state.variantIndices[i]);
+        state.variantIndices[i] = vIdx;
+        return buildQuestion(i, vIdx);
+      });
+      document.getElementById('clear-overlay').classList.remove('show');
+      loadQuestion(0);
+    }
+
+    function currentQ() { return state.questions[state.qIdx]; }
+
+    function loadQuestion(idx) {
+      state.qIdx = idx;
+      state.stepIdx = 0;
+      state.slotValues = {};
+      state.lockedSteps = {};
+      state.wrongSteps = {};
+      state.overwriteOnNextDigit = false;
+      state.paired = false;
+
+      const q = currentQ();
+      state.activeSlotId = q.steps[0].id;
+
+      document.getElementById('q-num').textContent = String(idx + 1);
+      const qText = document.getElementById('q-text');
+      qText.textContent = q.prompt;
+      qText.className = q.story ? 'story' : '';
+
+      setJudgeBadge('', '');
+      renderProgressDots();
+      renderDiagram();
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function setJudgeBadge(type, text) {
+      const el = document.getElementById('judge-badge');
+      el.className = type || '';
+      el.textContent = text || '';
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById('progress-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-dot' +
+          (i === state.qIdx ? ' active' : '') +
+          (state.completed[i] ? ' done' : '') +
+          (IS_LOCAL_DEV ? ' clickable' : '');
+        d.textContent = state.completed[i] ? '✓' : String(i + 1);
+        if (IS_LOCAL_DEV) d.addEventListener('click', () => loadQuestion(i));
+        wrap.appendChild(d);
+      }
+    }
+
+    function drawCompareIcon(kind, cx, cy) {
+      if (kind === 'apple') {
+        return `<g transform="translate(${cx},${cy})"><circle cx="0" cy="2" r="12.5" fill="#EF4444" stroke="#B91C1C" stroke-width="1.6"/><path d="M0 -10 Q2 -15 5 -15" fill="none" stroke="#78350F" stroke-width="2"/><ellipse cx="5" cy="-12" rx="4" ry="2.2" transform="rotate(-20 5 -12)" fill="#22C55E"/></g>`;
+      }
+      if (kind === 'mikan') {
+        return `<g transform="translate(${cx},${cy})"><ellipse cx="0" cy="2" rx="13" ry="11" fill="#FB923C" stroke="#C2410C" stroke-width="1.6"/><circle cx="0" cy="-9" r="2.8" fill="#22C55E"/></g>`;
+      }
+      if (kind === 'melon') {
+        return `<g transform="translate(${cx},${cy})"><circle cx="0" cy="2" r="12.5" fill="#A3E635" stroke="#4D7C0F" stroke-width="1.7"/><path d="M-8 -5 L8 9 M8 -5 L-8 9" stroke="#65A30D" stroke-width="1.2" opacity="0.65"/><path d="M-5 -12 L5 -12 M0 -12 L0 -10" stroke="#4D7C0F" stroke-width="1.8" stroke-linecap="round"/></g>`;
+      }
+      if (kind === 'suika') {
+        return `<g transform="translate(${cx},${cy})"><circle cx="0" cy="2" r="12.5" fill="#22C55E" stroke="#14532D" stroke-width="1.7"/><path d="M-5 -9 Q-7 2 -5 13 M0 -10 Q2 2 0 14 M5 -9 Q7 2 5 13" fill="none" stroke="#14532D" stroke-width="2"/></g>`;
+      }
+      if (kind === 'cat') {
+        return `<g transform="translate(${cx},${cy})"><polygon points="-10,-3 -11,-13 -3,-8" fill="#FDE68A" stroke="#B45309" stroke-width="1.5"/><polygon points="10,-3 11,-13 3,-8" fill="#FDE68A" stroke="#B45309" stroke-width="1.5"/><circle cx="0" cy="2" r="11.5" fill="#FEF3C7" stroke="#B45309" stroke-width="1.6"/><circle cx="-4" cy="0" r="1.6" fill="#0F172A"/><circle cx="4" cy="0" r="1.6" fill="#0F172A"/><circle cx="0" cy="3" r="1.5" fill="#F43F5E"/></g>`;
+      }
+      if (kind === 'dog') {
+        return `<g transform="translate(${cx},${cy})"><ellipse cx="-11" cy="1" rx="3.5" ry="7" fill="#92400E"/><ellipse cx="11" cy="1" rx="3.5" ry="7" fill="#92400E"/><circle cx="0" cy="2" r="11" fill="#FDE68A" stroke="#92400E" stroke-width="1.6"/><circle cx="-4" cy="0" r="1.6" fill="#0F172A"/><circle cx="4" cy="0" r="1.6" fill="#0F172A"/><circle cx="0" cy="3.5" r="2" fill="#451A03"/></g>`;
+      }
+      if (kind === 'car') {
+        return `<g transform="translate(${cx},${cy})"><rect x="-14" y="-1" width="28" height="10" rx="3.5" fill="#F87171" stroke="#B91C1C" stroke-width="1.5"/><path d="M-8 -1 L-5 -8 L5 -8 L8 -1 Z" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.4"/><circle cx="-8" cy="10" r="3.5" fill="#334155"/><circle cx="8" cy="10" r="3.5" fill="#334155"/></g>`;
+      }
+      if (kind === 'truck') {
+        return `<g transform="translate(${cx},${cy})"><rect x="-14" y="-8" width="17" height="17" rx="2" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.5"/><rect x="3" y="-2" width="11" height="11" rx="2" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.5"/><circle cx="-8" cy="10" r="3.5" fill="#334155"/><circle cx="8" cy="10" r="3.5" fill="#334155"/></g>`;
+      }
+      if (kind === 'flowerR' || kind === 'flowerW') {
+        const p = kind === 'flowerR' ? '#F472B6' : '#FFFFFF';
+        const e = kind === 'flowerR' ? '#DB2777' : '#94A3B8';
+        return `<g transform="translate(${cx},${cy})"><circle cx="0" cy="-7" r="4.5" fill="${p}" stroke="${e}" stroke-width="1.3"/><circle cx="7" cy="-2" r="4.5" fill="${p}" stroke="${e}" stroke-width="1.3"/><circle cx="4.5" cy="5.5" r="4.5" fill="${p}" stroke="${e}" stroke-width="1.3"/><circle cx="-4.5" cy="5.5" r="4.5" fill="${p}" stroke="${e}" stroke-width="1.3"/><circle cx="-7" cy="-2" r="4.5" fill="${p}" stroke="${e}" stroke-width="1.3"/><circle cx="0" cy="0" r="3.6" fill="#FACC15" stroke="#CA8A04" stroke-width="1.1"/></g>`;
+      }
+      if (kind === 'tulip') {
+        return `<g transform="translate(${cx},${cy})"><line x1="0" y1="2" x2="0" y2="14" stroke="#16A34A" stroke-width="2.4"/><path d="M-9 -5 L-5 -13 L0 -8 L5 -13 L9 -5 Q9 4 0 4 Q-9 4 -9 -5 Z" fill="#FB7185" stroke="#E11D48" stroke-width="1.5"/></g>`;
+      }
+      if (kind === 'cookie') {
+        return `<g transform="translate(${cx},${cy})"><circle cx="0" cy="1" r="12" fill="#FACC15" stroke="#A16207" stroke-width="1.7" stroke-dasharray="4 2"/><circle cx="-3.5" cy="-2" r="1.4" fill="#78350F"/><circle cx="3.5" cy="-2" r="1.4" fill="#78350F"/><circle cx="0" cy="4" r="1.4" fill="#78350F"/></g>`;
+      }
+      if (kind === 'choco') {
+        return `<g transform="translate(${cx},${cy})"><rect x="-11" y="-9" width="22" height="20" rx="3" fill="#92400E" stroke="#451A03" stroke-width="1.6"/><line x1="0" y1="-9" x2="0" y2="11" stroke="#451A03" stroke-width="1.3"/><line x1="-11" y1="1" x2="11" y2="1" stroke="#451A03" stroke-width="1.3"/></g>`;
+      }
+      if (kind === 'birdB' || kind === 'duck') {
+        const fill = kind === 'birdB' ? '#FDBA74' : '#FEF08A';
+        const strk = kind === 'birdB' ? '#C2410C' : '#CA8A04';
+        return `<g transform="translate(${cx},${cy})"><ellipse cx="1" cy="3" rx="11.5" ry="8.5" fill="${fill}" stroke="${strk}" stroke-width="1.6"/><polygon points="-10,2 -16,0 -10,5" fill="#EA580C"/><circle cx="-5" cy="0" r="1.6" fill="#0F172A"/></g>`;
+      }
+      if (kind === 'origR' || kind === 'origB') {
+        const fill = kind === 'origR' ? '#F87171' : '#60A5FA';
+        const strk = kind === 'origR' ? '#B91C1C' : '#1D4ED8';
+        return `<g transform="translate(${cx},${cy})"><rect x="-11.5" y="-11.5" width="23" height="23" rx="2" fill="${fill}" stroke="${strk}" stroke-width="1.6"/></g>`;
+      }
+      if (kind === 'cake') {
+        return `<g transform="translate(${cx},${cy})"><polygon points="-12,10 12,10 12,-2 -9,-7" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/><circle cx="1" cy="-9" r="4" fill="#EF4444"/></g>`;
+      }
+      if (kind === 'pudding') {
+        return `<g transform="translate(${cx},${cy})"><polygon points="-11,10 11,10 8,-6 -8,-6" fill="#FDE047" stroke="#CA8A04" stroke-width="1.5"/><path d="M-8 -6 L8 -6 L7 -1 L-7 -1 Z" fill="#92400E"/></g>`;
+      }
+      if (kind === 'crayon' || kind === 'pencil') {
+        const col = kind === 'crayon' ? '#FB7185' : '#38BDF8';
+        const strk = kind === 'crayon' ? '#BE185D' : '#0369A1';
+        return `<g transform="translate(${cx},${cy})"><rect x="-4.5" y="-8" width="9" height="20" rx="1.5" fill="${col}" stroke="${strk}" stroke-width="1.5"/><polygon points="-4.5,-8 4.5,-8 0,-15" fill="${kind === 'crayon' ? col : '#FDE68A'}" stroke="${strk}" stroke-width="1.4"/></g>`;
+      }
+      // fishB / fishY
+      const fCol = kind === 'fishB' ? '#38BDF8' : '#FACC15';
+      const fStrk = kind === 'fishB' ? '#0369A1' : '#CA8A04';
+      return `<g transform="translate(${cx},${cy})"><polygon points="10,0 16,-6 16,6" fill="${fCol}" stroke="${fStrk}" stroke-width="1.4"/><ellipse cx="-1" cy="0" rx="11" ry="7.5" fill="${fCol}" stroke="${fStrk}" stroke-width="1.6"/><circle cx="-6" cy="-1.5" r="1.6" fill="#0F172A"/></g>`;
+    }
+
+    function drawGroupGrid(kind, count, centerX, centerY) {
+      const cols = count <= 5 ? count : Math.ceil(count / 2);
+      const rows = count <= 5 ? 1 : 2;
+      const gx = 32;
+      const gy = 30;
+      let s = '';
+      for (let i = 0; i < count; i++) {
+        const r = rows === 1 ? 0 : Math.floor(i / cols);
+        const c = rows === 1 ? i : (i % cols);
+        const rowLen = (rows === 2 && r === 1) ? (count - cols) : cols;
+        const x = centerX + (c - (rowLen - 1) / 2) * gx;
+        const y = centerY + (r - (rows - 1) / 2) * gy;
+        s += drawCompareIcon(kind, x, y);
+      }
+      return s;
+    }
+
+    function drawMathBlock(x, y, dotColor) {
+      return `
+        <g>
+          <rect x="${x}" y="${y + 2.5}" width="33" height="33" rx="6" fill="#CBD5E1"/>
+          <rect x="${x}" y="${y}" width="33" height="33" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.8"/>
+          <circle cx="${x + 16.5}" cy="${y + 16.5}" r="10.2" fill="${dotColor}"/>
+        </g>
+      `;
+    }
+
+    function renderDiagram() {
+      const card = document.getElementById('diagram-card');
+      const q = currentQ();
+
+      // 上段：左グループ(nA) と 右グループ(nB) の絵（教科書 p.21・p.22 と同じ左右配置）
+      const leftCx = 215;
+      const rightCx = 565;
+      const picCy = 66;
+      let sceneSvg = `
+        <g class="tray-tap" id="scene-tap">
+          <rect x="28" y="8" width="724" height="140" rx="16" fill="transparent"/>
+          <rect x="52" y="18" width="326" height="96" rx="22" fill="#FFF7ED" stroke="#FED7AA" stroke-width="2.2"/>
+          ${drawGroupGrid(q.iconA, q.nA, leftCx, picCy)}
+
+          <rect x="402" y="18" width="326" height="96" rx="22" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2.2"/>
+          ${drawGroupGrid(q.iconB, q.nB, rightCx, picCy)}
+      `;
+      if (q.labelA) {
+        sceneSvg += `<text x="${leftCx}" y="136" text-anchor="middle" font-size="18" font-weight="900" fill="#9A3412">${q.labelA}</text>`;
+      }
+      if (q.labelB) {
+        sceneSvg += `<text x="${rightCx}" y="136" text-anchor="middle" font-size="18" font-weight="900" fill="#1E40AF">${q.labelB}</text>`;
+      }
+      sceneSvg += `</g>`;
+
+      // 下段：2段の算数ブロック台（上段＝左グループ オレンジ nA 個、下段＝右グループ 青 nB 個）
+      // タップすると 1対1の縦線（｜）が結ばれ、はみ出した「ちがい」の部分が右へ少しスライドして緑枠でくっきり見える！
+      const step = 40;
+      const bw = 33;
+      const maxN = q.more;
+      const minN = q.less;
+      const totalW = maxN * step - (step - bw) + 18;
+      const baseStartX = Math.round((780 - totalW) / 2);
+      const topY = 172;
+      const botY = 226;
+
+      // 小アイコンを上段・下段の左端に添えて「どちらの段か」文字なしで直感対応！
+      const iconLegendX = baseStartX - 34;
+      const legendSvg = `
+        <g transform="translate(${iconLegendX}, ${topY + 16}) scale(0.82)">
+          ${drawCompareIcon(q.iconA, 0, 0)}
+        </g>
+        <g transform="translate(${iconLegendX}, ${botY + 16}) scale(0.82)">
+          ${drawCompareIcon(q.iconB, 0, 0)}
+        </g>
+      `;
+
+      let matchedTop = '';
+      let matchedBot = '';
+      let pairLines = '';
+      for (let i = 0; i < minN; i++) {
+        const bx = baseStartX + i * step;
+        matchedTop += drawMathBlock(bx, topY, '#F97316');
+        matchedBot += drawMathBlock(bx, botY, '#3B82F6');
+        const lx = bx + 16.5;
+        pairLines += `<line x1="${lx}" y1="${topY + 35}" x2="${lx}" y2="${botY}" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>`;
+      }
+
+      const aIsMore = q.nA >= q.nB;
+      const extraY = aIsMore ? topY : botY;
+      const extraColor = aIsMore ? '#F97316' : '#3B82F6';
+      let extraBlocks = '';
+      for (let j = minN; j < maxN; j++) {
+        extraBlocks += drawMathBlock(baseStartX + j * step, extraY, extraColor);
+      }
+
+      const exStartX = baseStartX + minN * step - 5;
+      const exW = q.diff * step - (step - bw) + 10;
+      const extraBox = `<rect id="extra-highlight" x="${exStartX}" y="${extraY - 5}" width="${exW}" height="44" rx="8" fill="rgba(34, 197, 94, 0.12)" stroke="#16A34A" stroke-width="2.8"/>`;
+
+      const diffWord = q.prompt.includes('ちがい') ? 'ちがい' : 'おおい';
+      const labelY = aIsMore ? (botY + 21) : (topY + 21);
+      const labelCx = exStartX + exW / 2;
+      const diffLabel = `<text id="diff-label" x="${labelCx}" y="${labelY}" text-anchor="middle" font-size="15" font-weight="900" fill="#15803D" style="opacity:0;transition:opacity 0.28s ease;">${diffWord}</text>`;
+
+      const sepX = baseStartX + minN * step - 3.5;
+      const sepLine = `<line id="pair-divider" x1="${sepX}" y1="${topY - 6}" x2="${sepX}" y2="${botY + 40}" stroke="#16A34A" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+
+      // 未タップ時の「せんで むすぶ」ピルボタン（教科書 p.20 に合わせた操作ガイド）
+      const btnW = 128;
+      const btnH = 42;
+      const btnX = Math.min(baseStartX + maxN * step + 18, 610);
+      const btnY = 195;
+      const tapHint = `
+        <g id="compare-hint">
+          <rect x="${btnX}" y="${btnY}" width="${btnW}" height="${btnH}" rx="21" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2.2"/>
+          <circle cx="${btnX + 20}" cy="${btnY + 13}" r="4.2" fill="#F97316"/>
+          <line x1="${btnX + 20}" y1="${btnY + 17.5}" x2="${btnX + 20}" y2="${btnY + 24.5}" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="${btnX + 20}" cy="${btnY + 29}" r="4.2" fill="#3B82F6"/>
+          <text x="${btnX + 74}" y="${btnY + 26}" text-anchor="middle" font-size="14.5" font-weight="900" fill="#6D28D9">せんで むすぶ</text>
+        </g>
+      `;
+
+      card.innerHTML = `
+        <svg viewBox="0 0 780 286" aria-label="くらべる ず">
+          ${sceneSvg}
+
+          <g class="tray-tap" id="block-tray">
+            <rect x="28" y="156" width="724" height="120" rx="20" fill="#FEF9C3" stroke="#FACC15" stroke-width="2.4"/>
+            ${legendSvg}
+            <g id="pair-lines" class="block-slide">${pairLines}</g>
+            ${sepLine}
+            ${matchedTop}
+            ${matchedBot}
+            <g id="extra-group" class="block-slide">
+              ${extraBox}
+              ${extraBlocks}
+              ${diffLabel}
+            </g>
+            ${tapHint}
+          </g>
+        </svg>
+      `;
+
+      syncCompareTransforms();
+
+      const togglePair = () => {
+        state.paired = !state.paired;
+        syncCompareTransforms();
+      };
+      document.getElementById('block-tray').addEventListener('click', togglePair);
+      document.getElementById('scene-tap').addEventListener('click', togglePair);
+    }
+
+    function syncCompareTransforms() {
+      const pl = document.getElementById('pair-lines');
+      const pd = document.getElementById('pair-divider');
+      const eg = document.getElementById('extra-group');
+      const eh = document.getElementById('extra-highlight');
+      const dl = document.getElementById('diff-label');
+      const ch = document.getElementById('compare-hint');
+      if (!eg) return;
+
+      const on = state.paired;
+      eg.style.transform = `translateX(${on ? 16 : 0}px)`;
+      if (pl) pl.style.opacity = on ? '1' : '0';
+      if (pd) pd.style.opacity = on ? '1' : '0';
+      if (eh) eh.style.opacity = on ? '1' : '0';
+      if (dl) dl.style.opacity = on ? '1' : '0';
+      if (ch) ch.style.opacity = on ? '0' : '1';
+    }
+
+    function makeSlotHtml(step, idx) {
+      const val = state.slotValues[step.id] ?? '';
+      const locked = Boolean(state.lockedSteps[step.id]);
+      const wrong = Boolean(state.wrongSteps[step.id]);
+      const active = !locked && state.activeSlotId === step.id;
+      const cls = ['slot-input'];
+      if (active) cls.push('active');
+      if (locked) cls.push('locked');
+      if (wrong) cls.push('wrong');
+      return `<input type="text" readonly inputmode="none" data-slot-id="${step.id}" data-step-idx="${idx}" class="${cls.join(' ')}" value="${val}" aria-label="こたえ">`;
+    }
+
+    function renderAnswerArea() {
+      const expr = document.getElementById('answer-expr');
+      const q = currentQ();
+
+      if (q.form === 'count') {
+        expr.innerHTML = `
+          ${makeSlotHtml(q.steps[0], 0)}
+          <span class="expr-txt">${q.tail}</span>
+        `;
+      } else {
+        expr.innerHTML = `
+          <span class="expr-txt">しき</span>
+          ${makeSlotHtml(q.steps[0], 0)}
+          <span class="expr-sym">－</span>
+          ${makeSlotHtml(q.steps[1], 1)}
+          <span class="expr-sym">＝</span>
+          ${makeSlotHtml(q.steps[2], 2)}
+        `;
+      }
+
+      expr.querySelectorAll('.slot-input').forEach(inp => {
+        inp.addEventListener('click', () => {
+          const sid = inp.dataset.slotId;
+          const sIdx = Number(inp.dataset.stepIdx);
+          if (state.lockedSteps[sid] || state.completed[state.qIdx]) return;
+          state.stepIdx = sIdx;
+          state.activeSlotId = sid;
+          state.overwriteOnNextDigit = Boolean(state.wrongSteps[sid]);
+          renderAnswerArea();
+          updateButtonsAndPad();
+        });
+      });
+    }
+
+    function isStepFilled(step) { return (state.slotValues[step.id] ?? '').trim() !== ''; }
+    function allStepsFilled() { return currentQ().steps.every(isStepFilled); }
+
+    function findNextUnlockedStepIndex(fromIdx) {
+      const steps = currentQ().steps;
+      for (let i = fromIdx + 1; i < steps.length; i++) {
+        if (!state.lockedSteps[steps[i].id]) return i;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        if (i !== fromIdx && !state.lockedSteps[steps[i].id] && !isStepFilled(steps[i])) return i;
+      }
+      return -1;
+    }
+
+    function updateButtonsAndPad() {
+      const q = currentQ();
+      const done = state.completed[state.qIdx];
+      const tenkeyEnabled = !done && Boolean(state.activeSlotId) && !state.lockedSteps[state.activeSlotId];
+      document.querySelectorAll('.tk-btn').forEach(b => { b.disabled = !tenkeyEnabled; });
+
+      const btnStepNext = document.getElementById('btn-step-next');
+      const btnGrade = document.getElementById('btn-grade');
+      const btnNextQ = document.getElementById('btn-next-q');
+
+      if (done) {
+        btnStepNext.style.display = 'none';
+        btnGrade.style.display = 'none';
+        btnNextQ.style.display = 'block';
+        btnNextQ.textContent = state.qIdx < 5 ? 'つぎへ ▶' : 'おわり 🎉';
+        return;
+      }
+
+      btnNextQ.style.display = 'none';
+      const step = q.steps[state.stepIdx];
+      const nextIdx = findNextUnlockedStepIndex(state.stepIdx);
+      const curFilled = step ? isStepFilled(step) : false;
+
+      if (!allStepsFilled() && nextIdx !== -1) {
+        btnStepNext.style.display = 'block';
+        btnStepNext.disabled = !curFilled;
+        btnGrade.style.display = 'none';
+      } else {
+        btnStepNext.style.display = 'none';
+        btnGrade.style.display = 'block';
+        btnGrade.disabled = !allStepsFilled();
+      }
+    }
+
+    function inputDigit(d) {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const step = q.steps.find(s => s.id === state.activeSlotId);
+      if (!step || state.lockedSteps[step.id]) return;
+
+      let cur = state.slotValues[step.id] ?? '';
+      if (state.overwriteOnNextDigit) { cur = ''; state.overwriteOnNextDigit = false; }
+      delete state.wrongSteps[step.id];
+      setJudgeBadge('', '');
+
+      const maxLen = step.maxLen || 2;
+      if (cur === '0') cur = d;
+      else if (cur.length < maxLen) cur += d;
+      else cur = cur.slice(0, maxLen - 1) + d;
+
+      state.slotValues[step.id] = cur;
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function backspaceSlot() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.lockedSteps[id]) return;
+      state.overwriteOnNextDigit = false;
+      delete state.wrongSteps[id];
+      setJudgeBadge('', '');
+      state.slotValues[id] = (state.slotValues[id] ?? '').slice(0, -1);
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function clearSlot() {
+      if (state.completed[state.qIdx] || !state.activeSlotId) return;
+      const id = state.activeSlotId;
+      if (state.lockedSteps[id]) return;
+      state.overwriteOnNextDigit = false;
+      delete state.wrongSteps[id];
+      setJudgeBadge('', '');
+      state.slotValues[id] = '';
+      renderAnswerArea();
+      updateButtonsAndPad();
+    }
+
+    function advanceStep() {
+      const q = currentQ();
+      if (!isStepFilled(q.steps[state.stepIdx])) return;
+      const nextIdx = findNextUnlockedStepIndex(state.stepIdx);
+      if (nextIdx !== -1) {
+        state.stepIdx = nextIdx;
+        state.activeSlotId = q.steps[nextIdx].id;
+        state.overwriteOnNextDigit = Boolean(state.wrongSteps[state.activeSlotId]);
+        renderAnswerArea();
+        updateButtonsAndPad();
+      }
+    }
+
+    function gradeCurrentQuestion() {
+      const q = currentQ();
+      if (state.completed[state.qIdx] || !allStepsFilled()) return;
+
+      let allOk = true;
+      let firstWrongIdx = -1;
+
+      q.steps.forEach((step, idx) => {
+        if (state.lockedSteps[step.id]) return;
+        const userVal = (state.slotValues[step.id] ?? '').trim();
+        if (userVal === step.ans) {
+          state.lockedSteps[step.id] = true;
+          delete state.wrongSteps[step.id];
+        } else {
+          allOk = false;
+          state.wrongSteps[step.id] = true;
+          if (firstWrongIdx === -1) firstWrongIdx = idx;
+        }
+      });
+
+      if (!state.paired) {
+        state.paired = true;
+        syncCompareTransforms();
+      }
+
+      if (allOk) {
+        state.completed[state.qIdx] = true;
+        state.activeSlotId = null;
+        renderProgressDots();
+        renderAnswerArea();
+        updateButtonsAndPad();
+        setJudgeBadge('ok', q.form === 'count' ? '◎ せいかい！' : `◎ こたえ ${q.ansLabel}`);
+        if (typeof confetti === 'function') confetti({ particleCount: 34, spread: 55, origin: { y: 0.72 } });
+      } else {
+        state.mistakeCount++;
+        state.firstTryCorrect[state.qIdx] = false;
+        if (firstWrongIdx !== -1) {
+          state.stepIdx = firstWrongIdx;
+          state.activeSlotId = q.steps[firstWrongIdx].id;
+          state.overwriteOnNextDigit = true;
+        }
+        renderAnswerArea();
+        updateButtonsAndPad();
+        setJudgeBadge('ng', 'おおい かずから ひこう');
+      }
+    }
+
+    function goNextQuestionOrFinish() {
+      if (state.qIdx < 5) { loadQuestion(state.qIdx + 1); return; }
+      const firstTryCount = state.firstTryCorrect.filter(Boolean).length;
+      const score = firstTryCount >= 6 ? 100 : Math.max(60, Math.round((firstTryCount / 6) * 100));
+      const elapsed = LearningApp.getElapsedSeconds();
+      LearningApp.reportScore(score);
+      LearningApp.reportClear({ score, mistakeCount: state.mistakeCount, elapsed });
+      document.getElementById('clear-stats-text').textContent = `${score}てん　／　${elapsed}びょう`;
+      document.getElementById('clear-overlay').classList.add('show');
+      if (typeof confetti === 'function') confetti({ particleCount: 85, spread: 78, origin: { y: 0.55 } });
+    }
+
+    document.querySelectorAll('.tk-btn[data-digit]').forEach(btn => btn.addEventListener('click', () => inputDigit(btn.dataset.digit)));
+    document.getElementById('tk-bs').addEventListener('click', backspaceSlot);
+    document.getElementById('tk-clr').addEventListener('click', clearSlot);
+    document.getElementById('btn-step-next').addEventListener('click', advanceStep);
+    document.getElementById('btn-grade').addEventListener('click', gradeCurrentQuestion);
+    document.getElementById('btn-next-q').addEventListener('click', goNextQuestionOrFinish);
+    document.getElementById('btn-restart').addEventListener('click', initSession);
+    document.getElementById('btn-retry').addEventListener('click', initSession);
+    document.getElementById('btn-finish').addEventListener('click', () => LearningApp.finishPlay());
+
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('clear-overlay').classList.contains('show')) return;
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); inputDigit(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); backspaceSlot(); }
+      else if (e.key === 'Delete') { e.preventDefault(); clearSlot(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.completed[state.qIdx]) goNextQuestionOrFinish();
+        else if (!allStepsFilled()) advanceStep();
+        else gradeCurrentQuestion();
+      }
+    });
+
+    if (IS_LOCAL_DEV) {
+      document.getElementById('dev-bar').classList.add('show');
+      document.getElementById('dev-prev-q').addEventListener('click', () => loadQuestion((state.qIdx + 5) % 6));
+      document.getElementById('dev-next-q').addEventListener('click', () => loadQuestion((state.qIdx + 1) % 6));
+      document.getElementById('dev-variant').addEventListener('click', () => {
+        const pool = POOLS[state.qIdx];
+        const nextV = (state.variantIndices[state.qIdx] + 1) % pool.length;
+        state.variantIndices[state.qIdx] = nextV;
+        state.questions[state.qIdx] = buildQuestion(state.qIdx, nextV);
+        state.completed[state.qIdx] = false;
+        loadQuestion(state.qIdx);
+      });
+    }
+
+    initSession();
+  </script>
+</body>
+</html>
